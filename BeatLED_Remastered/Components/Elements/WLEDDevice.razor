@@ -1,0 +1,12 @@
+﻿@using BeatLED_Remastered.Connectivity
+<MudCard>
+    <MudText Typo="Typo.h5">@WLED.Name</MudText>
+    <MudText>@WLED.IPAddress</MudText>
+        <MudText>@WLED.LEDCount</MudText>
+</MudCard>
+
+   
+@code {
+    [Parameter]
+    public WLED WLED { get; set; }
+}

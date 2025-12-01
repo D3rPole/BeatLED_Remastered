@@ -1,4 +1,5 @@
 using BeatLED_Remastered.Components;
+using BeatLED_Remastered.Service;
 using MudBlazor.Services;
 
 namespace BeatLED_Remastered
@@ -15,6 +16,8 @@ namespace BeatLED_Remastered
             // Add services to the container.
             builder.Services.AddRazorComponents()
                 .AddInteractiveServerComponents();
+
+            builder.Services.AddSingleton<IDeviceService, DeviceService>();
 
             var app = builder.Build();
 
