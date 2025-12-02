@@ -1,12 +1,34 @@
 ﻿@using BeatLED_Remastered.Connectivity
 <MudCard>
-    <MudText Typo="Typo.h5">@WLED.Name</MudText>
-    <MudText>@WLED.IPAddress</MudText>
-        <MudText>@WLED.LEDCount</MudText>
+    <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
+        <MudText Typo="Typo.h5" Class="flex-grow-1">@WLED.Name</MudText>
+        <MudText Align="Align.Center">@WLED.IPAddress:@WLED.Port</MudText>
+        <MudIcon Icon="@(collapsed? Icons.Material.Filled.ArrowDropDown: Icons.Material.Filled.ArrowDropUp)" />
+    </MudCardHeader>
+    <MudCollapse Expanded="@(!collapsed)">
+        <MudCardContent Class="pa-2">
+            <div class="mb-6">
+                <MudTextField Class="ma-2" @bind-Value="@WLED.Name" Label="Name"></MudTextField>
+                <div class="d-flex ma-2">
+                    <MudTextField Class="flex-grow-1 mr-2" @bind-Value="@WLED.IPAddress" Label="IP-Address"></MudTextField>
+                    <MudNumericField @bind-Value="@WLED.Port" Label="Port"></MudNumericField>
+                </div>
+                <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
+            </div>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+        </MudCardContent>
+    </MudCollapse>
 </MudCard>
 
    
 @code {
     [Parameter]
     public WLED WLED { get; set; }
+
+    private bool collapsed;
+
+    private void HeaderClicked()
+    {
+        collapsed = !collapsed;
+    }
 }

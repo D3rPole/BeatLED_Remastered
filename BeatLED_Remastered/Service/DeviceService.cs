@@ -23,6 +23,11 @@ namespace BeatLED_Remastered.Service
             throw new NotImplementedException();
         }
 
+        public async void SaveDevice(IDevice device)
+        {
+            throw new NotImplementedException();
+        }
+
         public async Task<List<IDevice>> SearchDevices()
         {
             throw new NotImplementedException();

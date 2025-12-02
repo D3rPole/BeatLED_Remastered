@@ -2,7 +2,7 @@
 @using BeatLED_Remastered.Components.Elements
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Service
-@inject DeviceService DeviceService
+@inject IDeviceService DeviceService
 <h3>DeviceManager</h3>
 
 @foreach (var device in devices)
@@ -10,9 +10,8 @@
     @switch (device)
     {
         case WLED wledDevice:
-            <WledDevice WLED="wledDevice" />
+            <WLEDDevice WLED="wledDevice" />
             break;
-        // Add cases for other device types as needed
         default:
             <MudText>Unknown device type</MudText>
             break;
