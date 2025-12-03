@@ -8,6 +8,7 @@ namespace BeatLED_Remastered.Service
         public Task<List<IDevice>> GetDevices();
         public void SaveDevices(List<IDevice> devices);
         public void SaveDevice(IDevice devices);
+        public void DeleteDevice(IDevice device);
 
     }
 }

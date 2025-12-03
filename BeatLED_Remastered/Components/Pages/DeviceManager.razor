@@ -3,23 +3,37 @@
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Service
 @inject IDeviceService DeviceService
-<h3>DeviceManager</h3>
 
-@foreach (var device in devices)
-{
-    @switch (device)
+<div class="mt-4">
+    @foreach (var device in devices)
     {
-        case WLED wledDevice:
-            <WLEDDevice WLED="wledDevice" />
-            break;
-        default:
-            <MudText>Unknown device type</MudText>
-            break;
+        @switch (device)
+        {
+            case WLED wledDevice:
+                <WLEDDevice SaveClicked="OnSave" DeleteClicked="OnDelete" WLED="wledDevice" />
+                break;
+            default:
+                <MudText>Unknown device type</MudText>
+                break;
+        }
+        <div class="d-flex justify-center pt-8">
+            <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add" Color="Color.Success">Add Device</MudButton>
+        </div>
     }
-}
+</div>
 
 @code {
     private List<IDevice> devices;
+
+    private void OnSave(IDevice device)
+    {
+        DeviceService.SaveDevice(device);
+    }
+
+    private void OnDelete(IDevice device)
+    {
+        DeviceService.DeleteDevice(device);
+    }
 
     protected override async Task OnInitializedAsync()
     {

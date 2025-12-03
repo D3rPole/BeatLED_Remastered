@@ -4,6 +4,13 @@ namespace BeatLED_Remastered.Service
 {
     public class DeviceService : IDeviceService
     {
+        private readonly IConfiguration configuration;
+
+        public DeviceService(IConfiguration configuration)
+        {
+            this.configuration = configuration;
+        }
+
         public async Task<List<IDevice>> GetDevices()
         {
             List<IDevice> devices = new List<IDevice>();
@@ -20,17 +27,35 @@ namespace BeatLED_Remastered.Service
 
         public async void SaveDevices(List<IDevice> devices)
         {
-            throw new NotImplementedException();
+            configuration["Devices"] = System.Text.Json.JsonSerializer.Serialize(devices);
         }
 
         public async void SaveDevice(IDevice device)
         {
-            throw new NotImplementedException();
+            var list = GetDevices();
+            if(list.Result.Any(d => d.ID == device.ID))
+            {
+                var existingDevice = list.Result.First(d => d.ID == device.ID);
+                list.Result.Remove(existingDevice);
+            }
+            list.Result.Add(device);
+            SaveDevices(list.Result);
         }
 
         public async Task<List<IDevice>> SearchDevices()
         {
             throw new NotImplementedException();
+        }
+
+        public void DeleteDevice(IDevice device)
+        {
+            var list = GetDevices();
+            if (list.Result.Any(d => d.ID == device.ID))
+            {
+                var existingDevice = list.Result.First(d => d.ID == device.ID);
+                list.Result.Remove(existingDevice);
+            }
+            SaveDevices(list.Result);
         }
     }
 }

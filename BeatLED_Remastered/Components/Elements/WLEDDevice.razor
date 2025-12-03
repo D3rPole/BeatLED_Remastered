@@ -1,4 +1,5 @@
 ﻿@using BeatLED_Remastered.Connectivity
+
 <MudCard>
     <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
         <MudText Typo="Typo.h5" Class="flex-grow-1">@WLED.Name</MudText>
@@ -15,15 +16,19 @@
                 </div>
                 <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
             </div>
-            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+            <MudButton onclick="@(() => SaveClicked.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+            <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
         </MudCardContent>
     </MudCollapse>
 </MudCard>
 
-   
 @code {
     [Parameter]
     public WLED WLED { get; set; }
+    [Parameter]
+    public EventCallback<WLED> SaveClicked { get; set; }
+    [Parameter]
+    public EventCallback<WLED> DeleteClicked { get; set; }
 
     private bool collapsed;
 
