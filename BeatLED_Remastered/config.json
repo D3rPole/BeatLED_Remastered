@@ -1,0 +1,28 @@
+{
+  "Devices": [
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED, BeatLED_Remastered",
+      "ID": "0769cef6-0036-4426-8f50-0e0db822283b",
+      "Name": "Device 1",
+      "IPAddress": "127.0.0.1",
+      "Port": 21324,
+      "CreationDate": "2025-12-06T15:25:05.6793049+01:00",
+      "LEDCount": 10,
+      "LEDs": {
+        "$type": "BeatLED_Remastered.Lighting.LEDArray, BeatLED_Remastered"
+      }
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED, BeatLED_Remastered",
+      "ID": "95fb641f-4247-4d97-8bf1-52d80d06e2d5",
+      "Name": "Device 3",
+      "IPAddress": "127.0.0.1",
+      "Port": 21324,
+      "CreationDate": "2025-12-06T15:25:35.5990921+01:00",
+      "LEDCount": 10,
+      "LEDs": {
+        "$type": "BeatLED_Remastered.Lighting.LEDArray, BeatLED_Remastered"
+      }
+    }
+  ]
+}

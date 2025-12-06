@@ -18,8 +18,7 @@ namespace BeatLED_Remastered
                 .AddInteractiveServerComponents();
 
             builder.Services.AddSingleton<IDeviceService, DeviceService>();
-            builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
-            builder.Configuration.AddJsonFile("devices.json", optional: false, reloadOnChange: true);
+            builder.Services.AddSingleton<IConfig, Config>();
 
             var app = builder.Build();
 

@@ -8,6 +8,7 @@ namespace BeatLED_Remastered.Connectivity
         public string Name { get; set; }
         public string IPAddress { get; set; }
         public int Port { get; set; }
+        public DateTime CreationDate { get; set; }
         public int LEDCount
         {
             get
@@ -29,7 +30,8 @@ namespace BeatLED_Remastered.Connectivity
 
         public WLED(string name, string ipAddress, int port, int ledCount)
         {
-            ID = new Guid().ToString();
+            ID = Guid.NewGuid().ToString();
+            CreationDate = DateTime.Now;
             Name = name;
             IPAddress = ipAddress;
             Port = port;

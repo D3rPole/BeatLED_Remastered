@@ -2,37 +2,69 @@
 @using BeatLED_Remastered.Components.Elements
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Service
+@using System.Threading.Tasks
 @inject IDeviceService DeviceService
+@inject IDialogService DialogService
 
 <div class="mt-4">
     @foreach (var device in devices)
     {
-        @switch (device)
-        {
-            case WLED wledDevice:
-                <WLEDDevice SaveClicked="OnSave" DeleteClicked="OnDelete" WLED="wledDevice" />
-                break;
-            default:
-                <MudText>Unknown device type</MudText>
-                break;
-        }
-        <div class="d-flex justify-center pt-8">
-            <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add" Color="Color.Success">Add Device</MudButton>
+        <div class="mb-2">
+            @switch (device)
+            {
+                case WLED wledDevice:
+                    <WLEDDevice SaveClicked="OnSave" DeleteClicked="OnDelete" WLED="wledDevice" />
+                    break;
+                default:
+                    <MudText>Unknown device type</MudText>
+                    break;
+            }
         </div>
     }
+    @if (devices.Count == 0)
+    {
+        <MudCard>
+            <MudAlert Icon="@Icons.Material.Filled.Warning">No Devices</MudAlert>
+        </MudCard>
+    }
+    <div class="d-flex justify-center pt-8">
+        <MudButton OnClick="AddDevice" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add" Color="Color.Success">Add Device</MudButton>
+    </div>
 </div>
 
 @code {
     private List<IDevice> devices;
 
-    private void OnSave(IDevice device)
+    private async Task OnSave(IDevice device)
     {
         DeviceService.SaveDevice(device);
+        devices = await DeviceService.GetDevices();
     }
 
-    private void OnDelete(IDevice device)
+    private async Task OnDelete(IDevice device)
     {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.ContentText, $"Do you really want to remove {device.Name}?" },
+            { x => x.ButtonText, "Remove" },
+            { x => x.Color, Color.Error }
+        };
+
+        var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Delete", parameters, options);
+        var result = await dialog.Result;
+        if (result == null || result.Canceled)
+            return;
+
         DeviceService.DeleteDevice(device);
+        devices = await DeviceService.GetDevices();
+    }
+
+    private async Task AddDevice()
+    {
+        DeviceService.NewDevice();
+        devices = await DeviceService.GetDevices();
     }
 
     protected override async Task OnInitializedAsync()

@@ -4,30 +4,21 @@ namespace BeatLED_Remastered.Service
 {
     public class DeviceService : IDeviceService
     {
-        private readonly IConfiguration configuration;
+        private readonly IConfig config;
 
-        public DeviceService(IConfiguration configuration)
+        public DeviceService(IConfig config)
         {
-            this.configuration = configuration;
+            this.config = config;
         }
 
         public async Task<List<IDevice>> GetDevices()
         {
-            List<IDevice> devices = new List<IDevice>();
-            IDevice device = new WLED()
-            {
-                Name = "Test WLED Device",
-                IPAddress = "1.1.1.1",
-                Port = 80,
-                LEDCount = 60
-            };
-            devices.Add(device);
-            return devices;
+            return config.Devices.OrderBy(t => t.ID).ToList();
         }
 
         public async void SaveDevices(List<IDevice> devices)
         {
-            configuration["Devices"] = System.Text.Json.JsonSerializer.Serialize(devices);
+            config.Devices = devices;
         }
 
         public async void SaveDevice(IDevice device)
@@ -40,6 +31,14 @@ namespace BeatLED_Remastered.Service
             }
             list.Result.Add(device);
             SaveDevices(list.Result);
+        }
+
+        public async void NewDevice()
+        {
+            /* TODO different kind of devices */
+            var devices = await GetDevices();
+            devices.Add(new WLED("WLED Device", "127.0.0.1", 21324,10));
+            SaveDevices(devices);
         }
 
         public async Task<List<IDevice>> SearchDevices()
