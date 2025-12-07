@@ -1,7 +1,9 @@
 ﻿@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.WLED
 
 <MudCard>
     <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
+        <MudImage Class="mr-2" Style="width:50px;" Src="WLED_ICON.png"/>
         <MudText Typo="Typo.h5" Class="flex-grow-1">@WLED.Name</MudText>
         <MudText Align="Align.Center">@WLED.IPAddress:@WLED.Port</MudText>
         <MudIcon Icon="@(collapsed? Icons.Material.Filled.ArrowDropDown: Icons.Material.Filled.ArrowDropUp)" />

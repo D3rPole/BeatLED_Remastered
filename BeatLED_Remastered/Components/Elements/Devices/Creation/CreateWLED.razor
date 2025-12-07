@@ -1,0 +1,24 @@
+﻿@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.WLED
+
+<div>
+    <MudTextField T="string"
+                  @bind-Value="@device.Name"
+                  Label="Name" />
+    <div class="d-flex mt-2 mb-2">
+        <MudTextField T="string"
+                      @bind-Value="@device.IPAddress"
+                      Label="IP Address" 
+                      Class="mr-2"/>
+        <MudNumericField T="ushort"
+                         @bind-Value="device.Port"
+                         Label="Port" />
+    </div>
+    <MudNumericField T="uint"
+                     @bind-Value="@device.LEDCount"
+                     Label="LED Count" />
+</div>
+
+@code {
+    public WLED device = new WLED("WLED Device", "127.0.0.1", 21324, 10);
+}

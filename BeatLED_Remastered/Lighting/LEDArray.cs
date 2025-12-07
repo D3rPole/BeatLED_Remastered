@@ -3,7 +3,7 @@
     public class LEDArray
     {
         private RGB[] LEDs;
-        public LEDArray(int count)
+        public LEDArray(uint count)
         {
             LEDs = new RGB[count];
             for(int i = 0; i < count; i++)

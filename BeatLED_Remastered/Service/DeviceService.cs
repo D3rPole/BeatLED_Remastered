@@ -1,4 +1,8 @@
-﻿using BeatLED_Remastered.Connectivity;
+﻿using BeatLED_Remastered.Components.Elements.Devices;
+using BeatLED_Remastered.Connectivity;
+using BeatLED_Remastered.Connectivity.WLED;
+using System.Net;
+using Zeroconf;
 
 namespace BeatLED_Remastered.Service
 {
@@ -13,7 +17,7 @@ namespace BeatLED_Remastered.Service
 
         public async Task<List<IDevice>> GetDevices()
         {
-            return config.Devices.OrderBy(t => t.ID).ToList();
+            return config.Devices.OrderBy(t => t.CreationDate).ToList();
         }
 
         public async void SaveDevices(List<IDevice> devices)
@@ -33,17 +37,55 @@ namespace BeatLED_Remastered.Service
             SaveDevices(list.Result);
         }
 
-        public async void NewDevice()
+        public async void AddDevice(IDevice device)
         {
-            /* TODO different kind of devices */
             var devices = await GetDevices();
-            devices.Add(new WLED("WLED Device", "127.0.0.1", 21324,10));
+            devices.Add(device);
             SaveDevices(devices);
         }
 
-        public async Task<List<IDevice>> SearchDevices()
+        public async Task<List<IDevice>> DiscoverDevices()
         {
-            throw new NotImplementedException();
+            IReadOnlyList<IZeroconfHost> results = await ZeroconfResolver.ResolveAsync("_wled._tcp.local.");
+            if (results.Count <= 0)
+                return new();
+
+            Console.WriteLine("Discovered devices:");
+            List<IDevice> discoveredDevices = new();
+            foreach (var host in results)
+            {
+                string jsonResponse = await FetchJsonAsync($"http://{host.IPAddress}/cfg.json");
+                CFG wledConfig = Newtonsoft.Json.JsonConvert.DeserializeObject<CFG>(jsonResponse);
+                if(wledConfig == null)
+                    continue;
+                WLED device = new WLED(wledConfig.id.name,host.IPAddress,wledConfig.@if.sync.port0, wledConfig.hw.led.total);
+                
+                discoveredDevices.Add(device);
+
+
+            }
+
+            return discoveredDevices;
+        }
+
+        public static async Task<string> FetchJsonAsync(string url)
+        {
+            using (HttpClient client = new HttpClient())
+            {
+                try
+                {
+                    HttpResponseMessage response = await client.GetAsync(url);
+                    response.EnsureSuccessStatusCode();
+
+                    string responseBody = await response.Content.ReadAsStringAsync();
+                    return responseBody;
+                }
+                catch (HttpRequestException e)
+                {
+                    Console.WriteLine($"Request error: {e.Message}");
+                    return null;
+                }
+            }
         }
 
         public void DeleteDevice(IDevice device)

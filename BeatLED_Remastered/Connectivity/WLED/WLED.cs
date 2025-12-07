@@ -1,15 +1,16 @@
 ﻿using BeatLED_Remastered.Lighting;
+using Newtonsoft.Json;
 
-namespace BeatLED_Remastered.Connectivity
+namespace BeatLED_Remastered.Connectivity.WLED
 {
     public class WLED : IDevice
     {
         public string ID { get; set; }
         public string Name { get; set; }
         public string IPAddress { get; set; }
-        public int Port { get; set; }
+        public ushort Port { get; set; }
         public DateTime CreationDate { get; set; }
-        public int LEDCount
+        public uint LEDCount
         {
             get
             {
@@ -21,14 +22,16 @@ namespace BeatLED_Remastered.Connectivity
                 ledCount = value;
             }
         }
-        private int ledCount;
+        private uint ledCount;
+
+        [JsonIgnore]
         public LEDArray LEDs { get; private set; }
 
         public WLED()
         {
         }
 
-        public WLED(string name, string ipAddress, int port, int ledCount)
+        public WLED(string name, string ipAddress, ushort port, uint ledCount)
         {
             ID = Guid.NewGuid().ToString();
             CreationDate = DateTime.Now;

@@ -1,8 +1,12 @@
 ﻿@page "/devices"
-@using BeatLED_Remastered.Components.Elements
-@using BeatLED_Remastered.Connectivity
-@using BeatLED_Remastered.Service
 @using System.Threading.Tasks
+@using BeatLED_Remastered.Components.Elements
+@using BeatLED_Remastered.Components.Elements.Devices
+@using BeatLED_Remastered.Components.Elements.Devices.Creation
+@using BeatLED_Remastered.Components.Elements.Devices.Discovery
+@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.WLED
+@using BeatLED_Remastered.Service
 @inject IDeviceService DeviceService
 @inject IDialogService DialogService
 
@@ -28,8 +32,21 @@
         </MudCard>
     }
     <div class="d-flex justify-center pt-8">
-        <MudButton OnClick="AddDevice" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add" Color="Color.Success">Add Device</MudButton>
+        <MudButton OnClick="AddDevice"
+                   Variant="Variant.Filled"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   Color="Color.Success"
+                   Class="mr-8">
+            Add Device
+        </MudButton>
+        <MudButton OnClick="DiscoverDevices"
+                   Variant="Variant.Filled"
+                   StartIcon="@Icons.Material.Filled.Search"
+                   Color="Color.Tertiary">
+            Discover Devices
+        </MudButton>
     </div>
+
 </div>
 
 @code {
@@ -61,9 +78,25 @@
         devices = await DeviceService.GetDevices();
     }
 
+    private async Task DiscoverDevices()
+    {
+        var dialog = await DialogService.ShowAsync<DiscoverDevices>("Discover Devices");
+        await dialog.Result;
+        devices = await DeviceService.GetDevices();
+    }
+
     private async Task AddDevice()
     {
-        DeviceService.NewDevice();
+        var dialog = await DialogService.ShowAsync<CreateDeviceDialog>("Create Device");
+        var result = await dialog.Result;
+        if (result == null || result.Canceled)
+            return;
+
+        if (result.Data is null)
+            return;
+
+        IDevice device = (IDevice)result.Data;
+        DeviceService.AddDevice(device);
         devices = await DeviceService.GetDevices();
     }
 

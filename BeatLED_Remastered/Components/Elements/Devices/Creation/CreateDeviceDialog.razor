@@ -1,0 +1,46 @@
+﻿@using BeatLED_Remastered.Connectivity
+<MudDialog Style="width:500px;">
+    <DialogContent>
+        <MudText Typo="Typo.h6">Create New Device</MudText>
+        <MudTabs>
+            <MudTabPanel Text="WLED">
+                <div class="ma-2">
+                    <CreateWLED @ref="@wledCreationComponent"></CreateWLED>
+                </div>
+            </MudTabPanel>
+        </MudTabs>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CreateDevice" Variant="Variant.Filled" Color="Color.Success">Create</MudButton>
+        <MudButton OnClick="CancelCreation" Variant="Variant.Filled" Color="Color.Error">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+
+
+    private CreateWLED wledCreationComponent { get; set; }
+
+    private void CreateDevice()
+    {
+        if (wledCreationComponent is null)
+            throw new NullReferenceException("WLED Creation Component is null");
+
+        IDevice device = wledCreationComponent.device;
+        if (device is not null)
+        {
+            MudDialog.Close(DialogResult.Ok(device));
+            return;
+        }
+
+        throw new InvalidOperationException("Device creation failed");
+    }
+
+    private void CancelCreation()
+    {
+        MudDialog.Cancel();
+    }
+}

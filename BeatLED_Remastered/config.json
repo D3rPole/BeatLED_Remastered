@@ -1,28 +1,22 @@
 {
   "Devices": [
     {
-      "$type": "BeatLED_Remastered.Connectivity.WLED, BeatLED_Remastered",
-      "ID": "0769cef6-0036-4426-8f50-0e0db822283b",
-      "Name": "Device 1",
-      "IPAddress": "127.0.0.1",
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "633a6d9d-925c-4ead-8c7f-b3b022f44215",
+      "Name": "Bild LEDs",
+      "IPAddress": "192.168.178.67",
       "Port": 21324,
-      "CreationDate": "2025-12-06T15:25:05.6793049+01:00",
-      "LEDCount": 10,
-      "LEDs": {
-        "$type": "BeatLED_Remastered.Lighting.LEDArray, BeatLED_Remastered"
-      }
+      "CreationDate": "2025-12-07T15:36:09.7097708+01:00",
+      "LEDCount": 230
     },
     {
-      "$type": "BeatLED_Remastered.Connectivity.WLED, BeatLED_Remastered",
-      "ID": "95fb641f-4247-4d97-8bf1-52d80d06e2d5",
-      "Name": "Device 3",
-      "IPAddress": "127.0.0.1",
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "7058c3d8-5aa6-4a35-94d3-e285003bdb21",
+      "Name": "WLED",
+      "IPAddress": "192.168.178.73",
       "Port": 21324,
-      "CreationDate": "2025-12-06T15:25:35.5990921+01:00",
-      "LEDCount": 10,
-      "LEDs": {
-        "$type": "BeatLED_Remastered.Lighting.LEDArray, BeatLED_Remastered"
-      }
+      "CreationDate": "2025-12-07T15:36:09.817779+01:00",
+      "LEDCount": 357
     }
   ]
 }

@@ -1,0 +1,60 @@
+﻿@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Service
+@using System.Threading.Tasks
+@inject IDeviceService deviceService
+
+<MudDialog Style="width:500px;min-height:300px;max-height:90%;">
+    <DialogContent>
+        @if (discoveredDevices is null)
+        {
+                <div class="d-flex flex-column align-items-center">
+                    <MudText Align="Align.Center" Typo="Typo.h6">Discovering Devices...</MudText>
+                    <MudProgressCircular Style="align-self:center;" Indeterminate="true" Color="Color.Primary" Size="Size.Large" Class="mt-4" />
+                </div>
+        }
+        else if (discoveredDevices.Count == 0)
+        {
+            <MudText Typo="Typo.h6">No Devices Found</MudText>
+        }
+        else
+        {
+            <MudPaper Class="mt-4">
+                @foreach (var device in discoveredDevices)
+                {
+                    <MudPaper>
+                        <MudText>@device.Name</MudText>
+                        <MudButton OnClick="@(() => AddDevice(device))" Disabled="@(savedDevices.Any(t => t.ID == device.ID))" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Add"/>
+                    </MudPaper>
+                }
+            </MudPaper>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseDialog" Variant="Variant.Filled" Color="Color.Primary">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    private List<IDevice> savedDevices;
+    private List<IDevice> discoveredDevices;
+
+    private void CloseDialog()
+    {
+        MudDialog.Cancel();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        savedDevices = await deviceService.GetDevices();
+        discoveredDevices = await deviceService.DiscoverDevices();
+    }
+
+    private async Task AddDevice(IDevice device)
+    {
+        deviceService.AddDevice(device);
+        savedDevices = await deviceService.GetDevices();
+    }
+}
