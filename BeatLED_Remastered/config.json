@@ -17,6 +17,33 @@
       "Port": 21324,
       "CreationDate": "2025-12-07T15:36:09.817779+01:00",
       "LEDCount": 357
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "6296dcde-2291-4c11-9a61-5ca04e7d07a8",
+      "Name": "Bild LEDs",
+      "IPAddress": "192.168.178.67",
+      "Port": 21324,
+      "CreationDate": "2025-12-07T15:38:59.6792034+01:00",
+      "LEDCount": 230
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "c330a695-de4a-4c37-9f13-9747b172c8c5",
+      "Name": "WLED",
+      "IPAddress": "192.168.178.73",
+      "Port": 21324,
+      "CreationDate": "2025-12-07T15:38:59.7796392+01:00",
+      "LEDCount": 357
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "38f0d632-adc5-43b6-b164-912c7ca2d0f0",
+      "Name": "Bar top LEDs",
+      "IPAddress": "192.168.178.76",
+      "Port": 21324,
+      "CreationDate": "2025-12-07T15:38:59.935037+01:00",
+      "LEDCount": 157
     }
   ]
 }
