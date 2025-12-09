@@ -1,6 +1,6 @@
 ﻿using BeatLED_Remastered.Connectivity;
 
-namespace BeatLED_Remastered.Service
+namespace BeatLED_Remastered.Services
 {
     public interface IDeviceService
     {

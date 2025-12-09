@@ -1,6 +1,22 @@
 ﻿@page "/settings"
-<h3>Settings</h3>
+@using BeatLED_Remastered.Configuration
+@using BeatLED_Remastered.Services
+@inject IConfigService Config
+<MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory"/>
+
+<MudButton Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save</MudButton>
 
 @code {
+    private Config config;
+    private int hash;
+    protected override async Task OnInitializedAsync()
+    {
+        config = Config.Load();
+        hash = config.GetHashCode();
+    }
 
+    private void SaveConfig()
+    {
+        Config.Save(config);
+    }
 }
