@@ -1,12 +1,14 @@
 ﻿@page "/devices"
-@using System.Threading.Tasks
 @using BeatLED_Remastered.Components.Elements
 @using BeatLED_Remastered.Components.Elements.Devices
+@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Services
+s.Devices
 @using BeatLED_Remastered.Components.Elements.Devices.Creation
 @using BeatLED_Remastered.Components.Elements.Devices.Discovery
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
-@using BeatLED_Remastered.Service
+@using BeatLED_Remastered.Services
 @inject IDeviceService DeviceService
 @inject IDialogService DialogService
 

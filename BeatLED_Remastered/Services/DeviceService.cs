@@ -4,25 +4,27 @@ using BeatLED_Remastered.Connectivity.WLED;
 using System.Net;
 using Zeroconf;
 
-namespace BeatLED_Remastered.Service
+namespace BeatLED_Remastered.Services
 {
     public class DeviceService : IDeviceService
     {
-        private readonly IConfig config;
+        private readonly IConfigService config;
 
-        public DeviceService(IConfig config)
+        public DeviceService(IConfigService config)
         {
             this.config = config;
         }
 
         public async Task<List<IDevice>> GetDevices()
         {
-            return config.Devices.OrderBy(t => t.CreationDate).ToList();
+            return config.Load().Devices.OrderBy(t => t.CreationDate).ToList();
         }
 
         public async void SaveDevices(List<IDevice> devices)
         {
-            config.Devices = devices;
+            var cfg = config.Load();
+            cfg.Devices = devices;
+            config.Save(cfg);
         }
 
         public async void SaveDevice(IDevice device)
