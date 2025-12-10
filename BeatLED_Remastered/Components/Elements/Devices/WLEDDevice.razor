@@ -18,6 +18,26 @@
                 </div>
                 <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
             </div>
+            @if (WLED.Segments is not null)
+            {
+                <div class="mb-6">
+                    @foreach (WLED.Segment segment in WLED.Segments)
+                    {
+                        <MudCard>
+                            <MudCardHeader>
+                                <MudText Typo="Typo.h6">Segment</MudText>
+                            </MudCardHeader>
+                            <MudCardContent>
+                                <div class="d-flex">
+                                    <MudNumericField Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
+                                    <MudNumericField Class="flex-grow-1 mr-2" @bind-Value="@segment.End" Label="End LED"></MudNumericField>
+                                    <MudCheckBox T="bool" Class="flex-grow-1" @bind-Checked="@segment.Reverse" Label="Reversed"></MudCheckBox>
+                                </div>
+                            </MudCardContent>
+                        </MudCard>
+                    }
+                </div>
+            }
             <MudButton onclick="@(() => SaveClicked.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
             <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
         </MudCardContent>

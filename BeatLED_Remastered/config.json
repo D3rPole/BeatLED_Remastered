@@ -2,30 +2,13 @@
   "Devices": [
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "b4a563aa-7f39-4f43-9b0f-a121b5d4297c",
+      "ID": "5433d6f3-02e2-4f10-bc9b-acadff5ded7e",
       "Name": "WLED Device",
       "IPAddress": "127.0.0.1",
       "Port": 21324,
-      "CreationDate": "2025-12-08T10:16:47.5217381+01:00",
-      "LEDCount": 10
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "8f8f25be-691c-4cd0-b3ca-76035efa19a2",
-      "Name": "WLED Devicesadsad",
-      "IPAddress": "127.0.0.1",
-      "Port": 21324,
-      "CreationDate": "2025-12-08T10:16:50.3397652+01:00",
-      "LEDCount": 10
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "149d3253-fb1d-4b2e-bdf6-34ca170c8181",
-      "Name": "WLED Devicesadsa",
-      "IPAddress": "127.0.0.1",
-      "Port": 21324,
-      "CreationDate": "2025-12-08T10:16:52.752749+01:00",
-      "LEDCount": 10
+      "CreationDate": "2025-12-10T13:47:11.2216091+01:00",
+      "LEDCount": 10,
+      "Segments": []
     }
   ]
 }

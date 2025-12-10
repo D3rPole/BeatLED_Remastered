@@ -24,10 +24,14 @@ namespace BeatLED_Remastered.Connectivity.WLED
             }
         }
         private uint ledCount;
+        public List<WLED.Segment> Segments { get; set; }
 
         [JsonIgnore]
         public LEDArray LEDs { get; private set; }
+        [JsonIgnore]
         public string LogoPath { get => "WLED_ICON.png"; }
+        //[JsonIgnore]
+        
 
         public WLED()
         {
@@ -36,6 +40,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public WLED(string name, string ipAddress, ushort port, uint ledCount)
         {
             ID = Guid.NewGuid().ToString();
+            Segments = new();
             CreationDate = DateTime.Now;
             Name = name;
             IPAddress = ipAddress;
@@ -55,6 +60,13 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public void SendData()
         {
             throw new NotImplementedException();
+        }
+
+        public class Segment
+        {
+            public int Start { get; set; }
+            public int End { get; set; }
+            public bool Reverse { get; set; }
         }
     }
 }
