@@ -1,5 +1,6 @@
 ﻿using BeatLED_Remastered.Lighting;
 using Newtonsoft.Json;
+using System.Reflection.Metadata.Ecma335;
 
 namespace BeatLED_Remastered.Connectivity.WLED
 {
@@ -26,6 +27,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
 
         [JsonIgnore]
         public LEDArray LEDs { get; private set; }
+        public string LogoPath { get => "WLED_ICON.png"; }
 
         public WLED()
         {

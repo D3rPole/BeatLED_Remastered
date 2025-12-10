@@ -1,16 +1,51 @@
 ﻿@page "/"
+@using BeatLED_Remastered.Service
+@inject IDeviceService DeviceService
 
 <PageTitle>Home</PageTitle>
 
-<MudPaper>
-    <MudCard>
-        <MudText Typo="Typo.h5">Effect settings</MudText>
-    </MudCard>
-    <MudCard>
-        <MudText Typo="Typo.h5">Effects</MudText>
-    </MudCard>
-    <MudCard>
-        <MudText Typo="Typo.h5">Devices</MudText>
-    </MudCard>
-</MudPaper>
+<div Class="d-flex">
+    <MudPaper Class="flex-grow-1 p-2">
+        <MudText Class="ma-2" Typo="Typo.h5">Effect settings</MudText>
+    </MudPaper>
+    <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2">
+        <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
+    </MudPaper>
+    <MudPaper Class="flex-grow-1 p-2">
+        <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
+        <div>
+            @if (devices is null)
+            {
+                <MudText>Loading devices...</MudText>
+            }
+            else if (devices.Count == 0)
+            {
+                <MudText>No devices found.</MudText>
+            }
+            else
+            {
+                <MudList T="string">
+                    @foreach (var device in devices)
+                    {
+                        <MudListItem Dense="false" Value="@device.ID">
+                            <div class="d-flex align-center">
+                                <MudImage class="mr-2" Style="width:50px;" Src="@device.LogoPath" />
+                                <MudText>@device.Name</MudText>
+                            </div>
+                        </MudListItem>
+                    }
+                </MudList>
+            }
+        </div>
+    </MudPaper>
+</div>
+
+@code {
+    List<Connectivity.IDevice> devices;
+    //IDevice selectedDevice;
+    protected override async Task OnInitializedAsync()
+    {
+        devices = await DeviceService.GetDevices();
+    }
+}
 

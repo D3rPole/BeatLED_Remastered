@@ -2,21 +2,30 @@
   "Devices": [
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "633a6d9d-925c-4ead-8c7f-b3b022f44215",
-      "Name": "Bild LEDs",
-      "IPAddress": "192.168.178.67",
+      "ID": "b4a563aa-7f39-4f43-9b0f-a121b5d4297c",
+      "Name": "WLED Device",
+      "IPAddress": "127.0.0.1",
       "Port": 21324,
-      "CreationDate": "2025-12-07T15:36:09.7097708+01:00",
-      "LEDCount": 230
+      "CreationDate": "2025-12-08T10:16:47.5217381+01:00",
+      "LEDCount": 10
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "7058c3d8-5aa6-4a35-94d3-e285003bdb21",
-      "Name": "WLED",
-      "IPAddress": "192.168.178.73",
+      "ID": "8f8f25be-691c-4cd0-b3ca-76035efa19a2",
+      "Name": "WLED Devicesadsad",
+      "IPAddress": "127.0.0.1",
       "Port": 21324,
-      "CreationDate": "2025-12-07T15:36:09.817779+01:00",
-      "LEDCount": 357
+      "CreationDate": "2025-12-08T10:16:50.3397652+01:00",
+      "LEDCount": 10
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "149d3253-fb1d-4b2e-bdf6-34ca170c8181",
+      "Name": "WLED Devicesadsa",
+      "IPAddress": "127.0.0.1",
+      "Port": 21324,
+      "CreationDate": "2025-12-08T10:16:52.752749+01:00",
+      "LEDCount": 10
     }
   ]
 }
