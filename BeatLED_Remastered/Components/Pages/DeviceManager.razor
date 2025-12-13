@@ -19,7 +19,7 @@ s.Devices
             @switch (device)
             {
                 case WLED wledDevice:
-                    <WLEDDevice SaveClicked="OnSave" DeleteClicked="OnDelete" WLED="wledDevice" />
+                    <WLEDDevice DeviceChanged="OnSave" DeleteClicked="OnDelete" WLED="wledDevice" />
                     break;
                 default:
                     <MudText>Unknown device type</MudText>
