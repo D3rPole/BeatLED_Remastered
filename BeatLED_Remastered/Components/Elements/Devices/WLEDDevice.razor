@@ -23,21 +23,22 @@
                 <div class="mb-6">
                     @foreach (WLED.Segment segment in WLED.Segments)
                     {
-                        <MudCard>
+                        <MudCard Class="mb-2">
                             <MudCardHeader>
                                 <MudText Typo="Typo.h6">Segment</MudText>
                             </MudCardHeader>
                             <MudCardContent>
-                                <div class="d-flex">
+                                <div class="d-flex align-center">
                                     <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
                                     <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.End" Label="End LED"></MudNumericField>
                                     <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" Class="flex-grow-1" @bind-Checked="@segment.Reverse" Label="Reversed"></MudCheckBox>
+                                    <MudIconButton Variant="Variant.Filled" Style="height:fit-content;" Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.Delete"/>
                                 </div>
                             </MudCardContent>
                         </MudCard>
                     }
+                    <MudButton Color="Color.Surface" Variant="Variant.Filled" OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New Segment</MudButton>
                 </div>
-                <MudButton OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New Segment</MudButton>
             }
             <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
             <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
@@ -63,6 +64,12 @@
     private void NewSegmentClicked()
     {
         WLED.Segments.Add(new WLED.Segment() { Start = 0, End = 1, Reverse = false });
+        DeviceChanged.InvokeAsync(WLED);
+    }
+
+    private void DeleteSegment(WLED.Segment segment)
+    {
+        WLED.Segments.Remove(segment);
         DeviceChanged.InvokeAsync(WLED);
     }
 }
