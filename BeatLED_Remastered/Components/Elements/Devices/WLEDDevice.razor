@@ -3,7 +3,7 @@
 
 <MudCard>
     <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
-        <MudImage Class="mr-2" Style="width:50px;" Src="WLED_ICON.png"/>
+        <MudImage Class="mr-2" Style="width:50px;" Src="@WLED.LogoPath"/>
         <MudText Typo="Typo.h5" Class="flex-grow-1">@WLED.Name</MudText>
         <MudText Align="Align.Center">@WLED.IPAddress:@WLED.Port</MudText>
         <MudIcon Icon="@(collapsed? Icons.Material.Filled.ArrowDropDown: Icons.Material.Filled.ArrowDropUp)" />
@@ -18,7 +18,28 @@
                 </div>
                 <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
             </div>
-            <MudButton onclick="@(() => SaveClicked.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+            @if (WLED.Segments is not null)
+            {
+                <div class="mb-6">
+                    @foreach (WLED.Segment segment in WLED.Segments)
+                    {
+                        <MudCard>
+                            <MudCardHeader>
+                                <MudText Typo="Typo.h6">Segment</MudText>
+                            </MudCardHeader>
+                            <MudCardContent>
+                                <div class="d-flex">
+                                    <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
+                                    <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.End" Label="End LED"></MudNumericField>
+                                    <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" Class="flex-grow-1" @bind-Checked="@segment.Reverse" Label="Reversed"></MudCheckBox>
+                                </div>
+                            </MudCardContent>
+                        </MudCard>
+                    }
+                </div>
+                <MudButton OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New Segment</MudButton>
+            }
+            <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
             <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
         </MudCardContent>
     </MudCollapse>
@@ -28,7 +49,7 @@
     [Parameter]
     public WLED WLED { get; set; }
     [Parameter]
-    public EventCallback<WLED> SaveClicked { get; set; }
+    public EventCallback<WLED> DeviceChanged { get; set; }
     [Parameter]
     public EventCallback<WLED> DeleteClicked { get; set; }
 
@@ -37,5 +58,11 @@
     private void HeaderClicked()
     {
         collapsed = !collapsed;
+    }
+
+    private void NewSegmentClicked()
+    {
+        WLED.Segments.Add(new WLED.Segment() { Start = 0, End = 1, Reverse = false });
+        DeviceChanged.InvokeAsync(WLED);
     }
 }
