@@ -52,14 +52,14 @@
       "Segments": [
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 100,
-          "End": 200,
+          "Start": 0,
+          "End": 1,
           "Reverse": false
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
           "Start": 0,
-          "End": 1,
+          "End": 14,
           "Reverse": false
         }
       ]

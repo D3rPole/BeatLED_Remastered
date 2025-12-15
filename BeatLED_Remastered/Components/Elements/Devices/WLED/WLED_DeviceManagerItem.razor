@@ -1,5 +1,6 @@
 ﻿@using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
+@inject IDialogService DialogService
 
 <MudCard>
     <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
@@ -67,9 +68,23 @@
         DeviceChanged.InvokeAsync(WLED);
     }
 
-    private void DeleteSegment(WLED.Segment segment)
+    private async void DeleteSegment(WLED.Segment segment)
     {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.ContentText, $"Do you really want to remove segment {segment.Start} - {segment.End}?" },
+            { x => x.ButtonText, "Remove" },
+            { x => x.Color, Color.Error }
+        };
+
+        var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Delete", parameters, options);
+        var result = await dialog.Result;
+        if (result == null || result.Canceled)
+            return;
+
         WLED.Segments.Remove(segment);
-        DeviceChanged.InvokeAsync(WLED);
+        await DeviceChanged.InvokeAsync(WLED);
     }
 }
