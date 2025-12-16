@@ -6,13 +6,13 @@
 <PageTitle>Home</PageTitle>
 
 <div Class="d-flex">
-    <MudPaper Class="flex-grow-1 p-2">
+    <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effect settings</MudText>
     </MudPaper>
-    <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2">
+    <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
     </MudPaper>
-    <MudPaper Class="flex-grow-1 p-2">
+    <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
         <div>
             @if (devices is null)
@@ -25,8 +25,8 @@
             }
             else
             {
-                <MudList @bind-SelectedValue="selection" T="string">
-                    <MudListItem Dense="false" Value="@("ALL")">
+                <MudList @bind-SelectedValue="selection" T="Connectivity.IDevice">
+                    <MudListItem Dense="false" Value="@(Connectivity.AllDevices.Instance)">
                         <div class="d-flex align-center">
                             <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
                             <MudText>All Devices</MudText>
@@ -34,14 +34,12 @@
                     </MudListItem>
                     @foreach (var device in devices)
                     {
-                        <MudListItem Dense="false" Value="@device.ID">
+                        <MudListItem Dense="false" Value="@device">
                             @switch (device)
                             {
                                 case Connectivity.WLED.WLED wledDevice:
-                                    <WLED_HomeDeviceItem Device="@wledDevice"
-                                                         IsSelected="@(selection == device.ID)" />
+                                    <WLED_HomeDeviceItem Device="@wledDevice" />
                                     break;
-                                // Add cases for other device types here
                                 default:
                                     <div class="d-flex align-center">
                                         <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.DeviceUnknown" />
@@ -49,8 +47,24 @@
                                     </div>
                                     break;
                             }
-
                         </MudListItem>
+                    }
+                    @if (selection != null && selection != Connectivity.AllDevices.Instance)
+                    {
+                        <MudListSubheader>
+                            @switch(selection)
+                            {
+                                case Connectivity.WLED.WLED wledDevice:
+                                    <WLED_HomeDeviceSubheader Device="@wledDevice" />
+                                    break;
+                                default:
+                                    <div class="d-flex align-center">
+                                        <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.DeviceUnknown" />
+                                        <MudText>@selection.Name</MudText>
+                                    </div>
+                                    break;
+                            }
+                        </MudListSubheader>
                     }
                 </MudList>
             }
@@ -59,8 +73,8 @@
 </div>
 
 @code {
-    string selection;
-    List<Connectivity.IDevice> devices;
+    private Connectivity.IDevice? selection { get; set; }
+    private List<Connectivity.IDevice> devices;
     //IDevice selectedDevice;
     protected override async Task OnInitializedAsync()
     {

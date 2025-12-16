@@ -3,22 +3,8 @@
 <div class="d-flex align-center">
     <MudImage class="mr-2" Style="width:50px;" Src="@Device.LogoPath" />
     <MudText>@Device.Name</MudText>
-
-    
 </div>
-<MudCollapse Expanded="@IsSelected">
-    <MudPaper>
-        @foreach (var segment in Device.Segments)
-        {
-            <MudText>Segment @segment.Start - @segment.End</MudText>
-        }
-    </MudPaper>
-</MudCollapse>
 @code {
     [Parameter]
     public WLED Device { get; set; }
-    [Parameter]
-    public bool IsSelected { get; set; }
-
-    public WLED.Segment SelectedSegment { get; set; }
 }
