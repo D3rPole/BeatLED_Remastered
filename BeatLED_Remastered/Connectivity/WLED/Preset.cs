@@ -11,6 +11,7 @@
     {
         public int id { get; set; }
         public int start { get; set; }
-        public int end { get; set; }
+        public int stop { get; set; }
+        public bool rev { get; set; }
     }
 }

@@ -65,7 +65,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public class Segment
         {
             public int Start { get; set; }
-            public int End { get; set; }
+            public int Stop { get; set; }
             public bool Reverse { get; set; }
         }
     }

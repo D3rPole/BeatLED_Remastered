@@ -1,0 +1,16 @@
+﻿@using Connectivity.WLED
+<MudContainer MaxWidth="@MaxWidth.Small" Class="d-flex align-center flex-grow pl-0 pr-0">
+    <MudImage Class="mr-2" Style="width:50px" Src="@Device.LogoPath" />
+    <div>
+        <MudText HtmlTag="strong">@Device.Name</MudText>
+        <div class="d-flex">
+            <MudText Style="width: 100px;" Typo="Typo.subtitle2">LEDs: @Device.LEDCount</MudText>
+            <MudText Typo="Typo.subtitle2">Seg: @Device.Segments.Count</MudText>
+        </div>
+    </div>
+</MudContainer>
+
+@code {
+    [Parameter]
+    public WLED Device { get; set; }
+}

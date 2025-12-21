@@ -9,46 +9,6 @@ namespace BeatLED_Remastered.Services
 {
     public class ConfigService : IConfigService
     {
-        /*public List<IDevice> Devices
-        {
-            get
-            {
-                string jsonString = File.ReadAllText("config.json");
-                if(jsonString == null || jsonString == String.Empty)
-                    return new List<IDevice>();
-
-                var settings = new JsonSerializerSettings
-                {
-                    TypeNameHandling = TypeNameHandling.Objects
-                };
-
-                JObject json = JObject.Parse(jsonString);
-                JToken? dataToken = json["Devices"];
-
-                if (dataToken == null || dataToken.Type == JTokenType.Null)
-                    return new List<IDevice>();
-
-                var devices = dataToken.ToObject<List<IDevice>>(JsonSerializer.Create(settings));
-                return devices ?? new List<IDevice>();
-            }
-            set
-            {
-                string jsonString = File.ReadAllText("config.json");
-
-                var settings = new JsonSerializerSettings
-                {
-                    TypeNameHandling = TypeNameHandling.Objects,
-                    Formatting = Formatting.Indented
-                };
-
-                JObject json = JObject.Parse(jsonString);
-                JArray devices = JArray.FromObject(value, JsonSerializer.Create(settings));
-                json["Devices"] = devices;
-
-                jsonString = json.ToString();
-                File.WriteAllText("config.json", jsonString);
-            }
-        }*/
         public Config Load()
         {
             try
@@ -78,6 +38,10 @@ namespace BeatLED_Remastered.Services
         {
             try
             {
+                if (config.General == null)
+                    config.General = new();
+                if (config.Devices == null)
+                    config.Devices = new();
                 var settings = new JsonSerializerSettings
                 {
                     TypeNameHandling = TypeNameHandling.Objects,

@@ -7,10 +7,10 @@
     <DialogContent>
         @if (discoveredDevices is null)
         {
-                <div class="d-flex flex-column align-items-center">
-                    <MudText Align="Align.Center" Typo="Typo.h6">Discovering Devices...</MudText>
-                    <MudProgressCircular Style="align-self:center;" Indeterminate="true" Color="Color.Primary" Size="Size.Large" Class="mt-4" />
-                </div>
+            <div class="d-flex flex-column align-items-center">
+                <MudText Align="Align.Center" Typo="Typo.h6">Discovering Devices...</MudText>
+                <MudProgressCircular Style="align-self:center;" Indeterminate="true" Color="Color.Primary" Size="Size.Large" Class="mt-4" />
+            </div>
         }
         else if (discoveredDevices.Count == 0)
         {
@@ -18,15 +18,22 @@
         }
         else
         {
-            <MudPaper Class="mt-4">
-                @foreach (var device in discoveredDevices)
-                {
-                    <MudPaper>
-                        <MudText>@device.Name</MudText>
-                        <MudButton OnClick="@(() => AddDevice(device))" Disabled="@(savedDevices.Any(t => t.ID == device.ID))" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Add"/>
-                    </MudPaper>
-                }
-            </MudPaper>
+            @foreach (var device in discoveredDevices)
+            {
+                <div class="d-flex align-center ma-2">
+                    @switch (device)
+                    {
+                        case Connectivity.WLED.WLED wledDevice:
+                            <BeatLED_Remastered.Components.Elements.Devices.WLED.WLED_DiscoverDeviceItem Device="@wledDevice" />
+                            break;
+                        default:
+                            <MudText>Unknown Device</MudText>
+                            break;
+                    }
+                    <MudIconButton Style="height:fit-content;width:fit-content;" OnClick="@(() => AddDevice(device))" Disabled="@(savedDevices.Any(t => t.ID == device.ID))" Variant="Variant.Filled" Color="Color.Success" Icon="@Icons.Material.Filled.Add" />
+                </div>
+                <MudDivider />
+            }
         }
     </DialogContent>
     <DialogActions>

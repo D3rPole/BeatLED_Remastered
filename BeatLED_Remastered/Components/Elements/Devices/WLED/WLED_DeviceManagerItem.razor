@@ -4,45 +4,52 @@
 
 <MudCard>
     <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
-        <MudImage Class="mr-2" Style="width:50px;" Src="@WLED.LogoPath"/>
+        <MudImage Class="mr-2" Style="width:50px;" Src="@WLED.LogoPath" />
         <MudText Typo="Typo.h5" Class="flex-grow-1">@WLED.Name</MudText>
         <MudText Align="Align.Center">@WLED.IPAddress:@WLED.Port</MudText>
         <MudIcon Icon="@(collapsed? Icons.Material.Filled.ArrowDropDown: Icons.Material.Filled.ArrowDropUp)" />
     </MudCardHeader>
     <MudCollapse Expanded="@(!collapsed)">
-        <MudCardContent Class="pa-2">
-            <div class="mb-6">
+        <MudDivider />
+        <MudCardContent Class="pa-2 d-flex">
+            <MudContainer class="mb-6 flex-grow">
                 <MudTextField Class="ma-2" @bind-Value="@WLED.Name" Label="Name"></MudTextField>
                 <div class="d-flex ma-2">
                     <MudTextField Class="flex-grow-1 mr-2" @bind-Value="@WLED.IPAddress" Label="IP-Address"></MudTextField>
                     <MudNumericField @bind-Value="@WLED.Port" Label="Port"></MudNumericField>
                 </div>
                 <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
-            </div>
-            @if (WLED.Segments is not null)
-            {
-                <div class="mb-6">
-                    @foreach (WLED.Segment segment in WLED.Segments)
-                    {
-                        <MudCard Class="mb-2">
-                            <MudCardHeader>
-                                <MudText Typo="Typo.h6">Segment</MudText>
-                            </MudCardHeader>
-                            <MudCardContent>
-                                <div class="d-flex align-center">
-                                    <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
-                                    <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.End" Label="End LED"></MudNumericField>
-                                    <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" Class="flex-grow-1" @bind-Checked="@segment.Reverse" Label="Reversed"></MudCheckBox>
-                                    <MudIconButton Variant="Variant.Filled" Style="height:fit-content;" Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.Delete"/>
-                                </div>
-                            </MudCardContent>
-                        </MudCard>
-                    }
-                    <MudButton Color="Color.Surface" Variant="Variant.Filled" OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New Segment</MudButton>
-                </div>
-            }
-            <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
-            <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
+                <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+                <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
+            </MudContainer>
+            <MudDivider Vertical="true" FlexItem="true" />
+            <MudContainer>
+                <MudText Typo="@Typo.h5" Class="mb-2 mt-1">Segments</MudText>
+                @if (WLED.Segments is not null && WLED.Segments.Count > 0)
+                {
+                    <div class="mb-6" style="height:300px;overflow-y: auto;">
+                        <MudDivider />
+                        @foreach (WLED.Segment segment in WLED.Segments)
+                        {
+                            <MudContainer Class="mb-4 mt-4 d-flex align-center">
+                                <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
+                                <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Stop" Label="End LED"></MudNumericField>
+                                <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" Class="flex-grow-1 mr-8" @bind-Value="@segment.Reverse" Label="Reversed"></MudCheckBox>
+                                <MudIconButton Variant="Variant.Filled" Style="height:fit-content;" Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.Delete" />
+                            </MudContainer>
+                            <MudDivider />
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="mb-6 d-flex flex-column align-center" style="height:300px;width:100%">
+                        <MudIcon Class="mb-2 mt-8" Icon="@Icons.Material.Filled.Error" />
+                        <MudText>No Segments</MudText>
+                    </div>
+                }
+                <MudButton Color="Color.Surface" Variant="Variant.Filled" OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New Segment</MudButton>
+            </MudContainer>
         </MudCardContent>
     </MudCollapse>
 </MudCard>
@@ -64,7 +71,7 @@
 
     private void NewSegmentClicked()
     {
-        WLED.Segments.Add(new WLED.Segment() { Start = 0, End = 1, Reverse = false });
+        WLED.Segments.Add(new WLED.Segment() { Start = 0, Stop = 1, Reverse = false });
         DeviceChanged.InvokeAsync(WLED);
     }
 
@@ -72,7 +79,7 @@
     {
         var parameters = new DialogParameters<ConfirmDialog>
         {
-            { x => x.ContentText, $"Do you really want to remove segment {segment.Start} - {segment.End}?" },
+            { x => x.ContentText, $"Do you really want to remove segment {segment.Start} - {segment.Stop}?" },
             { x => x.ButtonText, "Remove" },
             { x => x.Color, Color.Error }
         };
