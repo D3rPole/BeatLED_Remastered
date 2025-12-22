@@ -19,6 +19,7 @@ namespace BeatLED_Remastered
 
             builder.Services.AddSingleton<IDeviceService, DeviceService>();
             builder.Services.AddSingleton<IConfigService, ConfigService>();
+            builder.Services.AddSingleton<IEffectServive, EffectService>();
 
             var app = builder.Build();
 

@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Components.Elements.Devices.WLED;
 @using BeatLED_Remastered.Services
 @inject IDeviceService DeviceService
+@inject IEffectServive EffectServive
 
 <PageTitle>Home</PageTitle>
 
@@ -11,6 +12,15 @@
     </MudPaper>
     <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
+        @foreach(Effects.IEffect effect in EffectServive.GetEffects())
+        {
+            <MudPaper Class="pa-2 mb-2">
+                <div class="d-flex align-center">
+                    <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
+                    <MudText>@effect.Name</MudText>
+                </div>
+            </MudPaper>
+        }
     </MudPaper>
     <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
