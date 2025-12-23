@@ -1,5 +1,6 @@
 ﻿@page "/"
 @using BeatLED_Remastered.Components.Elements.Devices.WLED;
+@using BeatLED_Remastered.Effects
 @using BeatLED_Remastered.Services
 @inject IDeviceService DeviceService
 @inject IEffectServive EffectServive
@@ -9,18 +10,29 @@
 <div Class="d-flex">
     <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effect settings</MudText>
+        @if (selectedEffect == null)
+        {
+            <MudText>No effect selected</MudText>
+        }
+        else
+        {
+            <DynamicComponent Type="@selectedEffect.ConfigComponent"/>
+        }
     </MudPaper>
     <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
-        <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
-        @foreach(Effects.IEffect effect in EffectServive.GetEffects())
-        {
-            <MudPaper Class="pa-2 mb-2">
-                <div class="d-flex align-center">
-                    <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
-                    <MudText>@effect.Name</MudText>
-                </div>
-            </MudPaper>
-        }
+        <MudText Class="ma-2" Typo="Typo.h5">Effects @selectedEffect?.Name</MudText>
+        <MudList T="IEffect" @bind-SelectedValue="selectedEffect">
+            @foreach (Effects.IEffect effect in effects)
+            {
+                <MudListItem Class="pa-2 mb-2" Value="effect">
+                    <div class="d-flex align-center">
+                        <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
+                        <MudText>@effect.Name</MudText>
+                    </div>
+                </MudListItem>
+            }
+        </MudList>
+
     </MudPaper>
     <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
@@ -35,8 +47,8 @@
             }
             else
             {
-                <MudList @bind-SelectedValue="selection" T="Connectivity.IDevice">
-                    <MudListItem Dense="false" Value="@(Connectivity.AllDevices.Instance)">
+                <MudList @bind-SelectedValue="selectedDevice" T="Connectivity.IDevice">
+                    <MudListItem Dense="false">
                         <div class="d-flex align-center">
                             <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
                             <MudText>All Devices</MudText>
@@ -59,10 +71,10 @@
                             }
                         </MudListItem>
                     }
-                    @if (selection != null && selection != Connectivity.AllDevices.Instance)
+                    @if (selectedDevice != null && selectedDevice != Connectivity.AllDevices.Instance)
                     {
                         <MudListSubheader>
-                            @switch(selection)
+                            @switch (selectedDevice)
                             {
                                 case Connectivity.WLED.WLED wledDevice:
                                     <WLED_HomeDeviceSubheader Device="@wledDevice" />
@@ -70,7 +82,7 @@
                                 default:
                                     <div class="d-flex align-center">
                                         <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.DeviceUnknown" />
-                                        <MudText>@selection.Name</MudText>
+                                        <MudText>@selectedDevice.Name</MudText>
                                     </div>
                                     break;
                             }
@@ -83,12 +95,22 @@
 </div>
 
 @code {
-    private Connectivity.IDevice? selection { get; set; }
+    private Connectivity.IDevice? selectedDevice { get; set; }
+
+    private IEffect? selectedEffect { get; set; }
+
     private List<Connectivity.IDevice> devices;
-    //IDevice selectedDevice;
+    private List<IEffect> effects;
+
     protected override async Task OnInitializedAsync()
     {
         devices = await DeviceService.GetDevices();
+        effects = EffectServive.GetEffects();
+    }
+
+    private void onEffectChanged()
+    {
+        StateHasChanged();
     }
 }
 
