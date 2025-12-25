@@ -15,21 +15,21 @@ namespace BeatLED_Remastered.Effects.Static
 
         public override Type ConfigComponent => typeof(StaticConfig);
 
-        public StaticEffect(Segment segment) : base(segment)
-        {
-            
-        }
-
-        // only to be used by service
         public StaticEffect() : base()
         {
 
         }
 
-        public override LEDArray Render()
+        public override byte[] Render(Segment segment)
         {
-            ledArray.FillRange(0, Length - 1, Color);
-            return ledArray;
+            byte[] rgbs = new byte[segment.Length * 3];
+            for(int i = 0; i < segment.Length; i++)
+            {
+                rgbs[i * 3] = Color.R;
+                rgbs[i * 3 + 1] = Color.G;
+                rgbs[i * 3 + 2] = Color.B;
+            }
+            return rgbs;
         }
     }
 }

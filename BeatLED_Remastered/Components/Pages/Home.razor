@@ -1,5 +1,6 @@
 ﻿@page "/"
 @using BeatLED_Remastered.Components.Elements.Devices.WLED;
+@using BeatLED_Remastered.Connectivity.WLED
 @using BeatLED_Remastered.Effects
 @using BeatLED_Remastered.Services
 @inject IDeviceService DeviceService
@@ -16,18 +17,18 @@
         }
         else
         {
-            <DynamicComponent Type="@selectedEffect.ConfigComponent"/>
+            <DynamicComponent Type="@selectedEffect.ConfigComponent" />
         }
     </MudPaper>
     <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
-        <MudText Class="ma-2" Typo="Typo.h5">Effects @selectedEffect?.Name</MudText>
-        <MudList T="IEffect" @bind-SelectedValue="selectedEffect">
-            @foreach (Effects.IEffect effect in effects)
+        <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
+        <MudList T="EffectType" @bind-SelectedValue="@selectedEffectType" onchange="OnEffectSelected">
+            @foreach (EffectType effect in Enum.GetValues(typeof(EffectType)))
             {
                 <MudListItem Class="pa-2 mb-2" Value="effect">
                     <div class="d-flex align-center">
                         <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
-                        <MudText>@effect.Name</MudText>
+                        <MudText>@effect.GetDescription()</MudText>
                     </div>
                 </MudListItem>
             }
@@ -77,7 +78,7 @@
                             @switch (selectedDevice)
                             {
                                 case Connectivity.WLED.WLED wledDevice:
-                                    <WLED_HomeDeviceSubheader Device="@wledDevice" />
+                                    <WLED_HomeDeviceSubheader @ref="@SegmentSelection" Device="@wledDevice" />
                                     break;
                                 default:
                                     <div class="d-flex align-center">
@@ -95,17 +96,47 @@
 </div>
 
 @code {
+    private WLED_HomeDeviceSubheader SegmentSelection;
     private Connectivity.IDevice? selectedDevice { get; set; }
 
+    private EffectType selectedEffectType { get; set; }
     private IEffect? selectedEffect { get; set; }
 
     private List<Connectivity.IDevice> devices;
-    private List<IEffect> effects;
 
     protected override async Task OnInitializedAsync()
     {
         devices = await DeviceService.GetDevices();
-        effects = EffectServive.GetEffects();
+    }
+
+    private void OnEffectSelected(ChangeEventArgs args)
+    {
+        if (selectedEffectType != null)
+        {
+            selectedEffect = EffectServive.CreateEffect((EffectType)args.Value);
+        }
+        else
+        {
+            selectedEffect = null;
+            StateHasChanged();
+            return;
+        }
+        if (selectedDevice == null)
+        {
+            foreach (var device in devices)
+            {
+                foreach (var segment in ((WLED)device).Segments)
+                {
+                    segment.Effect = selectedEffect;
+                }
+            }
+        }
+        else if(SegmentSelection.Segment != null)
+        {
+            SegmentSelection.Segment.Effect = selectedEffect;
+        }
+
+        StateHasChanged();
     }
 
     private void onEffectChanged()

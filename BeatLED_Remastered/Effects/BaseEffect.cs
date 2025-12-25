@@ -11,30 +11,8 @@ namespace BeatLED_Remastered.Effects
 
         public abstract string Type { get; }
 
-        public int Length
-        {
-            get => ledArray.GetLength();
-            protected set
-            {
-                if (value <= 0) throw new Exception("Length must be greater than 0");
-                ledArray = new((uint)value);
-            }
-        }
-        protected LEDArray ledArray;
-
         public abstract Type ConfigComponent { get; }
 
-        // only to be used by service
-        protected BaseEffect()
-        {
-            Length = 1;
-        }
-
-        protected BaseEffect(Segment segment)
-        {
-            Length = segment.Stop - segment.Start;
-        }
-
-        public abstract LEDArray Render();
+        public abstract byte[] Render(Segment segment);
     }
 }

@@ -8,8 +8,7 @@ namespace BeatLED_Remastered.Effects
         public string Name { get; }
         public string Description { get; }
         public string Type { get; }
-        public int Length { get; }
         public Type ConfigComponent { get; }
-        public LEDArray Render();
+        public byte[] Render(Connectivity.WLED.WLED.Segment segment);
     }
 }
