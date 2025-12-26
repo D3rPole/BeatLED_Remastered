@@ -1,4 +1,5 @@
-﻿using BeatLED_Remastered.Lighting;
+﻿using BeatLED_Remastered.Effects;
+using BeatLED_Remastered.Lighting;
 using System.Text.Json.Serialization;
 
 namespace BeatLED_Remastered.Connectivity
@@ -8,6 +9,7 @@ namespace BeatLED_Remastered.Connectivity
         public string ID { get; set; }
         public string Name { get; set; }
         public DateTime CreationDate { get; set; }
+        public IEffect DeviceEffect { get; set; }
         public string LogoPath { get; }
         public bool Connect();
         public void Disconnect();

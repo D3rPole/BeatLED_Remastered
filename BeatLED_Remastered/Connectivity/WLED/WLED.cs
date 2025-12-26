@@ -31,8 +31,10 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public LEDArray LEDs { get; private set; }
         [JsonIgnore]
         public string LogoPath { get => "WLED_ICON.png"; }
+        public IEffect? DeviceEffect { get; set; }
+
         //[JsonIgnore]
-        
+
 
         public WLED()
         {

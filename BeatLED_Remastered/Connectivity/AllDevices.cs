@@ -1,4 +1,6 @@
 ﻿
+using BeatLED_Remastered.Effects;
+
 namespace BeatLED_Remastered.Connectivity
 {
     /* Placeholder that represents all devices
@@ -24,6 +26,8 @@ namespace BeatLED_Remastered.Connectivity
         public DateTime CreationDate { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
         public string LogoPath => throw new NotImplementedException();
+
+        public IEffect DeviceEffect { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
         public bool Connect()
         {
