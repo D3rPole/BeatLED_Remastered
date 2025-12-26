@@ -31,5 +31,10 @@ namespace BeatLED_Remastered.Effects.Static
             }
             return rgbs;
         }
+
+        public override IEffect Clone()
+        {
+            return new StaticEffect() {Color = new RGB(Color.R, Color.G, Color.B) };
+        }
     }
 }

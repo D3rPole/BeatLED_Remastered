@@ -1,5 +1,30 @@
-﻿<h3>StaticConfig</h3>
+﻿@using MudBlazor
+@using MudBlazor.Utilities
+@using Lighting
+<MudColorPicker Label="Static Color" @bind-Value="mudColor" />
 
 @code {
+    [Parameter, EditorRequired]
+    public IEffect Effect
+    {
+        set
+        {
+            if(value is StaticEffect eff)
+            {
+                staticEffect = eff;
+                return;
+            }
+            throw new Exception($"{value.GetType().Name} does not match {nameof(StaticEffect)}");
+        }
+    }
+    private StaticEffect staticEffect;
 
+    private MudColor mudColor
+    {
+        get => new MudColor(staticEffect.Color.R, staticEffect.Color.G, staticEffect.Color.B, (byte)255);
+        set
+        {
+            staticEffect.Color = new RGB(value.R, value.G, value.B);
+        }
+    }
 }

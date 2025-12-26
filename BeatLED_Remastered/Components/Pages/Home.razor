@@ -1,5 +1,6 @@
 ﻿@page "/"
 @using BeatLED_Remastered.Components.Elements.Devices.WLED;
+@using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
 @using BeatLED_Remastered.Effects
 @using BeatLED_Remastered.Services
@@ -17,12 +18,12 @@
         }
         else
         {
-            <DynamicComponent Type="@selectedEffect.ConfigComponent" />
+            <DynamicComponent Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
         }
     </MudPaper>
     <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
-        <MudList T="EffectType" @bind-SelectedValue="@selectedEffectType" onchange="OnEffectSelected">
+        <MudList T="EffectType" @bind-SelectedValue="@selectedEffectType">
             @foreach (EffectType effect in Enum.GetValues(typeof(EffectType)))
             {
                 <MudListItem Class="pa-2 mb-2" Value="effect">
@@ -48,8 +49,10 @@
             }
             else
             {
-                <MudList @bind-SelectedValue="selectedDevice" T="Connectivity.IDevice">
-                    <MudListItem Dense="false">
+                <MudList SelectedValue="selectedDevice"
+                         SelectedValueChanged="OnSelectedDeviceChanged"
+                         T="Connectivity.IDevice">
+                    <MudListItem Value="allDevices">
                         <div class="d-flex align-center">
                             <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
                             <MudText>All Devices</MudText>
@@ -96,10 +99,45 @@
 </div>
 
 @code {
-    private WLED_HomeDeviceSubheader SegmentSelection;
-    private Connectivity.IDevice? selectedDevice { get; set; }
+    private IDevice allDevices = AllDevices.Instance;
 
-    private EffectType selectedEffectType { get; set; }
+    private WLED_HomeDeviceSubheader SegmentSelection;
+    private Connectivity.IDevice selectedDevice { get; set; }
+
+    private EffectType selectedEffectType
+    {
+        get => effectType;
+        set
+        {
+            effectType = value;
+            selectedEffect = EffectServive.CreateEffect(value);
+            if (selectedDevice == null || selectedDevice is AllDevices)
+            {
+                foreach (var device in devices)
+                {
+                    foreach (var segment in ((WLED)device).Segments)
+                    {
+                        segment.Effect = selectedEffect;
+                    }
+                }
+            }
+            else if (SegmentSelection.Segment == null)
+            {
+                foreach (var segment in ((WLED)selectedDevice).Segments)
+                {
+                    segment.Effect = selectedEffect;
+                }
+            }
+            else if (SegmentSelection.Segment != null)
+            {
+                SegmentSelection.Segment.Effect = selectedEffect;
+            }
+
+            StateHasChanged();
+        }
+    }
+    private EffectType effectType;
+
     private IEffect? selectedEffect { get; set; }
 
     private List<Connectivity.IDevice> devices;
@@ -107,6 +145,7 @@
     protected override async Task OnInitializedAsync()
     {
         devices = await DeviceService.GetDevices();
+        selectedDevice = allDevices;
     }
 
     private void OnEffectSelected(ChangeEventArgs args)
@@ -131,7 +170,7 @@
                 }
             }
         }
-        else if(SegmentSelection.Segment != null)
+        else if (SegmentSelection.Segment != null)
         {
             SegmentSelection.Segment.Effect = selectedEffect;
         }
@@ -142,6 +181,12 @@
     private void onEffectChanged()
     {
         StateHasChanged();
+    }
+
+    private void OnSelectedDeviceChanged(Connectivity.IDevice value)
+    {
+        selectedDevice = value;
+        Console.WriteLine($"Selected: {value?.GetType().Name}");
     }
 }
 

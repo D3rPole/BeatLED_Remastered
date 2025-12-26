@@ -15,7 +15,7 @@
             <MudListItem Value="@segment">
                 <div class="d-flex align-center">
                     <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
-                    <MudText>Segment (@segment.Start - @segment.Stop)</MudText>
+                    <MudText>Segment (@segment.Start - @segment.Stop) @segment.Effect?.Name @segment.Effect?.GetHashCode()</MudText>
                 </div>
             </MudListItem>
         }

@@ -8,8 +8,12 @@ namespace BeatLED_Remastered.Services
 {
     public enum EffectType
     {
-        [Description("Static Color")]
-        Static
+        [Description("No effect")]
+        None,
+        [Description("Static color")]
+        Static,
+        [Description("Rainbow")]
+        Rainbow
     }
     public interface IEffectServive
     {

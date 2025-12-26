@@ -14,5 +14,6 @@ namespace BeatLED_Remastered.Effects
         public abstract Type ConfigComponent { get; }
 
         public abstract byte[] Render(Segment segment);
+        public abstract IEffect Clone();
     }
 }
