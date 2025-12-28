@@ -1,0 +1,22 @@
+﻿@using MudBlazor
+@using MudBlazor.Utilities
+@using Lighting
+<MudSlider ValueLabel="true" @bind-Value="@rainbowEffect.Size"/>
+<MudSlider ValueLabel="true" @bind-Value="@rainbowEffect.Speed" />
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffect Effect
+    {
+        set
+        {
+            if (value is RainbowEffect eff)
+            {
+                rainbowEffect = eff;
+                return;
+            }
+            throw new Exception($"{value.GetType().Name} does not match {nameof(RainbowEffect)}");
+        }
+    }
+    private RainbowEffect rainbowEffect;
+}

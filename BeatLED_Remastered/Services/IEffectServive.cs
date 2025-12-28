@@ -17,6 +17,7 @@ namespace BeatLED_Remastered.Services
     }
     public interface IEffectServive
     {
-        public IEffect CreateEffect(EffectType effectType);
+        public IEffect? CreateEffect(string effectName);
+        public List<EffectMetadata> GetAvailableEffects();
     }
 }

@@ -23,13 +23,13 @@
     </MudPaper>
     <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
-        <MudList T="EffectType" @bind-SelectedValue="@selectedEffectType">
-            @foreach (EffectType effect in Enum.GetValues(typeof(EffectType)))
+        <MudList T="EffectMetadata" @bind-SelectedValue="selectedEffectMetadata">
+            @foreach (EffectMetadata effect in EffectServive.GetAvailableEffects())
             {
                 <MudListItem Class="pa-2 mb-2" Value="effect">
                     <div class="d-flex align-center">
                         <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
-                        <MudText>@effect.GetDescription()</MudText>
+                        <MudText>@effect.Name</MudText>
                     </div>
                 </MudListItem>
             }
@@ -55,7 +55,7 @@
                     <MudListItem Value="allDevices">
                         <div class="d-flex align-center">
                             <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
-                            <MudText>All Devices</MudText>
+                            <MudText>All Devices @GetCurrentEffect()?.GetHashCode()</MudText>
                         </div>
                     </MudListItem>
                     @foreach (var device in devices)
@@ -81,7 +81,7 @@
                             @switch (selectedDevice)
                             {
                                 case Connectivity.WLED.WLED wledDevice:
-                                    <WLED_HomeDeviceSubheader @ref="@SegmentSelection" Device="@wledDevice" />
+                                    <WLED_HomeDeviceSubheader @ref="@SegmentSelection" Device="@wledDevice" SegmentChanged="DeviceSelectedEffectChanged" />
                                     break;
                                 default:
                                     <div class="d-flex align-center">
@@ -104,42 +104,15 @@
     private WLED_HomeDeviceSubheader SegmentSelection;
     private Connectivity.IDevice selectedDevice { get; set; }
 
-    private EffectType selectedEffectType
+    private EffectMetadata? selectedEffectMetadata
     {
-        get => effectType;
-        set
-        {
-            effectType = value;
-            selectedEffect = EffectServive.CreateEffect(value);
-            if (selectedDevice == null || selectedDevice is AllDevices)
-            {
-                globalEffect = selectedEffect;
-                foreach (var device in devices)
-                {
-                    device.DeviceEffect = null;
-                    foreach (var segment in ((WLED)device).Segments)
-                    {
-                        segment.Effect = null;
-                    }
-                }
-            }
-            else if (SegmentSelection.Segment == null)
-            {
-                selectedDevice.DeviceEffect = selectedEffect;
-                foreach (var segment in ((WLED)selectedDevice).Segments)
-                {
-                    segment.Effect = null;
-                }
-            }
-            else if (SegmentSelection.Segment != null)
-            {
-                SegmentSelection.Segment.Effect = selectedEffect;
-            }
-
-            StateHasChanged();
+        get => _selectedEffectMetadata;
+        set {
+            _selectedEffectMetadata = value;
+            OnEffectSelected(value);
         }
-    }
-    private EffectType effectType;
+        }
+    private EffectMetadata? _selectedEffectMetadata;
 
     private IEffect? selectedEffect { get; set; }
     private IEffect? globalEffect { get; set; }
@@ -152,7 +125,7 @@
         {
             return globalEffect;
         }
-        else if (SegmentSelection.Segment == null)
+        else if (SegmentSelection?.Segment == null)
         {
             return selectedDevice.DeviceEffect == null ? globalEffect : selectedDevice.DeviceEffect;
         }
@@ -162,35 +135,44 @@
         }
     }
 
+    private void DeviceSelectedEffectChanged()
+    {
+        selectedEffect = GetCurrentEffect();
+        selectedEffectMetadata = selectedEffect != null ? new EffectMetadata(selectedEffect.Name) : null;
+        StateHasChanged();
+    }
+
     protected override async Task OnInitializedAsync()
     {
         devices = await DeviceService.GetDevices();
         selectedDevice = allDevices;
     }
 
-    private void OnEffectSelected(ChangeEventArgs args)
+    private void OnEffectSelected(EffectMetadata args)
     {
-        if (selectedEffectType != null)
+        var selectedEffect = EffectServive.CreateEffect(args.Name);
+
+        if (selectedDevice == null || selectedDevice is AllDevices)
         {
-            selectedEffect = EffectServive.CreateEffect((EffectType)args.Value);
-        }
-        else
-        {
-            selectedEffect = null;
-            StateHasChanged();
-            return;
-        }
-        if (selectedDevice == null)
-        {
+            globalEffect = selectedEffect;
             foreach (var device in devices)
             {
+                device.DeviceEffect = null;
                 foreach (var segment in ((WLED)device).Segments)
                 {
-                    segment.Effect = selectedEffect;
+                    segment.Effect = null;
                 }
             }
         }
-        else if (SegmentSelection.Segment != null)
+        else if (SegmentSelection?.Segment == null)
+        {
+            selectedDevice.DeviceEffect = selectedEffect;
+            foreach (var segment in ((WLED)selectedDevice).Segments)
+            {
+                segment.Effect = null;
+            }
+        }
+        else if (SegmentSelection?.Segment != null)
         {
             SegmentSelection.Segment.Effect = selectedEffect;
         }
@@ -198,14 +180,10 @@
         StateHasChanged();
     }
 
-    private void onEffectChanged()
-    {
-        StateHasChanged();
-    }
-
     private void OnSelectedDeviceChanged(Connectivity.IDevice value)
     {
         selectedDevice = value;
+        DeviceSelectedEffectChanged();
         Console.WriteLine($"Selected: {value?.GetType().Name}");
     }
 }
