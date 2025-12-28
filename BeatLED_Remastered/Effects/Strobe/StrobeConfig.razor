@@ -1,0 +1,32 @@
+﻿@using MudBlazor
+@using MudBlazor.Utilities
+@using Lighting
+<MudSlider Max="1.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@strobeEffect.DutyCycle" />
+<MudSlider Max="10.0f" Min="1.0f" Step="0.01f" ValueLabel="true" @bind-Value="@strobeEffect.Speed" />
+<MudColorPicker Label="Color" @bind-Value="@mudColor" />
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffect Effect
+    {
+        set
+        {
+            if (value is StrobeEffect eff)
+            {
+                strobeEffect = eff;
+                return;
+            }
+            throw new Exception($"{value.GetType().Name} does not match {nameof(StrobeEffect)}");
+        }
+    }
+    private StrobeEffect strobeEffect;
+
+    private MudColor mudColor
+    {
+        get => new MudColor(strobeEffect.color[0], strobeEffect.color[1], strobeEffect.color[2], (byte)255);
+        set
+        {
+            strobeEffect.color = new byte[] { value.R, value.G, value.B };
+        }
+    }
+}

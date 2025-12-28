@@ -1,7 +1,11 @@
-﻿using BeatLED_Remastered.Effects;
+﻿using BeatLED_Remastered.Components.Pages;
+using BeatLED_Remastered.Effects;
 using BeatLED_Remastered.Lighting;
 using Newtonsoft.Json;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection.Metadata.Ecma335;
+using System.Text;
 
 namespace BeatLED_Remastered.Connectivity.WLED
 {
@@ -20,7 +24,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
             }
             set
             {
-                LEDs = new(value);
+                LEDs = new byte[value * 3];
                 ledCount = value;
             }
         }
@@ -28,7 +32,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public List<WLED.Segment> Segments { get; set; }
 
         [JsonIgnore]
-        public LEDArray LEDs { get; private set; }
+        public byte[] LEDs { get; private set; }
         [JsonIgnore]
         public string LogoPath { get => "WLED_ICON.png"; }
         public IEffect? DeviceEffect { get; set; }
@@ -52,17 +56,59 @@ namespace BeatLED_Remastered.Connectivity.WLED
         }
         public bool Connect()
         {
-            throw new NotImplementedException();
+            return true;
+            //throw new NotImplementedException();
         }
 
         public void Disconnect()
         {
-            throw new NotImplementedException();
+            //throw new NotImplementedException();
         }
 
         public void SendData()
         {
-            throw new NotImplementedException();
+            using (UdpClient udpClient = new UdpClient(AddressFamily.InterNetwork))
+            {
+                try
+                {
+                    byte[] sendBytes = new byte[LEDs.Length + 2];
+                    sendBytes[0] = 0x02; 
+                    sendBytes[1] = 0x01; 
+                    Array.Copy(LEDs, 0, sendBytes, 2, LEDs.Length);
+
+                    // 4. Send the data
+                    udpClient.Send(sendBytes, sendBytes.Length, IPAddress, Port);
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine(e.ToString());
+                }
+            }
+        }
+
+        public void Update()
+        {
+            foreach (var segment in Segments)
+            {
+                IEffect? effect = null;
+                if (Home.globalEffect != null)
+                    effect = Home.globalEffect;
+                if (this.DeviceEffect != null)
+                    effect = this.DeviceEffect;
+                if(segment.Effect != null)
+                    effect = segment.Effect;
+                if (effect == null)
+                    continue;
+
+                var colors = effect.Render(segment);
+                for (int i = 0; i < segment.Length; i++)
+                {
+                    int ledIndex = segment.Start + i;
+                    LEDs[ledIndex * 3] = colors[i * 3];
+                    LEDs[ledIndex * 3 + 1] = colors[i * 3 + 1];
+                    LEDs[ledIndex * 3 + 2] = colors[i * 3 + 2];
+                }
+            }
         }
 
         public class Segment

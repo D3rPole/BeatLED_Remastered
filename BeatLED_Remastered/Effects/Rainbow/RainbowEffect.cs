@@ -26,9 +26,7 @@ namespace BeatLED_Remastered.Effects.Rainbow
             byte[] rgbs = new byte[segment.Length * 3];
             for(int i = 0; i < segment.Length; i++)
             {
-                rgbs[i * 3] = 0;
-                rgbs[i * 3 + 1] = 0;
-                rgbs[i * 3 + 2] = 0;
+                Color.FillRGBfromHSV(i / ((float)segment.Length * Size / 10) * 360 + (((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)Speed) % 360000) / 100f), 1.0f, 1.0f, rgbs, segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3);
             }
             return rgbs;
         }

@@ -10,6 +10,8 @@ namespace BeatLED_Remastered.Services
         public void SaveDevice(IDevice devices);
         public void DeleteDevice(IDevice device);
         public void AddDevice(IDevice device);
+        public void StartLoops();
+        public void StopLoops();
 
     }
 }

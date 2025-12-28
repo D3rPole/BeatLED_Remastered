@@ -15,5 +15,10 @@ namespace BeatLED_Remastered.Effects
 
         public abstract byte[] Render(Segment segment);
         public abstract IEffect Clone();
+
+        public override string ToString()
+        {
+            return base.ToString() + GetHashCode();
+        }
     }
 }

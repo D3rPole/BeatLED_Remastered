@@ -9,7 +9,9 @@ namespace BeatLED_Remastered.Services
 {
     public class DeviceService : IDeviceService
     {
+        private List<Thread> loops = new();
         private readonly IConfigService config;
+        private bool looping;
 
         public DeviceService(IConfigService config)
         {
@@ -74,6 +76,12 @@ namespace BeatLED_Remastered.Services
                 WLED device = new WLED(wledConfig.id.name,host.IPAddress,wledConfig.@if.sync.port0, wledConfig.hw.led.total);
                 if (preset == null || preset.seg == null)
                 {
+                    device.Segments.Add(new WLED.Segment
+                    {
+                        Start = 0,
+                        Stop = (int)device.LEDCount,
+                        Reverse = false
+                    });
                     discoveredDevices.Add(device);
                     continue;
                 }
@@ -124,6 +132,37 @@ namespace BeatLED_Remastered.Services
                 list.Result.Remove(existingDevice);
             }
             SaveDevices(list.Result);
+        }
+
+        public async void StartLoops()
+        {
+            foreach(var device in await GetDevices())
+            {
+                looping = true;
+                var loop = new Thread(new ThreadStart(() =>
+                {
+                    while (looping)
+                    {
+                        device.Update();
+                        device.SendData();
+                        Thread.Sleep(16);
+                    }
+                }));
+                
+                loops.Add(loop);
+
+            }
+            foreach (var loop in loops)
+            {
+                if (!loop.IsAlive)
+                    loop.Start();
+            }
+        }
+
+        public async void StopLoops()
+        {
+            looping = false;
+            loops.Clear();
         }
     }
 }

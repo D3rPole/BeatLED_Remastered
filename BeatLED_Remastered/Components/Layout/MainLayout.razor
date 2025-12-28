@@ -1,4 +1,6 @@
-﻿@inherits LayoutComponentBase
+﻿@using BeatLED_Remastered.Services
+@inherits LayoutComponentBase
+@inject IDeviceService DeviceService
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
@@ -9,6 +11,7 @@
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
         <MudText Typo="Typo.h5" Class="ml-3">Application</MudText>
         <MudSpacer />
+        <MudIconButton OnClick="playToggle" Icon="@(playing? Icons.Material.Filled.Stop:Icons.Material.Filled.PlayArrow)" />
         <MudIconButton Icon="@(DarkLightModeButtonIcon)" Color="Color.Inherit" OnClick="@DarkModeToggle" />
         <MudIconButton Icon="@Icons.Material.Filled.MoreVert" Color="Color.Inherit" Edge="Edge.End" />
     </MudAppBar>
@@ -28,9 +31,23 @@
 </div>
 
 @code {
+    private bool playing { get; set; }
     private bool _drawerOpen = true;
     private bool _isDarkMode = true;
     private MudTheme? _theme = null;
+
+    private void playToggle()
+    {
+        playing = !playing;
+        if (playing)
+        {
+            DeviceService.StartLoops();
+        }
+        else
+        {
+            DeviceService.StopLoops();
+        }
+    }
 
     protected override void OnInitialized()
     {
