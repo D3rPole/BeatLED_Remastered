@@ -12,8 +12,8 @@ namespace BeatLED_Remastered.Effects.Strobe
 
         public override string Type => "Light";
 
-        public float DutyCycle = 0.5f;
-        public float Speed = 1.0f;
+        public float DutyCycle = 0.25f;
+        public float Speed = 7.0f;
         public byte[] color = new byte[] { 255, 255, 255 };
 
         public override Type ConfigComponent => typeof(StrobeConfig);

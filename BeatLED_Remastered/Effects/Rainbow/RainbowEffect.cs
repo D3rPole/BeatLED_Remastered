@@ -11,8 +11,8 @@ namespace BeatLED_Remastered.Effects.Rainbow
 
         public override string Type => "Light";
 
-        public float Size = 1.0f;
-        public float Speed = 1.0f;
+        public float Size = 10.0f;
+        public float Speed = 20.0f;
 
         public override Type ConfigComponent => typeof(RainbowConfig);
 

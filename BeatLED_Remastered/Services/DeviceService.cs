@@ -9,9 +9,11 @@ namespace BeatLED_Remastered.Services
 {
     public class DeviceService : IDeviceService
     {
+        private List<IDevice> devices;
         private List<Thread> loops = new();
         private readonly IConfigService config;
         private bool looping;
+        public bool IsLooping { get => looping; }
 
         public DeviceService(IConfigService config)
         {
@@ -20,7 +22,9 @@ namespace BeatLED_Remastered.Services
 
         public async Task<List<IDevice>> GetDevices()
         {
-            return config.Load().Devices.OrderBy(t => t.CreationDate).ToList();
+            if (devices == null)
+                LoadDevices();
+            return devices;
         }
 
         public async void SaveDevices(List<IDevice> devices)
@@ -28,6 +32,8 @@ namespace BeatLED_Remastered.Services
             var cfg = config.Load();
             cfg.Devices = devices;
             config.Save(cfg);
+            StopLoops();
+            LoadDevices();
         }
 
         public async void SaveDevice(IDevice device)
@@ -163,6 +169,11 @@ namespace BeatLED_Remastered.Services
         {
             looping = false;
             loops.Clear();
+        }
+
+        public void LoadDevices()
+        {
+            devices = config.Load().Devices.OrderBy(t => t.CreationDate).ToList();
         }
     }
 }

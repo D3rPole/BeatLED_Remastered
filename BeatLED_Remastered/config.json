@@ -3,34 +3,6 @@
   "Devices": [
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "a6c455d3-f9e9-4fd5-96a4-7db00943ce04",
-      "Name": "Bar top LEDs",
-      "IPAddress": "192.168.178.76",
-      "Port": 21324,
-      "CreationDate": "2025-12-28T22:22:40.8993018+01:00",
-      "LEDCount": 157,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 63,
-          "Reverse": false,
-          "Length": 63,
-          "Effect": null
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 63,
-          "Stop": 157,
-          "Reverse": true,
-          "Length": 94,
-          "Effect": null
-        }
-      ],
-      "DeviceEffect": null
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
       "ID": "3e31f729-ca7b-4921-853d-349570daa909",
       "Name": "Bar Center LEDs",
       "IPAddress": "192.168.178.73",
@@ -140,6 +112,34 @@
           "Stop": 10,
           "Reverse": false,
           "Length": 10,
+          "Effect": null
+        }
+      ],
+      "DeviceEffect": null
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "35078062-ea93-47a6-bd60-e2481d7d0ab7",
+      "Name": "Bar top LEDs",
+      "IPAddress": "192.168.178.76",
+      "Port": 21324,
+      "CreationDate": "2025-12-30T20:26:43.4115007+01:00",
+      "LEDCount": 157,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 63,
+          "Reverse": false,
+          "Length": 63,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 63,
+          "Stop": 157,
+          "Reverse": true,
+          "Length": 94,
           "Effect": null
         }
       ],

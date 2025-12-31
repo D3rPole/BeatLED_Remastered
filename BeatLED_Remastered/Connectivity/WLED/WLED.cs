@@ -37,9 +37,6 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public string LogoPath { get => "WLED_ICON.png"; }
         public IEffect? DeviceEffect { get; set; }
 
-        //[JsonIgnore]
-
-
         public WLED()
         {
         }
@@ -57,12 +54,11 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public bool Connect()
         {
             return true;
-            //throw new NotImplementedException();
         }
 
         public void Disconnect()
         {
-            //throw new NotImplementedException();
+            
         }
 
         public void SendData()
@@ -71,17 +67,16 @@ namespace BeatLED_Remastered.Connectivity.WLED
             {
                 try
                 {
-                    byte[] sendBytes = new byte[LEDs.Length + 2];
-                    sendBytes[0] = 0x02; 
-                    sendBytes[1] = 0x01; 
-                    Array.Copy(LEDs, 0, sendBytes, 2, LEDs.Length);
+                    byte[] bytes = new byte[LEDs.Length + 2];
+                    bytes[0] = 0x02; 
+                    bytes[1] = 0x01; 
+                    Array.Copy(LEDs, 0, bytes, 2, LEDs.Length);
 
-                    // 4. Send the data
-                    udpClient.Send(sendBytes, sendBytes.Length, IPAddress, Port);
+                    udpClient.Send(bytes, bytes.Length, IPAddress, Port);
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine(e.ToString());
+                    // TODO: Handle exceptions (logging, user message)
                 }
             }
         }
