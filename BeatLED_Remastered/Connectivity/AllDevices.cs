@@ -43,5 +43,10 @@ namespace BeatLED_Remastered.Connectivity
         {
             throw new NotImplementedException();
         }
+
+        public void Update()
+        {
+            throw new NotImplementedException();
+        }
     }
 }

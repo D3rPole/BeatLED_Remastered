@@ -55,7 +55,7 @@
                     <MudListItem Value="allDevices">
                         <div class="d-flex align-center">
                             <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
-                            <MudText>All Devices @GetCurrentEffect()?.GetHashCode()</MudText>
+                            <MudText>All Devices</MudText>
                         </div>
                     </MudListItem>
                     @foreach (var device in devices)
@@ -111,11 +111,11 @@
             _selectedEffectMetadata = value;
             OnEffectSelected(value);
         }
-        }
+    }
     private EffectMetadata? _selectedEffectMetadata;
 
     private IEffect? selectedEffect { get; set; }
-    private IEffect? globalEffect { get; set; }
+    public static IEffect? globalEffect { get; set; }
 
     private List<Connectivity.IDevice> devices;
 
@@ -138,7 +138,7 @@
     private void DeviceSelectedEffectChanged()
     {
         selectedEffect = GetCurrentEffect();
-        selectedEffectMetadata = selectedEffect != null ? new EffectMetadata(selectedEffect.Name) : null;
+        _selectedEffectMetadata = selectedEffect != null ? new EffectMetadata(selectedEffect.Name) : null;
         StateHasChanged();
     }
 
