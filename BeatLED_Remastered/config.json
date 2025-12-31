@@ -3,112 +3,23 @@
   "Devices": [
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "95be896c-896d-49d7-9565-2afa28e886b2",
-      "Name": "Bild LEDs",
-      "IPAddress": "192.168.178.67",
-      "Port": 21324,
-      "CreationDate": "2025-12-21T14:16:58.4803925+01:00",
-      "LEDCount": 230,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 50,
-          "Reverse": false
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 50,
-          "Stop": 100,
-          "Reverse": true
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 100,
-          "Stop": 164,
-          "Reverse": false
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 164,
-          "Stop": 230,
-          "Reverse": false
-        }
-      ]
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "5958298e-8c15-4e35-b1a0-4d0cbd749e5c",
-      "Name": "Bar top LEDs",
-      "IPAddress": "192.168.178.76",
-      "Port": 21324,
-      "CreationDate": "2025-12-21T14:16:59.6996643+01:00",
-      "LEDCount": 157,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 63,
-          "Reverse": false
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 63,
-          "Stop": 157,
-          "Reverse": true
-        }
-      ]
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "d0f89fb5-17ca-4c61-8b93-bd627e27ebe8",
-      "Name": "Shisha LEDs",
-      "IPAddress": "192.168.178.72",
-      "Port": 21324,
-      "CreationDate": "2025-12-21T14:17:00.033336+01:00",
-      "LEDCount": 10,
-      "Segments": []
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "81e480b6-3218-47dd-9f68-7965ce3d44d4",
+      "ID": "ce2b2c21-919c-4840-955d-00f64c101780",
       "Name": "Bar Center LEDs",
       "IPAddress": "192.168.178.73",
       "Port": 21324,
-      "CreationDate": "2025-12-21T14:17:00.3795074+01:00",
-      "LEDCount": 357,
+      "CreationDate": "2025-12-31T16:27:40.3809951+01:00",
+      "LEDCount": 222,
       "Segments": [
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
           "Start": 0,
-          "Stop": 126,
-          "Reverse": false
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 126,
-          "Stop": 251,
-          "Reverse": true
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 251,
-          "Stop": 283,
-          "Reverse": false
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 283,
-          "Stop": 315,
-          "Reverse": false
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 315,
-          "Stop": 357,
-          "Reverse": false
+          "Stop": 222,
+          "Reverse": false,
+          "Length": 222,
+          "Effect": null
         }
-      ]
+      ],
+      "DeviceEffect": null
     }
   ],
   "General": {
