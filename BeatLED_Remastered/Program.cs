@@ -6,6 +6,7 @@ namespace BeatLED_Remastered
 {
     public class Program
     {
+        public static IServiceProvider Services { get; private set; }
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
@@ -20,8 +21,10 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<IDeviceService, DeviceService>();
             builder.Services.AddSingleton<IConfigService, ConfigService>();
             builder.Services.AddSingleton<IEffectServive, EffectService>();
+            builder.Services.AddSingleton<IAudioCaptureService, AudioCaptureService>();
 
             var app = builder.Build();
+            Services = app.Services;
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
@@ -40,6 +43,7 @@ namespace BeatLED_Remastered
                 .AddInteractiveServerRenderMode();
 
             app.Run();
+            
         }
     }
 }

@@ -13,9 +13,17 @@
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
           "Start": 0,
-          "Stop": 222,
+          "Stop": 111,
           "Reverse": false,
-          "Length": 222,
+          "Length": 111,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 111,
+          "Stop": 222,
+          "Reverse": true,
+          "Length": 111,
           "Effect": null
         }
       ],
@@ -25,5 +33,10 @@
   "General": {
     "$type": "BeatLED_Remastered.Configuration.GeneralConfig, BeatLED_Remastered",
     "BeatmapDirectory": "test"
+  },
+  "Audio": {
+    "$type": "BeatLED_Remastered.Configuration.AudioConfig, BeatLED_Remastered",
+    "BufferSize": 1024,
+    "CaptureDeviceId": "{0.0.0.00000000}.{ebb2679d-d6a2-4888-8727-b3ca153acba4}"
   }
 }

@@ -1,6 +1,7 @@
 ﻿using BeatLED_Remastered.Connectivity.WLED;
 using BeatLED_Remastered.Effects;
 using BeatLED_Remastered.Effects.Static;
+using Microsoft.AspNetCore.Authentication.OAuth.Claims;
 using System.ComponentModel;
 
 namespace BeatLED_Remastered.Services
@@ -50,8 +51,6 @@ namespace BeatLED_Remastered.Services
             var list = new List<EffectMetadata>();
             foreach (var type in _effectRegistry.Values)
             {
-                // Create a temporary instance to read the Name/Icon
-                // Or use Custom Attributes if you don't want to instantiate here
                 var instance = (IEffect?)Activator.CreateInstance(type);
                 if (instance != null)
                 {

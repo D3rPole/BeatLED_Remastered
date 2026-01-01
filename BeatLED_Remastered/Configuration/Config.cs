@@ -16,5 +16,11 @@ namespace BeatLED_Remastered.Configuration
             get;
             set;
         }
+
+        public AudioConfig Audio
+        {
+            get;
+            set;
+        }
     }
 }

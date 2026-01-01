@@ -25,6 +25,12 @@ namespace BeatLED_Remastered.Services
                 };
 
                 var config = JsonConvert.DeserializeObject<Config>(jsonString, settings);
+                if (config.General == null)
+                    config.General = new();
+                if (config.Devices == null)
+                    config.Devices = new();
+                if (config.Audio == null)
+                    config.Audio = new();
                 return config ?? new Config();
             }
             catch (Exception ex)
@@ -42,6 +48,8 @@ namespace BeatLED_Remastered.Services
                     config.General = new();
                 if (config.Devices == null)
                     config.Devices = new();
+                if (config.Audio == null)
+                    config.Audio = new();
                 var settings = new JsonSerializerSettings
                 {
                     TypeNameHandling = TypeNameHandling.Objects,

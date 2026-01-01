@@ -24,14 +24,21 @@
     <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
         <MudList T="EffectMetadata" @bind-SelectedValue="selectedEffectMetadata">
-            @foreach (EffectMetadata effect in EffectServive.GetAvailableEffects())
+            @if (availableEffects == null)
             {
-                <MudListItem Class="pa-2 mb-2" Value="effect">
-                    <div class="d-flex align-center">
-                        <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
-                        <MudText>@effect.Name</MudText>
-                    </div>
-                </MudListItem>
+                <MudText>No effects</MudText>
+            }
+            else
+            {
+                @foreach (EffectMetadata effect in availableEffects)
+                {
+                    <MudListItem Class="pa-2 mb-2" Value="effect">
+                        <div class="d-flex align-center">
+                            <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
+                            <MudText>@effect.Name</MudText>
+                        </div>
+                    </MudListItem>
+                }
             }
         </MudList>
 
@@ -103,11 +110,13 @@
 
     private WLED_HomeDeviceSubheader SegmentSelection;
     private Connectivity.IDevice selectedDevice { get; set; }
+    private List<EffectMetadata> availableEffects;
 
     private EffectMetadata? selectedEffectMetadata
     {
         get => _selectedEffectMetadata;
-        set {
+        set
+        {
             _selectedEffectMetadata = value;
             OnEffectSelected(value);
         }
@@ -145,6 +154,7 @@
     protected override async Task OnInitializedAsync()
     {
         devices = await DeviceService.GetDevices();
+        availableEffects = EffectServive.GetAvailableEffects().ToList();
         selectedDevice = allDevices;
     }
 

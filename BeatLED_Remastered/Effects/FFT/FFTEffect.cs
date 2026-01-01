@@ -1,6 +1,11 @@
 ﻿using BeatLED_Remastered.Connectivity.WLED;
+using BeatLED_Remastered.Services;
+using Microsoft.AspNetCore.Components;
+using NAudio.CoreAudioApi;
 using NAudio.Dsp;
 using NAudio.Wave;
+using System.Collections;
+using System.Runtime.InteropServices;
 
 namespace BeatLED_Remastered.Effects.FFT
 {
@@ -14,12 +19,14 @@ namespace BeatLED_Remastered.Effects.FFT
 
         public override Type ConfigComponent => typeof(FFTConfig);
 
-        private float[] leftChannel;
+        private float[] audio;
         private byte[] rightChannel;
-        private WaveInEvent waveIn;
+        private WasapiCapture capture;
 
+        IAudioCaptureService _audioCaptureService;
         public FFTEffect()
         {
+            _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
             StartAudioCapture();
         }
 
@@ -30,38 +37,25 @@ namespace BeatLED_Remastered.Effects.FFT
 
         private void StartAudioCapture()
         {
-            waveIn = new WaveInEvent();
-            // Define the format: 44.1kHz, 16-bit, 1 channel (Mono)
-            waveIn.WaveFormat = new WaveFormat(44100, 16, 1);
-            waveIn.BufferMilliseconds = 30;
+            if(_audioCaptureService == null)
+                return;
+            if(_audioCaptureService.IsCapturing)
+                return;
 
-            waveIn.DataAvailable += (s, a) =>
+            _audioCaptureService.AudioDataAvailable += ((s, e) =>
             {
-                leftChannel = new float[a.BytesRecorded / 2];
-                // Interpret the byte array as 16-bit samples
-                for (int i = 0; i < a.BytesRecorded; i += 2)
-                {
-                    // Convert two bytes into one 16-bit signed integer (short)
-                    short sample = BitConverter.ToInt16(a.Buffer, i);
-
-                    // Normalize to a float between -1.0 and 1.0
-                    float sample32 = sample / 32768f;
-
-                    // Use your data here (e.g., visualize it or process it)
-                    leftChannel[i / 2] = sample32;
-                }
-            };
-
-            waveIn.StartRecording();
-
+                // Assuming you want to use the first channel for FFT
+                audio = e[0];
+            });
+            _audioCaptureService.StartCapture();
         }
 
         private void Dispose()
         {
-            waveIn.StopRecording();
-            waveIn.Dispose();
-            //capture.StopRecording();
-            //capture.Dispose();
+            if(_audioCaptureService == null)
+                return;
+            if(_audioCaptureService.IsCapturing)
+                _audioCaptureService.StopCapture();
         }
 
         public override IEffect Clone()
@@ -72,18 +66,22 @@ namespace BeatLED_Remastered.Effects.FFT
         public override byte[] Render(WLED.Segment segment)
         {
             byte[] rgbs = new byte[segment.Length * 3];
-            if (leftChannel == null) return rgbs;
+            if (audio == null) return rgbs;
 
             // 1. Prepare your data (must be a power of 2)
             int fftLength = 1024;
             int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
             Complex[] fftBuffer = new Complex[fftLength];
+            if(audio.Length < fftLength)
+            {
+                return rgbs; // Not enough data
+            }
 
             // 2. Fill the buffer with your audio samples
             for (int i = 0; i < fftLength; i++)
             {
                 // Real part = audio sample, Imaginary part = 0
-                fftBuffer[i].X = leftChannel[i];
+                fftBuffer[i].X = audio[i];
                 fftBuffer[i].Y = 0;
             }
 
@@ -97,7 +95,7 @@ namespace BeatLED_Remastered.Effects.FFT
             {
                 double magnitude = Math.Sqrt(fftBuffer[i].X * fftBuffer[i].X + fftBuffer[i].Y * fftBuffer[i].Y);
 
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(magnitude * 25500);
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(magnitude * magnitude * 100000);
             }
             return rgbs;
         }
