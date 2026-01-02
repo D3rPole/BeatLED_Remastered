@@ -6,8 +6,9 @@ namespace BeatLED_Remastered.Services
 {
     public class AudioCaptureService : IAudioCaptureService
     {
-        public bool IsCapturing => isCapturing;
-        private bool isCapturing;
+        public bool IsCapturing => captureCount > 0;
+
+        public int captureCount;
         public EventHandler<float[][]> AudioDataAvailable { get ; set ; }
 
         private readonly IConfigService _configService;
@@ -15,12 +16,12 @@ namespace BeatLED_Remastered.Services
         public AudioCaptureService(IConfigService configService)
         {
             _configService = configService;
+            StartCapture();
         }
 
-        public void StartCapture()
+        private void StartCapture()
         {
-            if(IsCapturing)
-                return;
+
             var device = new MMDeviceEnumerator().GetDevice(_configService.Load().Audio.CaptureDeviceId);
             capture = new WasapiLoopbackCapture(device);
             var waveProvider = new BufferedWaveProvider(capture.WaveFormat);
@@ -56,17 +57,13 @@ namespace BeatLED_Remastered.Services
             };
 
             capture.StartRecording();
-            isCapturing = true;
 
         }
 
-        public void StopCapture()
+        ~AudioCaptureService()
         {
-            if(!IsCapturing)
-                return;
             capture.StopRecording();
             capture.Dispose();
-            isCapturing = false;
         }
     }
 }

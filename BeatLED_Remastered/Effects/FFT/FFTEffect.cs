@@ -5,6 +5,7 @@ using NAudio.CoreAudioApi;
 using NAudio.Dsp;
 using NAudio.Wave;
 using System.Collections;
+using System.Reflection.Metadata;
 using System.Runtime.InteropServices;
 
 namespace BeatLED_Remastered.Effects.FFT
@@ -19,11 +20,13 @@ namespace BeatLED_Remastered.Effects.FFT
 
         public override Type ConfigComponent => typeof(FFTConfig);
 
+        private readonly object _arrayLock = new object();
         private float[] audio;
-        private byte[] rightChannel;
-        private WasapiCapture capture;
+        EventHandler<float[][]> handler = null;
 
-        IAudioCaptureService _audioCaptureService;
+
+
+        private readonly IAudioCaptureService _audioCaptureService;
         public FFTEffect()
         {
             _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
@@ -32,7 +35,9 @@ namespace BeatLED_Remastered.Effects.FFT
 
         ~FFTEffect()
         {
-            Dispose();
+            if (_audioCaptureService == null)
+                return;
+            _audioCaptureService.AudioDataAvailable -= handler;
         }
 
         private void StartAudioCapture()
@@ -42,37 +47,40 @@ namespace BeatLED_Remastered.Effects.FFT
             if(_audioCaptureService.IsCapturing)
                 return;
 
-            _audioCaptureService.AudioDataAvailable += ((s, e) =>
+            handler = ((s, e) =>
             {
-                // Assuming you want to use the first channel for FFT
-                audio = e[0];
+                lock (_arrayLock)
+                {
+                    var arr = e[0];
+                    if (audio == null || audio.Length != arr.Length)
+                    {
+                        audio = new float[arr.Length];
+                    }
+                    Array.Copy(arr, audio, audio.Length);
+                }
             });
-            _audioCaptureService.StartCapture();
-        }
-
-        private void Dispose()
-        {
-            if(_audioCaptureService == null)
-                return;
-            if(_audioCaptureService.IsCapturing)
-                _audioCaptureService.StopCapture();
-        }
-
-        public override IEffect Clone()
-        {
-            return new FFTEffect();
+            _audioCaptureService.AudioDataAvailable += handler;
         }
 
         public override byte[] Render(WLED.Segment segment)
         {
             byte[] rgbs = new byte[segment.Length * 3];
-            if (audio == null) return rgbs;
+            int fftLength = 1024;
+
+            float[] audioCopy;
+            lock (_arrayLock)
+            {
+                if (audio == null) return rgbs;
+                if (audio.Length < fftLength) return rgbs;
+                audioCopy = new float[audio.Length];
+                Array.Copy(audio, audioCopy, audio.Length);
+            }
 
             // 1. Prepare your data (must be a power of 2)
-            int fftLength = 1024;
+
             int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
             Complex[] fftBuffer = new Complex[fftLength];
-            if(audio.Length < fftLength)
+            if (audioCopy.Length < fftLength)
             {
                 return rgbs; // Not enough data
             }
@@ -81,7 +89,7 @@ namespace BeatLED_Remastered.Effects.FFT
             for (int i = 0; i < fftLength; i++)
             {
                 // Real part = audio sample, Imaginary part = 0
-                fftBuffer[i].X = audio[i];
+                fftBuffer[i].X = audioCopy[i];
                 fftBuffer[i].Y = 0;
             }
 
@@ -99,5 +107,12 @@ namespace BeatLED_Remastered.Effects.FFT
             }
             return rgbs;
         }
+
+        public override IEffect Clone()
+        {
+            return new FFTEffect();
+        }
+
+        
     }
 }

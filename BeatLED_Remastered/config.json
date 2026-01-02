@@ -3,27 +3,143 @@
   "Devices": [
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "ID": "ce2b2c21-919c-4840-955d-00f64c101780",
+      "ID": "ffcf2a52-d187-4bec-8044-85243cb82c1a",
       "Name": "Bar Center LEDs",
       "IPAddress": "192.168.178.73",
       "Port": 21324,
-      "CreationDate": "2025-12-31T16:27:40.3809951+01:00",
-      "LEDCount": 222,
+      "CreationDate": "2026-01-02T15:52:42.6063609+01:00",
+      "LEDCount": 357,
       "Segments": [
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
           "Start": 0,
-          "Stop": 111,
+          "Stop": 126,
           "Reverse": false,
-          "Length": 111,
+          "Length": 126,
           "Effect": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
-          "Start": 111,
-          "Stop": 222,
+          "Start": 126,
+          "Stop": 251,
           "Reverse": true,
-          "Length": 111,
+          "Length": 125,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 251,
+          "Stop": 283,
+          "Reverse": false,
+          "Length": 32,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 283,
+          "Stop": 315,
+          "Reverse": false,
+          "Length": 32,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 315,
+          "Stop": 357,
+          "Reverse": false,
+          "Length": 42,
+          "Effect": null
+        }
+      ],
+      "DeviceEffect": null
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "931057fe-c5da-4c3e-930d-062420c2d931",
+      "Name": "Bild LEDs",
+      "IPAddress": "192.168.178.67",
+      "Port": 21324,
+      "CreationDate": "2026-01-02T15:52:42.948308+01:00",
+      "LEDCount": 230,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 50,
+          "Reverse": false,
+          "Length": 50,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 50,
+          "Stop": 100,
+          "Reverse": true,
+          "Length": 50,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 100,
+          "Stop": 164,
+          "Reverse": false,
+          "Length": 64,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 164,
+          "Stop": 230,
+          "Reverse": false,
+          "Length": 66,
+          "Effect": null
+        }
+      ],
+      "DeviceEffect": null
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "a66e16ec-5862-4631-b9a6-07183fe948e3",
+      "Name": "Shisha LEDs",
+      "IPAddress": "192.168.178.72",
+      "Port": 21324,
+      "CreationDate": "2026-01-02T15:52:43.0793957+01:00",
+      "LEDCount": 10,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 10,
+          "Reverse": false,
+          "Length": 10,
+          "Effect": null
+        }
+      ],
+      "DeviceEffect": null
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "ID": "c423f264-b6ea-477f-8bfd-094f8e8bea3b",
+      "Name": "Bar top LEDs",
+      "IPAddress": "192.168.178.76",
+      "Port": 21324,
+      "CreationDate": "2026-01-02T15:52:43.3855135+01:00",
+      "LEDCount": 157,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 63,
+          "Reverse": false,
+          "Length": 63,
+          "Effect": null
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
+          "Start": 63,
+          "Stop": 157,
+          "Reverse": true,
+          "Length": 94,
           "Effect": null
         }
       ],

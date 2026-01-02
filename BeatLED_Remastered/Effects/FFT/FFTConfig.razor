@@ -1,5 +1,18 @@
 ﻿<h3>FFTConfig</h3>
 
 @code {
-
+    [Parameter, EditorRequired]
+    public IEffect Effect
+    {
+        set
+        {
+            if (value is FFTEffect eff)
+            {
+                fftEffect = eff;
+                return;
+            }
+            throw new Exception($"{value.GetType().Name} does not match {nameof(FFTEffect)}");
+        }
+    }
+    private FFTEffect fftEffect;
 }

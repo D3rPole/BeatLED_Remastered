@@ -23,6 +23,12 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<IEffectServive, EffectService>();
             builder.Services.AddSingleton<IAudioCaptureService, AudioCaptureService>();
 
+
+            builder.Services.AddServerSideBlazor(options =>
+            {
+                options.DetailedErrors = true;
+            });
+
             var app = builder.Build();
             Services = app.Services;
 

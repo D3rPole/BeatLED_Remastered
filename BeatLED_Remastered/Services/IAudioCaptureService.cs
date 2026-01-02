@@ -6,7 +6,5 @@ namespace BeatLED_Remastered.Services
     {
         public bool IsCapturing { get; }
         public EventHandler<float[][]> AudioDataAvailable { get; set; }
-        public void StartCapture();
-        public void StopCapture();
     }
 }
