@@ -11,8 +11,8 @@ namespace BeatLED_Remastered.Effects.Rainbow
 
         public override string Type => "Light";
 
-        public float Size = 10.0f;
-        public float Speed = 20.0f;
+        public float Size { get { return field; } set { field = SetProperty(value); } }
+        public float Speed { get { return field; } set { field = SetProperty(value); } }
 
         public override Type ConfigComponent => typeof(RainbowConfig);
 
@@ -24,16 +24,17 @@ namespace BeatLED_Remastered.Effects.Rainbow
         public override byte[] Render(Segment segment)
         {
             byte[] rgbs = new byte[segment.Length * 3];
-            for(int i = 0; i < segment.Length; i++)
+            for (int i = 0; i < segment.Length; i++)
             {
                 Color.FillRGBfromHSV(i / ((float)segment.Length * Size / 10) * 360 + (((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)Speed) % 360000) / 100f), 1.0f, 1.0f, rgbs, segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3);
             }
             return rgbs;
         }
 
-        public override IEffect Clone()
+        public override void Initialize()
         {
-            return new RainbowEffect() {Size = this.Size, Speed = this.Speed };
+            Size = 10.0f;
+            Speed = 20.0f;
         }
     }
 }

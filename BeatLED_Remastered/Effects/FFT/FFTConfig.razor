@@ -1,4 +1,15 @@
-﻿<h3>FFTConfig</h3>
+﻿@using MudBlazor
+@using MudBlazor.Utilities
+@using Lighting
+<h3>FFTConfig</h3>
+<MudText>Magnitde: @fftEffect.Magnitude</MudText>
+<MudSlider Max="100000.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.Magnitude" />
+<MudText>Power: @fftEffect.Power</MudText>
+<MudSlider Max="10.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.Power" />
+<MudText>Peak recovery: @fftEffect.PeakRecovery</MudText>
+<MudSlider Max="0.3f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.PeakRecovery" />
+<MudText>Max Value: @fftEffect.MaxValue</MudText>
+<MudSlider Max="100000.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.MaxValue" />
 
 @code {
     [Parameter, EditorRequired]

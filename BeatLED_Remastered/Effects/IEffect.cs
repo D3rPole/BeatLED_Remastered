@@ -15,7 +15,7 @@ namespace BeatLED_Remastered.Effects
         public Type ConfigComponent { get; }
         // Render method
         public byte[] Render(Connectivity.WLED.WLED.Segment segment);
-        // Created deep copy, will be called when someone changes effect settings on a single device / segment
+        public void Initialize();
         public IEffect Clone();
     }
 }

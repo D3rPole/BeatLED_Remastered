@@ -22,7 +22,7 @@ namespace BeatLED_Remastered.Services
         private void StartCapture()
         {
 
-            var device = new MMDeviceEnumerator().GetDevice(_configService.Load().Audio.CaptureDeviceId);
+            var device = _configService.GetMMDevice();
             capture = new WasapiLoopbackCapture(device);
             var waveProvider = new BufferedWaveProvider(capture.WaveFormat);
             var sampleProvider = waveProvider.ToSampleProvider();
@@ -31,6 +31,8 @@ namespace BeatLED_Remastered.Services
             {
                 // Add raw bytes to the buffer
                 waveProvider.AddSamples(e.Buffer, 0, e.BytesRecorded);
+                if(e.BytesRecorded == 0)
+                    return;
 
                 // Calculate sample counts
                 int channels = capture.WaveFormat.Channels;

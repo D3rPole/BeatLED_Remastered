@@ -1,5 +1,6 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
+using NAudio.CoreAudioApi;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Runtime.InteropServices.JavaScript;
@@ -9,6 +10,27 @@ namespace BeatLED_Remastered.Services
 {
     public class ConfigService : IConfigService
     {
+        public MMDevice GetMMDevice()
+        {
+            Config config = Load();
+            MMDeviceEnumerator deviceEnumerator = new MMDeviceEnumerator();
+            try
+            {
+                return deviceEnumerator.GetDevice(config.Audio.CaptureDeviceId);
+            }
+            catch
+            {
+                var device = deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console);
+                if(device != null)
+                {
+                    config.Audio.CaptureDeviceId = device.ID;
+                    Save(config);
+                    return device;
+                }
+                return null;
+            }
+        }
+
         public Config Load()
         {
             try

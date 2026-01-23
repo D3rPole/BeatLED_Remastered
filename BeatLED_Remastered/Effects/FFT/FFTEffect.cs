@@ -22,15 +22,19 @@ namespace BeatLED_Remastered.Effects.FFT
 
         private readonly object _arrayLock = new object();
         private float[] audio;
+        public double Magnitude { get { return field; } set { field = SetProperty(value); } }
+        public double Power { get { return field; } set { field = SetProperty(value); } }
+        public double MaxValue { get { return field; } set { field = SetProperty(value); } }
+        public double PeakRecovery { get { return field; } set { field = SetProperty(value); } }
+        private double peakValue = 0;
         EventHandler<float[][]> handler = null;
 
 
 
-        private readonly IAudioCaptureService _audioCaptureService;
+        private IAudioCaptureService _audioCaptureService;
         public FFTEffect()
         {
-            _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
-            StartAudioCapture();
+
         }
 
         ~FFTEffect()
@@ -42,9 +46,9 @@ namespace BeatLED_Remastered.Effects.FFT
 
         private void StartAudioCapture()
         {
-            if(_audioCaptureService == null)
+            if (_audioCaptureService == null)
                 return;
-            if(_audioCaptureService.IsCapturing)
+            if (_audioCaptureService.IsCapturing)
                 return;
 
             handler = ((s, e) =>
@@ -102,17 +106,42 @@ namespace BeatLED_Remastered.Effects.FFT
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
                 double magnitude = Math.Sqrt(fftBuffer[i].X * fftBuffer[i].X + fftBuffer[i].Y * fftBuffer[i].Y);
+                double e = Math.Min(MaxValue * 10, Math.Max(0, (Math.Pow(magnitude * Magnitude, Power))));
 
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(magnitude * magnitude * 100000);
+                e = e * (1 - PeakRecovery);
+                if (e > peakValue)
+                    peakValue = e;
+                e = MaxValue * e / peakValue;
+
+
+                if (e > 200)
+                {
+
+                    if (e > 400)
+                    {
+                        rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 2] = (byte)(e - 400);
+                    }
+                    else
+                    {
+                        rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 1] = (byte)(e - 200);
+                    }
+                }
+                else
+                {
+                    rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(e);
+                }
             }
             return rgbs;
         }
 
-        public override IEffect Clone()
+        public override void Initialize()
         {
-            return new FFTEffect();
+            Magnitude = 10000;
+            Power = 2;
+            MaxValue = 10000;
+            PeakRecovery = 0.01;
+            _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
+            StartAudioCapture();
         }
-
-        
     }
 }

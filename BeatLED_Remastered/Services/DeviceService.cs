@@ -2,6 +2,7 @@
 using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Connectivity.WLED;
 using Newtonsoft.Json.Linq;
+using System.Diagnostics;
 using System.Net;
 using Zeroconf;
 
@@ -147,11 +148,20 @@ namespace BeatLED_Remastered.Services
                 looping = true;
                 var loop = new Thread(new ThreadStart(() =>
                 {
+                    int counter = 0;
+                    int lastTime = Environment.TickCount;
                     while (looping)
                     {
                         device.Update();
                         device.SendData();
                         Thread.Sleep(16);
+                        counter++;
+                        if(Environment.TickCount - lastTime >= 1000)
+                        {
+                            Console.WriteLine($"Device {device.Name} FPS: {counter}");
+                            counter = 0;
+                            lastTime = Environment.TickCount;
+                        }
                     }
                 }));
                 

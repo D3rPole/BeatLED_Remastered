@@ -12,9 +12,9 @@ namespace BeatLED_Remastered.Effects.Strobe
 
         public override string Type => "Light";
 
-        public float DutyCycle = 0.25f;
-        public float Speed = 7.0f;
-        public byte[] color = new byte[] { 255, 255, 255 };
+        public float DutyCycle { get { return field; } set { field = SetProperty(value); } }
+        public float Speed { get { return field; } set { field = SetProperty(value); } }
+        public byte[] color { get { return field; } set { field = SetProperty(value); } }
 
         public override Type ConfigComponent => typeof(StrobeConfig);
 
@@ -26,10 +26,10 @@ namespace BeatLED_Remastered.Effects.Strobe
         public override byte[] Render(Segment segment)
         {
             byte[] rgbs = new byte[segment.Length * 3];
-            for(int i = 0; i < segment.Length; i++)
+            for (int i = 0; i < segment.Length; i++)
             {
-                float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(Speed))%1000) / 1000.0f;
-                if(duty > DutyCycle)
+                float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(Speed)) % 1000) / 1000.0f;
+                if (duty > DutyCycle)
                 {
                     continue;
                 }
@@ -40,9 +40,11 @@ namespace BeatLED_Remastered.Effects.Strobe
             return rgbs;
         }
 
-        public override IEffect Clone()
+        public override void Initialize()
         {
-            return new StrobeEffect() {DutyCycle = this.DutyCycle, Speed = this.Speed, color= new byte[] { this.color[0], this.color[1], this.color[2] } };
+            DutyCycle = 0.25f;
+            Speed = 7.0f;
+            color = new byte[] { 255, 255, 255 };
         }
     }
 }

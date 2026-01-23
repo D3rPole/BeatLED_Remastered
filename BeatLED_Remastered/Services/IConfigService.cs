@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Configuration;
+using NAudio.CoreAudioApi;
 
 namespace BeatLED_Remastered.Services
 {
@@ -6,5 +7,6 @@ namespace BeatLED_Remastered.Services
     {
         public Config Load();
         public void Save(Config config);
+        public MMDevice GetMMDevice();
     }
 }

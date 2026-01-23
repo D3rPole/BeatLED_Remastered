@@ -10,7 +10,7 @@
 <PageTitle>Home</PageTitle>
 
 <div Class="d-flex">
-    <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
+    <MudPaper Class="flex-1 pa-2 ma-1" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effect settings</MudText>
         @if (selectedEffect == null)
         {
@@ -18,10 +18,10 @@
         }
         else
         {
-            <DynamicComponent Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
+            <DynamicComponent @key="selectedEffect" Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
         }
     </MudPaper>
-    <MudPaper Class="flex-grow-1 mr-2 mb-2 p-2" style="height:100vh">
+    <MudPaper Class="flex-1 pa-2 ma-1" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
         <MudList T="EffectMetadata" @bind-SelectedValue="selectedEffectMetadata">
             @if (availableEffects == null)
@@ -43,7 +43,7 @@
         </MudList>
 
     </MudPaper>
-    <MudPaper Class="flex-grow-1 p-2" style="height:100vh">
+    <MudPaper Class="flex-1 pa-2 ma-1" style="height:100vh">
         <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
         <div>
             @if (devices is null)
@@ -119,6 +119,7 @@
         {
             _selectedEffectMetadata = value;
             OnEffectSelected(value);
+            StateHasChanged();
         }
     }
     private EffectMetadata? _selectedEffectMetadata;
@@ -160,7 +161,7 @@
 
     private void OnEffectSelected(EffectMetadata args)
     {
-        var selectedEffect = EffectServive.CreateEffect(args.Name);
+        selectedEffect = EffectServive.CreateEffect(args.Name);
 
         if (selectedDevice == null || selectedDevice is AllDevices)
         {
@@ -194,7 +195,7 @@
     {
         selectedDevice = value;
         DeviceSelectedEffectChanged();
-        Console.WriteLine($"Selected: {value?.GetType().Name}");
+        StateHasChanged();
     }
 }
 

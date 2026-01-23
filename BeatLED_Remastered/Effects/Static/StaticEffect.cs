@@ -11,7 +11,7 @@ namespace BeatLED_Remastered.Effects.Static
 
         public override string Type => "Light";
 
-        public RGB Color = new(255,0,0);
+        public RGB Color { get { return field; } set { field = SetProperty(value); } }
 
         public override Type ConfigComponent => typeof(StaticConfig);
 
@@ -23,7 +23,7 @@ namespace BeatLED_Remastered.Effects.Static
         public override byte[] Render(Segment segment)
         {
             byte[] rgbs = new byte[segment.Length * 3];
-            for(int i = 0; i < segment.Length; i++)
+            for (int i = 0; i < segment.Length; i++)
             {
                 rgbs[i * 3] = Color.R;
                 rgbs[i * 3 + 1] = Color.G;
@@ -32,9 +32,9 @@ namespace BeatLED_Remastered.Effects.Static
             return rgbs;
         }
 
-        public override IEffect Clone()
+        public override void Initialize()
         {
-            return new StaticEffect() {Color = new RGB(Color.R, Color.G, Color.B) };
+            Color = new RGB(255, 0, 0);
         }
     }
 }

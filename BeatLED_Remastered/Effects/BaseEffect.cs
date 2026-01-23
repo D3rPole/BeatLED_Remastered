@@ -14,11 +14,30 @@ namespace BeatLED_Remastered.Effects
         public abstract Type ConfigComponent { get; }
 
         public abstract byte[] Render(Segment segment);
-        public abstract IEffect Clone();
+        public abstract void Initialize();
+        public BaseEffect()
+        {
+            Initialize();
+        }
+        public virtual IEffect Clone()
+        {
+            var clone = (IEffect)MemberwiseClone();
+            clone.Initialize();
+            return clone;
+        }
 
         public override string ToString()
         {
             return base.ToString() + GetHashCode();
+        }
+
+        public event Action OnChanged;
+        protected T SetProperty<T>(T newValue)
+        {
+            // Trigger the change notification
+            OnChanged?.Invoke();
+
+            return newValue;
         }
     }
 }
