@@ -17,5 +17,6 @@ namespace BeatLED_Remastered.Effects
         public byte[] Render(Connectivity.WLED.WLED.Segment segment);
         public void Initialize();
         public IEffect Clone();
+        public event Action OnChanged;
     }
 }

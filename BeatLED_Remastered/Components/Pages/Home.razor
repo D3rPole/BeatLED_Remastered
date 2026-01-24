@@ -129,6 +129,7 @@
 
     private List<Connectivity.IDevice> devices;
 
+    // Either gets the effect for the device, segment or global effect or in case it is not set, returns the cloned effect from the higher level
     private IEffect? GetCurrentEffect()
     {
         if (selectedDevice == null || selectedDevice is AllDevices)
@@ -137,17 +138,40 @@
         }
         else if (SegmentSelection?.Segment == null)
         {
-            return selectedDevice.DeviceEffect == null ? globalEffect : selectedDevice.DeviceEffect;
+            return selectedDevice.DeviceEffect == null ? globalEffect?.Clone() : selectedDevice.DeviceEffect;
         }
         else
         {
-            return SegmentSelection.Segment.Effect == null ? (selectedDevice.DeviceEffect == null ? globalEffect : selectedDevice.DeviceEffect) : SegmentSelection.Segment.Effect;
+            return SegmentSelection.Segment.Effect == null ? (selectedDevice.DeviceEffect == null ? globalEffect?.Clone() : selectedDevice.DeviceEffect?.Clone()) : SegmentSelection.Segment.Effect;
         }
     }
 
     private void DeviceSelectedEffectChanged()
     {
         selectedEffect = GetCurrentEffect();
+        if (selectedEffect != null)
+        {
+            Action handler = null;
+            // In case effect is a clone, we need to update the device/segment effect when it changes
+            handler = () =>
+            {
+                selectedEffect.OnChanged -= handler;
+
+                if (selectedDevice == null || selectedDevice is AllDevices)
+                    return;
+
+                if (SegmentSelection?.Segment != null)
+                {
+                    SegmentSelection.Segment.Effect = selectedEffect;
+                }
+                else
+                {
+                    selectedDevice.DeviceEffect = selectedEffect;
+                }
+            };
+
+            selectedEffect.OnChanged += handler;
+        }
         _selectedEffectMetadata = selectedEffect != null ? new EffectMetadata(selectedEffect.Name) : null;
         StateHasChanged();
     }
