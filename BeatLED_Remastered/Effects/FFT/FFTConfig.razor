@@ -1,15 +1,13 @@
-﻿@using MudBlazor
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
 @using MudBlazor.Utilities
 @using Lighting
 <h3>FFTConfig</h3>
-<MudText>Magnitde: @fftEffect.Magnitude</MudText>
-<MudSlider Max="100000.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.Magnitude" />
-<MudText>Power: @fftEffect.Power</MudText>
-<MudSlider Max="10.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.Power" />
-<MudText>Peak recovery: @fftEffect.PeakRecovery</MudText>
-<MudSlider Max="0.3f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.PeakRecovery" />
-<MudText>Max Value: @fftEffect.MaxValue</MudText>
-<MudSlider Max="100000.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@fftEffect.MaxValue" />
+<LabeledSlider Max="100000.0f" Min="0.0f" Step="0.01f" Label="Magnitude" @bind-Value="@fftEffect.Magnitude" />
+<LabeledSlider Max="10.0f" Min="0.0f" Step="0.01f" Label="Power" @bind-Value="@fftEffect.Power" />
+<LabeledSlider Max="0.3f" Min="0.0f" Step="0.01f" Label="Peak recovery" @bind-Value="@fftEffect.PeakRecovery" />
+<LabeledSlider Max="100000.0f" Min="0.0f" Step="0.01f" Label="Max value" @bind-Value="@fftEffect.MaxValue" />
+<ColorSpectrum Spectrum="colorSpectrum"></ColorSpectrum>
 
 @code {
     [Parameter, EditorRequired]
@@ -26,4 +24,13 @@
         }
     }
     private FFTEffect fftEffect;
+
+    private Lighting.ColorSpectrum colorSpectrum = new();
+
+    protected override void OnInitialized()
+    {
+        colorSpectrum.Colors.Add(new ColorSpectrumLine(0,new RGB(255, 0, 0)));
+        colorSpectrum.Colors.Add(new ColorSpectrumLine(0.5f, new RGB(0, 255, 0)));
+        colorSpectrum.Colors.Add(new ColorSpectrumLine(1, new RGB(0, 0, 255)));
+    }
 }

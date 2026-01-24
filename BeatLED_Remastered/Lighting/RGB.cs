@@ -18,5 +18,13 @@
             G = 0;
             B = 0;
         }
+
+        public RGB Interpolate(RGB other, float factor)
+        {
+            byte r = (byte)(R + (other.R - R) * factor);
+            byte g = (byte)(G + (other.G - G) * factor);
+            byte b = (byte)(B + (other.B - B) * factor);
+            return new RGB(r, g, b);
+        }
     }
 }

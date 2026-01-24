@@ -1,8 +1,9 @@
 ﻿@using MudBlazor
 @using MudBlazor.Utilities
 @using Lighting
-<MudSlider ValueLabel="true" @bind-Value="@rainbowEffect.Size"/>
-<MudSlider ValueLabel="true" @bind-Value="@rainbowEffect.Speed" />
+@using BeatLED_Remastered.Components.Elements.ConfigComponents;
+<LabeledSlider Min="1" Label="Size" @bind-Value="@rainbowEffect.Size"/>
+<LabeledSlider Label="Speed" @bind-Value="@rainbowEffect.Speed" />
 
 @code {
     [Parameter, EditorRequired]

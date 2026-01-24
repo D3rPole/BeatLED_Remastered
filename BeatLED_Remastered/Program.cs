@@ -1,5 +1,6 @@
 using BeatLED_Remastered.Components;
 using BeatLED_Remastered.Services;
+using Blazor.Extensions.Canvas;
 using MudBlazor.Services;
 
 namespace BeatLED_Remastered

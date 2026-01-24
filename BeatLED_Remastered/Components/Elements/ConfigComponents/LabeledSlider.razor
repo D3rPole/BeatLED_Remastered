@@ -1,0 +1,49 @@
+﻿@typeparam T where T : struct, IComparable, IConvertible, System.Numerics.INumber<T> // Add INumber<T> constraint
+
+@using MudBlazor
+
+<div class="d-flex flex-column gap-1">
+    <MudText Typo="Typo.subtitle2">
+        @Label: @FormattedValue @Unit
+    </MudText>
+
+    <MudSlider T="T"
+               Value="Value"
+               ValueChanged="HandleValueChanged"
+               Min="@Min"
+               Max="@Max"
+               Step="@Step"
+               Immediate="true"
+               Color="Color.Primary" />
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Value";
+    [Parameter] public string Unit { get; set; } = "";
+    [Parameter] public double DisplayMultiplier { get; set; } = 1.0;
+
+    [Parameter] public T Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+
+    [Parameter] public int Precision { get; set; } = 0;
+
+    [Parameter] public T Min { get; set; } = default;
+    [Parameter] public T Max { get; set; } = T.CreateChecked(100); // Use INumber<T> method
+    [Parameter] public T Step { get; set; } = T.CreateChecked(1);  // Use INumber<T> method
+
+    private async Task HandleValueChanged(T newValue)
+    {
+        Value = newValue;
+        await ValueChanged.InvokeAsync(newValue);
+    }
+
+    // Helper to format based on type and precision
+    private string FormattedValue => Value switch
+    {
+        double d => (d * DisplayMultiplier).ToString($"F{Precision}"),
+        float f => (f * DisplayMultiplier).ToString($"F{Precision}"),
+        decimal dec => (dec * (decimal)DisplayMultiplier).ToString($"F{Precision}"),
+        int i => (i * DisplayMultiplier).ToString(),
+        long l => (l * DisplayMultiplier).ToString()
+    };
+}

@@ -1,8 +1,9 @@
-﻿@using MudBlazor
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
 @using MudBlazor.Utilities
 @using Lighting
-<MudSlider Max="1.0f" Min="0.0f" Step="0.01f" ValueLabel="true" @bind-Value="@strobeEffect.DutyCycle" />
-<MudSlider Max="10.0f" Min="1.0f" Step="0.01f" ValueLabel="true" @bind-Value="@strobeEffect.Speed" />
+<LabeledSlider Max="1.0f" Min="0.0f" Step="0.01f" Precision="0" DisplayMultiplier="100" Unit="%" Label="DutyCycle" @bind-Value="@strobeEffect.DutyCycle" />
+<LabeledSlider Max="10.0f" Min="1.0f" Step="0.01f" Precision="2" Unit="Hz" Label="Frequency" @bind-Value="@strobeEffect.Speed" />
 <MudColorPicker Label="Color" @bind-Value="@mudColor" />
 
 @code {
