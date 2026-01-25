@@ -12,10 +12,31 @@
     }
     public class ColorSpectrum
     {
+        public event EventHandler OnColorsChanged;
         public List<ColorSpectrumLine> Colors { get; set; }
+        
         public ColorSpectrum()
         {
             Colors = new List<ColorSpectrumLine>();
+        }
+
+        public void AddColor(float position, RGB color)
+        {
+            Colors.Add(new ColorSpectrumLine(position, color));
+            Colors = Colors.OrderBy(c => c.Position).ToList();
+            OnColorsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        public void RemoveColorAtIndex(int poindexsition)
+        {
+            Colors.RemoveAt(poindexsition);
+            OnColorsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        public void UpdateColorAtIndex(int index, float position, RGB color)
+        {
+            Colors[index].Position = position;
+            Colors[index].Color = color;
+            Colors = Colors.OrderBy(c => c.Position).ToList();
+            OnColorsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public RGB GetColorAtPosition(float position)

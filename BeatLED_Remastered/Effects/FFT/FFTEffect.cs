@@ -1,4 +1,5 @@
-﻿using BeatLED_Remastered.Connectivity.WLED;
+﻿using BeatLED_Remastered.Components.Elements.ConfigComponents;
+using BeatLED_Remastered.Connectivity.WLED;
 using BeatLED_Remastered.Services;
 using Microsoft.AspNetCore.Components;
 using NAudio.CoreAudioApi;
@@ -26,6 +27,7 @@ namespace BeatLED_Remastered.Effects.FFT
         public double Power { get { return field; } set { field = SetProperty(value); } }
         public double MaxValue { get { return field; } set { field = SetProperty(value); } }
         public double PeakRecovery { get { return field; } set { field = SetProperty(value); } }
+        public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
         private double peakValue = 0;
         EventHandler<float[][]> handler = null;
 
@@ -80,8 +82,6 @@ namespace BeatLED_Remastered.Effects.FFT
                 Array.Copy(audio, audioCopy, audio.Length);
             }
 
-            // 1. Prepare your data (must be a power of 2)
-
             int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
             Complex[] fftBuffer = new Complex[fftLength];
             if (audioCopy.Length < fftLength)
@@ -89,7 +89,6 @@ namespace BeatLED_Remastered.Effects.FFT
                 return rgbs; // Not enough data
             }
 
-            // 2. Fill the buffer with your audio samples
             for (int i = 0; i < fftLength; i++)
             {
                 // Real part = audio sample, Imaginary part = 0
@@ -97,11 +96,7 @@ namespace BeatLED_Remastered.Effects.FFT
                 fftBuffer[i].Y = 0;
             }
 
-            // 3. Execute the FFT (true = forward transform)
             FastFourierTransform.FFT(true, m, fftBuffer);
-
-            // 4. The 'fftBuffer' now contains the frequency data
-            // To get the magnitude of a frequency bin:
 
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
@@ -112,7 +107,7 @@ namespace BeatLED_Remastered.Effects.FFT
                 if (e > peakValue)
                     peakValue = e;
                 e = MaxValue * e / peakValue;
-
+                
 
                 if (e > 200)
                 {
@@ -140,6 +135,10 @@ namespace BeatLED_Remastered.Effects.FFT
             Power = 2;
             MaxValue = 10000;
             PeakRecovery = 0.01;
+            Spectrum = new();
+            Spectrum.Colors.Add(new(0, new(255,0,0)));
+            Spectrum.Colors.Add(new(0.5f, new(0, 255, 0)));
+            Spectrum.Colors.Add(new(1, new(0, 0, 255)));
             _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
             StartAudioCapture();
         }

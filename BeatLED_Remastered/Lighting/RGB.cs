@@ -1,4 +1,6 @@
-﻿namespace BeatLED_Remastered.Lighting
+﻿using MudBlazor.Utilities;
+
+namespace BeatLED_Remastered.Lighting
 {
     public class RGB
     {
@@ -25,6 +27,21 @@
             byte g = (byte)(G + (other.G - G) * factor);
             byte b = (byte)(B + (other.B - B) * factor);
             return new RGB(r, g, b);
+        }
+
+        public static RGB FromMudColor(MudColor mudColor)
+        {
+            return new RGB(mudColor.R, mudColor.G, mudColor.B);
+        }
+
+        public MudColor ToMudColor()
+        {
+            return new MudColor(R, G, B,(byte)255);
+        }
+
+        public string ToHex()
+        {
+            return $"#{Convert.ToHexString([R, G, B])}";
         }
     }
 }

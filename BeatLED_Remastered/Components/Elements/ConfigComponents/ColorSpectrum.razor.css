@@ -1,0 +1,34 @@
+.canvas-container {
+    width: 100%;
+    height: 10px;
+    margin-bottom: 20px; /* Space for the circles if they overflow */
+}
+
+.layer-wrapper {
+    position: relative; /* This is the anchor for absolute children */
+    width: 100%;
+    height: 100%;
+}
+
+    /* Ensure the canvas fills the wrapper */
+    .layer-wrapper ::deep canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: fill;
+        z-index: 1; /* Bottom layer */
+    }
+
+/* Position the SVG exactly over the canvas */
+.overlay-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2; /* Top layer */
+    overflow: visible; /* Allows circles to pop out of the 10px height */
+    pointer-events: all; /* Allows clicks to pass through to canvas if needed */
+}

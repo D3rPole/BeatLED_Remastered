@@ -1,34 +1,99 @@
-﻿@using Blazor.Extensions
+﻿@using BeatLED_Remastered.Lighting
+@using Blazor.Extensions
 @using Blazor.Extensions.Canvas
 @using Blazor.Extensions.Canvas.Canvas2D
+@using MudBlazor
+@using MudBlazor.Utilities
+<div class="pa-2">
+    <MudText>@Label</MudText>
+    <div class="canvas-container mt-2">
+        <div class="layer-wrapper">
+            <BECanvas Width="400" Height="10" @ref="_canvasReference"></BECanvas>
 
-<MudText>@Label</MudText>
-<div style ="height: 10px; width: 100%;">
-    <BECanvas Width="400" Height="10" @ref="_canvasReference"></BECanvas>
+            <svg viewBox="0 0 400 10" class="overlay-svg">
+                @foreach (var color in Spectrum.Colors)
+                {
+                    /* Note: cy="5" centers it vertically in a 10px high canvas */
+                    <circle cx="@(400 * color.Position)"
+                            cy="5"
+                            @onclick="@(() => selectColor(color))"
+                            r="@(color == selectedColor ? 15 : 10)"
+                            fill="@color.Color.ToHex()"
+                            stroke="@(color == selectedColor ? "white" : "black")"
+                            stroke-width="@(color == selectedColor ? 5 : 2)" />
+                }
+            </svg>
+        </div>
+    </div>
+    <MudColorPicker @bind-Value="MudColorValue" Editable="@(selectedColor is not null)"/>
 </div>
-
 @code {
+    // Assuming 'Color' is of type MudBlazor.Color or your own Color class.
+    // You need a property of type MudColor for binding.
+    private MudColor MudColorValue
+    {
+        get => selectedColor?.Color.ToMudColor();
+        set
+        {
+            if(selectedColor != null)
+            {
+                Spectrum.UpdateColorAtIndex(Spectrum.Colors.IndexOf(selectedColor), selectedColor.Position, RGB.FromMudColor(value));
+            }
+            
+            MudColorValueChanged.InvokeAsync(value);
+        }
+    }
+
+    // EventCallback for MudColor
+    [Parameter]
+    public EventCallback<MudColor> MudColorValueChanged { get; set; }
     [Parameter, EditorRequired]
-    public Lighting.ColorSpectrum Spectrum { get; set; }
+    public Lighting.ColorSpectrum Spectrum
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            field = value;
+            field.OnColorsChanged += async (sender, args) =>
+            {
+                StateHasChanged();
+                await RenderSpectrum();
+            };
+        }
+    }
     [Parameter]
     public string Label { get; set; } = "Color Spectrum";
 
     private Canvas2DContext _context;
     protected BECanvasComponent _canvasReference;
+    private ColorSpectrumLine selectedColor;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            _context = await _canvasReference.CreateCanvas2DAsync();
-            
-            for(int i = 0; i < 100; i++)
-            {
-                var color = Spectrum.GetColorAtPosition(i / 100.0f);
-                string cssColor = $"rgb({color.R},{color.G},{color.B})";
-                await _context.SetFillStyleAsync(cssColor);
-                await _context.FillRectAsync(i * 4, 0, 4, 10);
-            }
+            await RenderSpectrum();
+        }
+    }
+
+    private void selectColor(ColorSpectrumLine color)
+    {
+        selectedColor = color;
+    }
+
+    private async Task RenderSpectrum()
+    {
+        _context = await _canvasReference.CreateCanvas2DAsync();
+
+        for (int i = 0; i < 100; i++)
+        {
+            var color = Spectrum.GetColorAtPosition(i / 100.0f);
+            string cssColor = $"rgb({color.R},{color.G},{color.B})";
+            await _context.SetFillStyleAsync(cssColor);
+            await _context.FillRectAsync(i * 4, 0, 4, 10);
         }
     }
 }
