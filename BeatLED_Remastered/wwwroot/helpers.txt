@@ -1,0 +1,6 @@
+﻿function getElementWidth(element) {
+    if (element) {
+        return element.getBoundingClientRect().width;
+    }
+    return 0;
+}

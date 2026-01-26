@@ -4,42 +4,49 @@
 @using Blazor.Extensions.Canvas.Canvas2D
 @using MudBlazor
 @using MudBlazor.Utilities
-<div class="pa-2">
+<div class="pa-2" tabindex="0">
     <MudText>@Label</MudText>
     <div class="canvas-container mt-2">
         <div class="layer-wrapper">
             <BECanvas Width="400" Height="10" @ref="_canvasReference"></BECanvas>
 
-            <svg viewBox="0 0 400 10" class="overlay-svg">
+            <svg @ref="svgElement" viewBox="0 0 2000 10" class="overlay-svg" @onpointermove="handlePointerMove" @onpointerup="handlePointerUp" @onpointerdown="handlePointerDownOut">
                 @foreach (var color in Spectrum.Colors)
                 {
                     /* Note: cy="5" centers it vertically in a 10px high canvas */
-                    <circle cx="@(400 * color.Position)"
+                    <circle cx="@((color.Position * 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%"
                             cy="5"
-                            @onclick="@(() => selectColor(color))"
-                            r="@(color == selectedColor ? 15 : 10)"
+                            @onpointerdown="@(() => handlePointerDown(color))"
+                            @onpointerdown:stopPropagation="true"
+                            @onclick:stopPropagation="true"
+                            r="@(color == selectedColor ? "7%" : "5%")"
                             fill="@color.Color.ToHex()"
                             stroke="@(color == selectedColor ? "white" : "black")"
-                            stroke-width="@(color == selectedColor ? 5 : 2)" />
+                            stroke-width="@(color == selectedColor ? "2%" : "1%")" />
                 }
             </svg>
         </div>
     </div>
-    <MudColorPicker @bind-Value="MudColorValue" Editable="@(selectedColor is not null)"/>
+    <div class="d-flex flex-row">
+        <MudColorPicker @bind-Value="MudColorValue" Disabled="@(selectedColor is null)" />
+        <MudIconButton Disabled="@(selectedColor is null)" Icon="@Icons.Material.Filled.Cancel" OnClick="removeSelectedColor" />
+    </div>
 </div>
+
 @code {
-    // Assuming 'Color' is of type MudBlazor.Color or your own Color class.
-    // You need a property of type MudColor for binding.
+    private ElementReference svgElement;
+    [Inject] IJSRuntime JS { get; set; }
+
     private MudColor MudColorValue
     {
         get => selectedColor?.Color.ToMudColor();
         set
         {
-            if(selectedColor != null)
+            if (selectedColor != null)
             {
                 Spectrum.UpdateColorAtIndex(Spectrum.Colors.IndexOf(selectedColor), selectedColor.Position, RGB.FromMudColor(value));
             }
-            
+
             MudColorValueChanged.InvokeAsync(value);
         }
     }
@@ -70,6 +77,18 @@
     private Canvas2DContext _context;
     protected BECanvasComponent _canvasReference;
     private ColorSpectrumLine selectedColor;
+    private ColorSpectrumLine draggingColor;
+
+    protected override void OnInitialized()
+    {
+        Layout.MainLayout.OnClicked += async (args) =>
+        {
+            selectedColor = null;
+            draggingColor = null;
+            await InvokeAsync(StateHasChanged);
+        };
+        base.OnInitialized();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -79,21 +98,87 @@
         }
     }
 
-    private void selectColor(ColorSpectrumLine color)
+    private long lastPointerDown;
+    private async Task handlePointerDownOut(PointerEventArgs args)
+    {
+        if (lastPointerDown + 300 > Environment.TickCount)
+        {
+            var actualWidth = await JS.InvokeAsync<double>("getElementWidth", svgElement);
+
+            double newPosition = args.OffsetX / actualWidth;
+
+            var color = Spectrum.GetColorAtPosition((float)newPosition);
+            Spectrum.AddColor((float)newPosition, color);
+            StateHasChanged();
+        }
+        lastPointerDown = Environment.TickCount;
+    }
+
+    private void handlePointerDown(ColorSpectrumLine color)
     {
         selectedColor = color;
+        draggingColor = color;
+    }
+
+    private void handlePointerUp(PointerEventArgs e)
+    {
+        draggingColor = null;
+    }
+
+    private void removeSelectedColor()
+    {
+        if (selectedColor != null)
+        {
+            Spectrum.RemoveColorAtIndex(Spectrum.Colors.IndexOf(selectedColor));
+            selectedColor = null;
+        }
+    }
+
+    private async Task handlePointerMove(PointerEventArgs e)
+    {
+        if (draggingColor != null)
+        {
+            // 400 is our viewBox width.
+            // We calculate the X relative to the SVG container.
+            // Note: For production, you'd use JS to get the exact BoundingClientRect
+            // but a simple approximation works if the width is stable.
+
+            // Get the actual width of the SVG on screen right now
+            var actualWidth = await JS.InvokeAsync<double>("getElementWidth", svgElement);
+
+            double newPosition = e.OffsetX / actualWidth; // Assuming 400px width
+
+            // Clamp between 0 and 1
+            newPosition = Math.Clamp(newPosition, 0.0, 1.0);
+
+            Spectrum.UpdateColorAtIndex(
+                Spectrum.Colors.IndexOf(draggingColor),
+                (float)newPosition,
+                selectedColor.Color
+            );
+
+            StateHasChanged();
+        }
     }
 
     private async Task RenderSpectrum()
     {
         _context = await _canvasReference.CreateCanvas2DAsync();
 
+        // Start batching
+        await _context.BeginBatchAsync();
+
         for (int i = 0; i < 100; i++)
         {
             var color = Spectrum.GetColorAtPosition(i / 100.0f);
             string cssColor = $"rgb({color.R},{color.G},{color.B})";
+
+            // These calls are now queued locally instead of awaited individually
             await _context.SetFillStyleAsync(cssColor);
             await _context.FillRectAsync(i * 4, 0, 4, 10);
         }
+
+        // Send everything to JS in one go
+        await _context.EndBatchAsync();
     }
 }

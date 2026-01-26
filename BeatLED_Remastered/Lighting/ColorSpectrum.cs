@@ -31,12 +31,13 @@
             Colors.RemoveAt(poindexsition);
             OnColorsChanged?.Invoke(this, EventArgs.Empty);
         }
-        public void UpdateColorAtIndex(int index, float position, RGB color)
+        public ColorSpectrumLine UpdateColorAtIndex(int index, float position, RGB color)
         {
             Colors[index].Position = position;
             Colors[index].Color = color;
             Colors = Colors.OrderBy(c => c.Position).ToList();
             OnColorsChanged?.Invoke(this, EventArgs.Empty);
+            return Colors[index];
         }
 
         public RGB GetColorAtPosition(float position)

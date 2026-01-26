@@ -6,7 +6,7 @@
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
-<MudLayout>
+<MudLayout @onclick="NotifyClick">
     <MudAppBar Elevation="1">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
         <MudText Typo="Typo.h5" Class="ml-3">Application</MudText>
@@ -35,6 +35,12 @@
     private bool _drawerOpen = true;
     private bool _isDarkMode = true;
     private MudTheme? _theme = null;
+
+    public static event Action<MouseEventArgs>? OnClicked;
+    private void NotifyClick(MouseEventArgs args)
+    {
+        OnClicked?.Invoke(args);
+    }
 
     private void playToggle()
     {

@@ -103,28 +103,15 @@ namespace BeatLED_Remastered.Effects.FFT
                 double magnitude = Math.Sqrt(fftBuffer[i].X * fftBuffer[i].X + fftBuffer[i].Y * fftBuffer[i].Y);
                 double e = Math.Min(MaxValue * 10, Math.Max(0, (Math.Pow(magnitude * Magnitude, Power))));
 
-                e = e * (1 - PeakRecovery);
+                peakValue = peakValue * (1 - PeakRecovery);
                 if (e > peakValue)
                     peakValue = e;
-                e = MaxValue * e / peakValue;
-                
+                e = e / peakValue;
 
-                if (e > 200)
-                {
-
-                    if (e > 400)
-                    {
-                        rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 2] = (byte)(e - 400);
-                    }
-                    else
-                    {
-                        rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 1] = (byte)(e - 200);
-                    }
-                }
-                else
-                {
-                    rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(e);
-                }
+                var color = Spectrum.GetColorAtPosition((float)e);
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(e * color.R);
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 1] = (byte)(e * color.G);
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 2] = (byte)(e * color.B);
             }
             return rgbs;
         }

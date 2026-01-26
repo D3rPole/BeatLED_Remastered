@@ -15,9 +15,19 @@
 
 <body>
     <Routes @rendermode="InteractiveServer" />
+    <script src="spectrumHelper.js"></script>
     <script src="_framework/blazor.web.js"></script>
     <script src=@Assets["_content/MudBlazor/MudBlazor.min.js"]></script>
     <script src="_content/Blazor.Extensions.Canvas/blazor.extensions.canvas.js"></script>
 </body>
+
+<script>
+    function getElementWidth(element) {
+    if (element) {
+        return element.getBoundingClientRect().width;
+    }
+    return 0;
+}
+ </script>
 
 </html>

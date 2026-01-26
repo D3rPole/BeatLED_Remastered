@@ -16,7 +16,10 @@ namespace BeatLED_Remastered.Services
             MMDeviceEnumerator deviceEnumerator = new MMDeviceEnumerator();
             try
             {
-                return deviceEnumerator.GetDevice(config.Audio.CaptureDeviceId);
+                MMDevice device = deviceEnumerator.GetDevice(config.Audio.CaptureDeviceId);
+                if(device.State != DeviceState.Active)
+                    throw new Exception("Device not active");
+                return device;
             }
             catch
             {
