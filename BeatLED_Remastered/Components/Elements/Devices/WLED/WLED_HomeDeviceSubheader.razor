@@ -28,7 +28,7 @@
     public WLED.Segment Segment
     {
         get => segment;
-        private set
+        set
         {
             segment = value;
             SegmentChanged.InvokeAsync();

@@ -66,5 +66,14 @@
             return lower.Color.Interpolate(upper.Color, factor);
         }
 
+        public ColorSpectrum Clone()
+        {
+            var clone = new ColorSpectrum();
+            foreach (var colorLine in Colors)
+            {
+                clone.Colors.Add(new ColorSpectrumLine(colorLine.Position, colorLine.Color.Clone()));
+            }
+            return clone;
+        }
     }
 }

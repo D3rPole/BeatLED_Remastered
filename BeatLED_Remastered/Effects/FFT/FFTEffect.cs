@@ -23,27 +23,35 @@ namespace BeatLED_Remastered.Effects.FFT
 
         private readonly object _arrayLock = new object();
         private float[] audio;
-        public double Magnitude { get { return field; } set { field = SetProperty(value); } }
         public double Power { get { return field; } set { field = SetProperty(value); } }
-        public double MaxValue { get { return field; } set { field = SetProperty(value); } }
         public double PeakRecovery { get { return field; } set { field = SetProperty(value); } }
         public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
         private double peakValue = 0;
         EventHandler<float[][]> handler = null;
 
-
-
         private IAudioCaptureService _audioCaptureService;
-        public FFTEffect()
-        {
-
-        }
 
         ~FFTEffect()
         {
             if (_audioCaptureService == null)
                 return;
             _audioCaptureService.AudioDataAvailable -= handler;
+        }
+
+        public override void Initialize()
+        {
+            Power = 2;
+            PeakRecovery = 0.01;
+            if (Spectrum is null)
+            {
+                Spectrum = new();
+                Spectrum.Colors.Add(new(0, new(255, 0, 0)));
+                Spectrum.Colors.Add(new(0.5f, new(0, 255, 0)));
+                Spectrum.Colors.Add(new(1, new(0, 0, 255)));
+            }
+            Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
+            _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
+            StartAudioCapture();
         }
 
         private void StartAudioCapture()
@@ -101,7 +109,7 @@ namespace BeatLED_Remastered.Effects.FFT
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
                 double magnitude = Math.Sqrt(fftBuffer[i].X * fftBuffer[i].X + fftBuffer[i].Y * fftBuffer[i].Y);
-                double e = Math.Min(MaxValue * 10, Math.Max(0, (Math.Pow(magnitude * Magnitude, Power))));
+                double e = Math.Pow(magnitude, Power);
 
                 peakValue = peakValue * (1 - PeakRecovery);
                 if (e > peakValue)
@@ -116,18 +124,12 @@ namespace BeatLED_Remastered.Effects.FFT
             return rgbs;
         }
 
-        public override void Initialize()
+        public override IEffect Clone()
         {
-            Magnitude = 10000;
-            Power = 2;
-            MaxValue = 10000;
-            PeakRecovery = 0.01;
-            Spectrum = new();
-            Spectrum.Colors.Add(new(0, new(255,0,0)));
-            Spectrum.Colors.Add(new(0.5f, new(0, 255, 0)));
-            Spectrum.Colors.Add(new(1, new(0, 0, 255)));
-            _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
-            StartAudioCapture();
+            FFTEffect clone = (FFTEffect)base.Clone();
+            clone.Spectrum = this.Spectrum.Clone();
+            clone.Initialize();
+            return clone;
         }
     }
 }

@@ -18,6 +18,16 @@
         }
         else
         {
+            <div class="flex flex-row">
+                <MudSelect Disabled="true" T="int">
+                    @for (int i = 0; i < 10; i++)
+                    {
+                        <MudSelectItem Value="i">Preset @i</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudIconButton Disabled="true" Icon="@Icons.Material.Filled.Save" />
+                <MudIconButton Disabled="true" Icon="@Icons.Material.Filled.Download" />
+            </div>
             <DynamicComponent @key="selectedEffect" Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
         }
     </MudPaper>
@@ -217,6 +227,7 @@
 
     private void OnSelectedDeviceChanged(Connectivity.IDevice value)
     {
+        SegmentSelection?.Segment = null;
         selectedDevice = value;
         DeviceSelectedEffectChanged();
         StateHasChanged();

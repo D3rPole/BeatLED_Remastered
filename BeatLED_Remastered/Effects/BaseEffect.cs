@@ -39,5 +39,10 @@ namespace BeatLED_Remastered.Effects
 
             return newValue;
         }
+
+        public void TriggerChange()
+        {
+            OnChanged?.Invoke();
+        }
     }
 }

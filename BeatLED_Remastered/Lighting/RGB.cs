@@ -43,5 +43,10 @@ namespace BeatLED_Remastered.Lighting
         {
             return $"#{Convert.ToHexString([R, G, B])}";
         }
+
+        public RGB Clone()
+        {
+            return new RGB(R, G, B);
+        }
     }
 }
