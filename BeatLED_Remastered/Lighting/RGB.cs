@@ -29,6 +29,16 @@ namespace BeatLED_Remastered.Lighting
             return new RGB(r, g, b);
         }
 
+        public RGB InterpolateSqrt(RGB other, float factor)
+        {
+            byte r = (byte)(Math.Sqrt(R * R + (other.R * other.R - R * R) * factor));
+            byte g = (byte)(Math.Sqrt(G * G + (other.G * other.G - G * G) * factor));
+            byte b = (byte)(Math.Sqrt(B * B + (other.B * other.B - B * B) * factor));
+            return new RGB(r, g, b);
+        }
+
+
+
         public static RGB FromMudColor(MudColor mudColor)
         {
             return new RGB(mudColor.R, mudColor.G, mudColor.B);

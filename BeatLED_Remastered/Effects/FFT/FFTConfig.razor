@@ -3,8 +3,9 @@
 @using MudBlazor.Utilities
 @using Lighting
 <h3>FFTConfig</h3>
-<LabeledSlider Max="10.0f" Min="0.0f" Step="0.01f" Label="Power" @bind-Value="@fftEffect.Power" />
-<LabeledSlider Max="0.3f" Min="0.0f" Step="0.01f" Label="Peak recovery" @bind-Value="@fftEffect.PeakRecovery" />
+<LabeledSlider Max="2.0f" Min="0.0f" Step="0.01f" DisplayMultiplier="100" Unit="%" Precision="1" Label="Power" @bind-Value="@fftEffect.Brightness" />
+<LabeledSlider Max="4.0f" Min="0.0f" Step="0.01f" Prefix="value^" Precision="1" Label="Power" @bind-Value="@fftEffect.Power" />
+<LabeledSlider Max="0.3f" Min="0.0f" Step="0.01f" Precision="2" Label="Peak recovery" @bind-Value="@fftEffect.PeakRecovery" />
 <ColorSpectrum Spectrum="fftEffect.Spectrum"></ColorSpectrum>
 
 @code {

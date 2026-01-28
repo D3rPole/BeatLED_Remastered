@@ -63,7 +63,7 @@
                 return lower.Color;
             float range = upper.Position - lower.Position;
             float factor = (position - lower.Position) / range;
-            return lower.Color.Interpolate(upper.Color, factor);
+            return lower.Color.InterpolateSqrt(upper.Color, factor);
         }
 
         public ColorSpectrum Clone()

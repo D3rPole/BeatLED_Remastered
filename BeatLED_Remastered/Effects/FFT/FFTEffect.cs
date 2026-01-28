@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components;
 using NAudio.CoreAudioApi;
 using NAudio.Dsp;
 using NAudio.Wave;
+using Newtonsoft.Json.Linq;
 using System.Collections;
 using System.Reflection.Metadata;
 using System.Runtime.InteropServices;
@@ -25,6 +26,7 @@ namespace BeatLED_Remastered.Effects.FFT
         private float[] audio;
         public double Power { get { return field; } set { field = SetProperty(value); } }
         public double PeakRecovery { get { return field; } set { field = SetProperty(value); } }
+        public double Brightness { get { return field; } set { field = SetProperty(value); } }
         public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
         private double peakValue = 0;
         EventHandler<float[][]> handler = null;
@@ -40,13 +42,13 @@ namespace BeatLED_Remastered.Effects.FFT
 
         public override void Initialize()
         {
-            Power = 2;
+            Brightness = 1;
+            Power = 1;
             PeakRecovery = 0.01;
             if (Spectrum is null)
             {
                 Spectrum = new();
                 Spectrum.Colors.Add(new(0, new(255, 0, 0)));
-                Spectrum.Colors.Add(new(0.5f, new(0, 255, 0)));
                 Spectrum.Colors.Add(new(1, new(0, 0, 255)));
             }
             Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
@@ -106,20 +108,29 @@ namespace BeatLED_Remastered.Effects.FFT
 
             FastFourierTransform.FFT(true, m, fftBuffer);
 
+            peakValue *= (1 - PeakRecovery);
+
+            foreach (Complex value in fftBuffer)
+            {
+                double magnitude = Math.Sqrt(value.X * value.X + value.Y * value.Y);
+                double e = Math.Pow(magnitude, Power);
+                if (e > peakValue)
+                {
+                    peakValue = magnitude;
+                }
+            }
+            
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
                 double magnitude = Math.Sqrt(fftBuffer[i].X * fftBuffer[i].X + fftBuffer[i].Y * fftBuffer[i].Y);
                 double e = Math.Pow(magnitude, Power);
 
-                peakValue = peakValue * (1 - PeakRecovery);
-                if (e > peakValue)
-                    peakValue = e;
                 e = e / peakValue;
 
                 var color = Spectrum.GetColorAtPosition((float)e);
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(e * color.R);
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 1] = (byte)(e * color.G);
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 2] = (byte)(e * color.B);
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255,e * color.R * Brightness));
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 1] = (byte)(Math.Min(255, e * color.G * Brightness));
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 2] = (byte)(Math.Min(255, e * color.B * Brightness));
             }
             return rgbs;
         }

@@ -4,7 +4,7 @@
 
 <div class="d-flex flex-column gap-1">
     <MudText Typo="Typo.subtitle2">
-        @Label: @FormattedValue @Unit
+        @Label: @Prefix@FormattedValue @Unit
     </MudText>
 
     <MudSlider T="T"
@@ -21,6 +21,7 @@
     [Parameter] public string Label { get; set; } = "Value";
     [Parameter] public string Unit { get; set; } = "";
     [Parameter] public double DisplayMultiplier { get; set; } = 1.0;
+    [Parameter] public string Prefix { get; set; } = "";
 
     [Parameter] public T Value { get; set; }
     [Parameter] public EventCallback<T> ValueChanged { get; set; }
