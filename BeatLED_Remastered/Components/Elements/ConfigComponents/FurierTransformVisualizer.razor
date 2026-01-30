@@ -1,0 +1,145 @@
+﻿@using BeatLED_Remastered.Lighting
+@using BeatLED_Remastered.Services
+@using Blazor.Extensions
+@using Blazor.Extensions.Canvas
+@using Blazor.Extensions.Canvas.Canvas2D
+@using MudBlazor
+@using MudBlazor.Utilities
+@using NAudio.Dsp
+<div class="pa-2" tabindex="0">
+    <MudText>Furier Transform</MudText>
+    <div class="canvas-container mt-2">
+        <div class="layer-wrapper">
+            <BECanvas Width="500" Height="100" @ref="_canvasReference"></BECanvas>
+        </div>
+    </div>
+    <MudText>MaxValue: @MaxValue.ToString("000.0")</MudText>
+</div>
+
+@code {
+    private double MaxValue;
+
+    private Canvas2DContext _context;
+    protected BECanvasComponent _canvasReference;
+
+    private readonly object _arrayLock = new object();
+
+    EventHandler<float[][]> handler = null;
+    float[] audio;
+
+    AudioCaptureService? audioCaptureService
+    {
+        get
+        {
+            var service = Program.Services.GetService(typeof(IAudioCaptureService));
+            if (service is not null && service is AudioCaptureService captureService)
+                field = captureService;
+            return field;
+        }
+    }
+
+    ~FurierTransformVisualizer()
+    {
+        audioCaptureService?.AudioDataAvailable -= handler;
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+    }
+
+    public async Task RenderFurierTransform(Complex[] data)
+    {
+        if (_canvasReference.Width != data.Length)
+        {
+            _canvasReference.Width = data.Length / 2;
+        }
+        _context = await _canvasReference.CreateCanvas2DAsync();
+
+        // Start batching
+        await _context.BeginBatchAsync();
+
+        await _context.SetFillStyleAsync("#000000");
+        await _context.FillRectAsync(0, 0, _canvasReference.Width, _canvasReference.Height);
+
+        MaxValue = 0;
+
+        for (int i = 0; i < data.Length / 2; i++)
+        {
+            double magnitude = Math.Sqrt(data[i].X * data[i].X + data[i].Y * data[i].Y);
+            if (MaxValue < magnitude)
+            {
+                MaxValue = magnitude;
+            }
+        }
+
+        for (int i = 0; i < data.Length / 2; i++)
+        {
+            double magnitude = Math.Sqrt(data[i].X * data[i].X + data[i].Y * data[i].Y);
+            double value = (magnitude / MaxValue) * Math.Log(i + 1);
+            string cssColor = $"#ffffff";
+            value *= 20;
+            //value *= _canvasReference.Height * 0.9;
+
+            // These calls are now queued locally instead of awaited individually
+            await _context.SetFillStyleAsync(cssColor);
+            await _context.FillRectAsync(i, _canvasReference.Height - value - 1, 1, value + 1);
+        }
+
+        // Send everything to JS in one go
+        try
+        {
+            await _context.EndBatchAsync();        
+        }catch{}
+    
+        StateHasChanged();
+    }
+
+    private void StartAudioCapture()
+    {
+        if (audioCaptureService == null)
+            return;
+
+        handler = ((s, e) =>
+        {
+            lock (_arrayLock)
+            {
+                var arr = e[0];
+                if (audio == null || audio.Length != arr.Length)
+                {
+                    audio = new float[arr.Length];
+                }
+                
+                Array.Copy(arr, audio, audio.Length);
+                int fftLength = 1024;
+                int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
+                Complex[] fftBuffer = new Complex[fftLength];
+                if (audio.Length < fftLength)
+                {
+                    return;
+                }
+                for (int i = 0; i < fftLength; i++)
+                {
+                    double p = (double)i / fftLength;
+                    double mul = 0.5 * (1 - Math.Cos(p * Math.PI));
+                    // Real part = audio sample, Imaginary part = 0
+                    fftBuffer[i].X = (float)(audio[i] * mul);
+                    fftBuffer[i].Y = 0;
+                }
+
+                FastFourierTransform.FFT(true, m, fftBuffer);
+                InvokeAsync(() => RenderFurierTransform(fftBuffer));
+            }
+        });
+        audioCaptureService.AudioDataAvailable += handler;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            StartAudioCapture();
+        }
+        base.OnAfterRender(firstRender);
+    }
+}
