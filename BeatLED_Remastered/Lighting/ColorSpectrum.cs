@@ -1,4 +1,9 @@
-﻿namespace BeatLED_Remastered.Lighting
+﻿using BeatLED_Remastered.Configuration;
+using Newtonsoft.Json;
+using System.Collections.ObjectModel;
+using System.Reactive.Linq;
+
+namespace BeatLED_Remastered.Lighting
 {
     public class ColorSpectrumLine
     {
@@ -7,23 +12,37 @@
             Position = position;
             Color = color;
         }
+        [EffectParameter]
         public float Position { get; set; }
+        [EffectParameter]
         public RGB Color { get; set; }
+
+
     }
     public class ColorSpectrum
     {
         public event EventHandler OnColorsChanged;
-        public List<ColorSpectrumLine> Colors { get; set; }
+
+        [EffectParameter]
+        [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        public ObservableCollection<ColorSpectrumLine> Colors { get { return field; } set { field = value; OnColorsChanged?.Invoke(this, EventArgs.Empty); } }
         
         public ColorSpectrum()
         {
-            Colors = new List<ColorSpectrumLine>();
+            Colors = new();
+            Colors.CollectionChanged += Colors_CollectionChanged;
+        }
+
+        private void Colors_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            OnColorsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public void AddColor(float position, RGB color)
         {
             Colors.Add(new ColorSpectrumLine(position, color));
-            Colors = Colors.OrderBy(c => c.Position).ToList();
+            var sortedList = Colors.OrderBy(c => c.Position);
+            Colors = new ObservableCollection<ColorSpectrumLine>(sortedList);
             OnColorsChanged?.Invoke(this, EventArgs.Empty);
         }
         public void RemoveColorAtIndex(int poindexsition)
@@ -35,7 +54,8 @@
         {
             Colors[index].Position = position;
             Colors[index].Color = color;
-            Colors = Colors.OrderBy(c => c.Position).ToList();
+            var sortedList = Colors.OrderBy(c => c.Position);
+            Colors = new ObservableCollection<ColorSpectrumLine>(sortedList);
             OnColorsChanged?.Invoke(this, EventArgs.Empty);
             return Colors[index];
         }

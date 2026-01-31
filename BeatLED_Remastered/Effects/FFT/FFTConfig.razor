@@ -7,8 +7,9 @@
 <LabeledSlider Max="2.0f" Min="0.0f" Step="0.01f" DisplayMultiplier="100" Unit="%" Precision="1" Label="Power" @bind-Value="@fftEffect.Brightness" />
 <LabeledSlider Max="4.0f" Min="0.0f" Step="0.01f" Prefix="value^" Precision="1" Label="Power" @bind-Value="@fftEffect.Power" />
 <LabeledSlider Max="0.3f" Min="0.0f" Step="0.01f" Precision="2" Label="Peak recovery" @bind-Value="@fftEffect.PeakRecovery" />
+<MudCheckBox Label="Enable log" @bind-Value="@fftEffect.EnableLog"/>
 <LabeledSlider Max="100f" Min="1f" Step="1f" Precision="0" Label="Multiplier" @bind-Value="@fftEffect.ValueMultiplier" />
-<FurierTransformVisualizer/>
+<!--FurierTransformVisualizer/!-->
 <ColorSpectrum Spectrum="fftEffect.Spectrum"></ColorSpectrum>
 
 @code {

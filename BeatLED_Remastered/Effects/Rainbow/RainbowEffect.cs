@@ -1,4 +1,5 @@
-﻿using BeatLED_Remastered.Lighting;
+﻿using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Lighting;
 using static BeatLED_Remastered.Connectivity.WLED.WLED;
 
 namespace BeatLED_Remastered.Effects.Rainbow
@@ -11,7 +12,9 @@ namespace BeatLED_Remastered.Effects.Rainbow
 
         public override string Type => "Light";
 
+        [EffectParameter]
         public float Size { get { return field; } set { field = SetProperty(value); } }
+        [EffectParameter]
         public float Speed { get { return field; } set { field = SetProperty(value); } }
 
         public override Type ConfigComponent => typeof(RainbowConfig);

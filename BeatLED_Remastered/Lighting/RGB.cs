@@ -1,12 +1,16 @@
-﻿using MudBlazor.Utilities;
+﻿using BeatLED_Remastered.Configuration;
+using MudBlazor.Utilities;
 
 namespace BeatLED_Remastered.Lighting
 {
     public class RGB
     {
-        public byte R;
-        public byte G;
-        public byte B;
+        [EffectParameter]
+        public byte R { get; set; }
+        [EffectParameter]
+        public byte G { get; set; }
+        [EffectParameter]
+        public byte B { get; set; }
 
         public RGB(byte r, byte g, byte b)
         {

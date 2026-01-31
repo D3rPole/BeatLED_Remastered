@@ -1,9 +1,11 @@
 ﻿@page "/"
 @using BeatLED_Remastered.Components.Elements.Devices.WLED;
+@using BeatLED_Remastered.Configuration
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
 @using BeatLED_Remastered.Effects
 @using BeatLED_Remastered.Services
+@using static BeatLED_Remastered.Connectivity.WLED.WLED
 @inject IDeviceService DeviceService
 @inject IEffectServive EffectServive
 
@@ -18,16 +20,19 @@
         }
         else
         {
-            <div class="flex flex-row">
-                <MudSelect Disabled="true" T="int">
-                    @for (int i = 0; i < 10; i++)
-                    {
-                        <MudSelectItem Value="i">Preset @i</MudSelectItem>
+            <div class="d-flex flex-row">
+                <MudSelect ValueChanged="@((EffectPresets.Preset preset) => LoadPreset(preset) )" Style="width:100px;" Disabled="false" T="EffectPresets.Preset">
+                    @if(Presets is not null){
+                    @foreach(var preset in Presets)
+                        {
+                            <MudSelectItem Value="@preset">@preset.Name</MudSelectItem>
+                        }
                     }
                 </MudSelect>
-                <MudIconButton Disabled="true" Icon="@Icons.Material.Filled.Save" />
-                <MudIconButton Disabled="true" Icon="@Icons.Material.Filled.Download" />
+                <MudIconButton OnClick="SavePreset" Disabled="@(selectedPreset == loadedPreset && loadedPreset is not null && effectChanged)" Icon="@Icons.Material.Filled.Save" />
+                <MudIconButton OnClick="ClearPreset" Disabled="@(selectedPreset is null)" Icon="@Icons.Material.Filled.Close"/>
             </div>
+            <MudInput @bind-Value="loadedPreset?.Name" Disabled="@(loadedPreset is null)"/>
             <DynamicComponent @key="selectedEffect" Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
         }
     </MudPaper>
@@ -116,12 +121,17 @@
 </div>
 
 @code {
+    private EffectPresets effectPresets = new();
+    private List<EffectPresets.Preset>? Presets;
+    private EffectPresets.Preset? selectedPreset;
+    private EffectPresets.Preset? loadedPreset;
     private IDevice allDevices = AllDevices.Instance;
+    private bool effectChanged = true;
 
-    private WLED_HomeDeviceSubheader SegmentSelection;
-    private Connectivity.IDevice selectedDevice { get; set; }
-    private List<EffectMetadata> availableEffects;
+    private Connectivity.IDevice? selectedDevice { get; set; }
+    private List<EffectMetadata>? availableEffects;
 
+    private WLED_HomeDeviceSubheader? SegmentSelection;
     private EffectMetadata? selectedEffectMetadata
     {
         get => _selectedEffectMetadata;
@@ -134,7 +144,32 @@
     }
     private EffectMetadata? _selectedEffectMetadata;
 
-    private IEffect? selectedEffect { get; set; }
+    private IEffect? selectedEffect
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            effectChanged = true;
+            selectedPreset = null;
+            loadedPreset = null;
+            field = value;
+            if (field == null)
+                return;
+            var presets = effectPresets.GetPresets(field.GetType().Name);
+            if(presets is null)
+                Presets = new();
+
+            Presets = presets;
+
+            field.OnChanged += () =>
+            {
+                effectChanged = true;
+            };
+        }
+    }
     public static IEffect? globalEffect { get; set; }
 
     private List<Connectivity.IDevice> devices;
@@ -231,6 +266,42 @@
         selectedDevice = value;
         DeviceSelectedEffectChanged();
         StateHasChanged();
+    }
+
+    private void SavePreset()
+    {
+        if (selectedEffect is null)
+            return;
+
+        if (selectedPreset is not null)
+        {
+            if (effectPresets.OverridePreset(selectedEffect, selectedPreset))
+            {
+                effectChanged = false;
+                return;
+            }
+        }
+
+        effectPresets.AddPreset(selectedEffect, "Preset" + (Presets is null ? 0 : Presets.Count));
+        Presets = effectPresets.GetPresets(selectedEffect.GetType().Name);
+        effectChanged = false;
+    }
+
+    private void LoadPreset(EffectPresets.Preset preset)
+    {
+        if (selectedEffect is null)
+            return;
+        if (effectPresets.PopulateEffect(selectedEffect, preset))
+        {
+            loadedPreset = preset;
+            effectChanged = false;
+        }
+    }
+
+    private void ClearPreset()
+    {
+        selectedPreset = null;
+        loadedPreset = null;
     }
 }
 

@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Components.Elements.ConfigComponents;
+using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity.WLED;
 using BeatLED_Remastered.Services;
 using Microsoft.AspNetCore.Components;
@@ -24,11 +25,21 @@ namespace BeatLED_Remastered.Effects.FFT
 
         private readonly object _arrayLock = new object();
         private float[] audio;
+
+        [EffectParameter]
         public double Power { get { return field; } set { field = SetProperty(value); } }
+        [EffectParameter]
         public double PeakRecovery { get { return field; } set { field = SetProperty(value); } }
+        [EffectParameter]
         public double Brightness { get { return field; } set { field = SetProperty(value); } }
+        [EffectParameter]
         public double ValueMultiplier { get { return field; } set { field = SetProperty(value); } }
+        [EffectParameter]
+        public bool EnableLog { get { return field; } set { field = SetProperty(value); } }
+        [EffectParameter]
         public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
+
+
         public double peakValue = 0;
         EventHandler<float[][]> handler = null;
 
@@ -46,7 +57,8 @@ namespace BeatLED_Remastered.Effects.FFT
             Brightness = 1;
             Power = 1;
             PeakRecovery = 0.01;
-            ValueMultiplier = 1;
+            ValueMultiplier = 10;
+            EnableLog = true;
             if (Spectrum is null)
             {
                 Spectrum = new();
@@ -120,7 +132,8 @@ namespace BeatLED_Remastered.Effects.FFT
             {
                 double magnitude = Math.Sqrt(value.X * value.X + value.Y * value.Y);
                 double e = Math.Pow(magnitude, Power) * ValueMultiplier * ValueMultiplier;
-                e = e * Math.Log(index + 1);
+                if(EnableLog)
+                    e *= Math.Log(index + 1);
                 correctedMagnitude[index] = e;
                 index++;
             }
@@ -131,8 +144,8 @@ namespace BeatLED_Remastered.Effects.FFT
 
                 var color = Spectrum.GetColorAtPosition((float)e);
                 rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255,e * color.R * Brightness));
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 1] = (byte)(Math.Min(255, e * color.G * Brightness));
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3 + 2] = (byte)(Math.Min(255, e * color.B * Brightness));
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 1 : i * 3 + 1] = (byte)(Math.Min(255, e * color.G * Brightness));
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 2 : i * 3 + 2] = (byte)(Math.Min(255, e * color.B * Brightness));
             }
             return rgbs;
         }
