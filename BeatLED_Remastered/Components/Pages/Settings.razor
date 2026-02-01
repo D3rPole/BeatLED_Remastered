@@ -3,6 +3,7 @@
 @using BeatLED_Remastered.Services
 @using NAudio.CoreAudioApi
 @inject IConfigService Config
+@inject IAudioCaptureService AudioCaptureService
 <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory"/>
 
 <MudSelect @bind-Value="@config.Audio.CaptureDeviceId">

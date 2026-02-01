@@ -20,20 +20,45 @@
         }
         else
         {
-            <div class="d-flex flex-row">
-                <MudSelect @bind-Value="selectedPreset" Style="width:100px;" Disabled="false" T="EffectPresets.Preset">
-                    @if (Presets is not null)
-                    {
-                        @foreach (var preset in Presets)
+            <div class="d-flex flex-row flex-nowrap">
+
+                @if (!editingName)
+                {
+                    <MudSelect Class="flex-grow-1"
+                               @bind-Value="selectedPreset"
+                               Placeholder="Select a preset..."
+                               Style="margin: 1px 0px !important;"
+                               Disabled="false"
+                               T="EffectPresets.Preset">
+                        @if (Presets is not null)
                         {
-                            <MudSelectItem Value="@preset">@preset.Name</MudSelectItem>
+                            @foreach (var preset in Presets)
+                            {
+                                <MudSelectItem Value="@preset">@preset.Name</MudSelectItem>
+                            }
                         }
-                    }
-                </MudSelect>
-                <MudIconButton OnClick="SavePreset" Disabled="@(selectedPreset == loadedPreset && loadedPreset is not null && effectChanged)" Icon="@Icons.Material.Filled.Save" />
-                <MudIconButton OnClick="ClearPreset" Disabled="@(selectedPreset is null)" Icon="@Icons.Material.Filled.Close" />
+                    </MudSelect>
+                }
+                else
+                {
+                    <MudTextField @bind-Value="presetName"
+                                  Class="flex-grow-1"
+                                  Placeholder="Preset name"
+                                  Variant="Variant.Text"
+                                  Margin="Margin.Dense"
+                                  Style="margin-top: 0;" />
+                }
+
+                <MudIconButton OnClick="@((MouseEventArgs args) => { editingName = !editingName; InvokeAsync(() => StateHasChanged()); })"
+                               Icon="@(editingName ? Icons.Material.Filled.EditOff : Icons.Material.Filled.Edit)" />
+                <MudIconButton OnClick="SavePreset"
+                               Disabled="@(!effectChanged && selectedPreset is not null)"
+                               Icon="@Icons.Material.Filled.Save" />
+                <MudIconButton OnClick="ClearPreset"
+                               Disabled="@(selectedPreset is null)"
+                               Icon="@Icons.Material.Filled.Close" />
             </div>
-            <MudInput @bind-Value="presetName" />
+
             <DynamicComponent @key="selectedEffect" Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
         }
     </MudPaper>
@@ -135,25 +160,29 @@
             field = value;
             if (field is null)
                 return;
+            editingName = false;
             LoadPreset(field);
         }
     }
-    private EffectPresets.Preset? loadedPreset;
     private IDevice allDevices = AllDevices.Instance;
     private bool effectChanged = true;
+
+    private bool editingName { get; set; } = false;
     private string presetName
     {
         get
         {
-            if (loadedPreset is null)
+            if (selectedPreset is null)
                 return field;
-            return loadedPreset.Name;
+            return selectedPreset.Name;
         }
         set
         {
             field = value;
-            if (loadedPreset is not null)
-                loadedPreset.Name = value;
+            effectChanged = true;
+            InvokeAsync(() => StateHasChanged());
+            if (selectedPreset is not null)
+                selectedPreset.Name = value;
         }
     } = "";
 
@@ -181,9 +210,9 @@
         }
         set
         {
-            effectChanged = true;
+            effectChanged = false;
+            editingName = false;
             selectedPreset = null;
-            loadedPreset = null;
             field = value;
             if (field == null)
                 return;
@@ -196,6 +225,9 @@
             field.OnChanged += () =>
             {
                 effectChanged = true;
+                if (selectedPreset is null)
+                    editingName = true;
+                InvokeAsync(() => StateHasChanged());
             };
         }
     }
@@ -302,16 +334,17 @@
         if (selectedEffect is null)
             return;
 
-        if (loadedPreset is not null && loadedPreset == selectedPreset)
+        if (selectedPreset is not null)
         {
             if (effectPresets.OverridePreset(selectedEffect, selectedPreset))
             {
                 effectChanged = false;
+                editingName = false;
                 return;
             }
         }
 
-        effectPresets.AddPreset(selectedEffect,
+        selectedPreset = effectPresets.AddPreset(selectedEffect,
             presetName is null || presetName == string.Empty ?
             "Preset" + (Presets is null ? 0 :
                 Presets.Count) : presetName);
@@ -325,7 +358,6 @@
             return;
         if (effectPresets.PopulateEffect(selectedEffect, preset))
         {
-            loadedPreset = preset;
             effectChanged = false;
         }
     }
@@ -333,7 +365,7 @@
     private void ClearPreset()
     {
         selectedPreset = null;
-        loadedPreset = null;
+        presetName = string.Empty;
     }
 }
 

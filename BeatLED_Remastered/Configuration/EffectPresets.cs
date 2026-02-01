@@ -26,7 +26,7 @@ namespace BeatLED_Remastered.Configuration
 
         public Dictionary<string,List<Preset>> Presets;
 
-        public void AddPreset(IEffect effect, string presetName)
+        public Preset AddPreset(IEffect effect, string presetName)
         {
             if (Presets == null)
                 Presets = new();
@@ -42,9 +42,10 @@ namespace BeatLED_Remastered.Configuration
                 TypeNameHandling = TypeNameHandling.Objects,
                 Formatting = Formatting.Indented
             };
-
-            presetList.Add(new Preset() { Name = presetName, JsonData = JsonConvert.SerializeObject(effect, settings)});
+            var preset = new Preset() { Name = presetName, JsonData = JsonConvert.SerializeObject(effect, settings) };
+            presetList.Add(preset);
             Save();
+            return preset;
         }
 
         public void Save()
