@@ -9,6 +9,11 @@
       "Id": "8c9da627-486b-4366-9649-344d6ab7cec5",
       "Name": "Green",
       "JsonData": "{\r\n  \"$type\": \"BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered\",\r\n  \"Power\": 1.0,\r\n  \"PeakRecovery\": 0.01,\r\n  \"Brightness\": 1.11999997496605,\r\n  \"ValueMultiplier\": 10.0,\r\n  \"EnableLog\": true,\r\n  \"Spectrum\": {\r\n    \"$type\": \"BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered\",\r\n    \"Colors\": [\r\n      {\r\n        \"$type\": \"BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered\",\r\n        \"Position\": 0.0,\r\n        \"Color\": {\r\n          \"$type\": \"BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered\",\r\n          \"R\": 0,\r\n          \"G\": 255,\r\n          \"B\": 4\r\n        }\r\n      },\r\n      {\r\n        \"$type\": \"BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered\",\r\n        \"Position\": 1.0,\r\n        \"Color\": {\r\n          \"$type\": \"BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered\",\r\n          \"R\": 0,\r\n          \"G\": 255,\r\n          \"B\": 208\r\n        }\r\n      }\r\n    ]\r\n  }\r\n}"
+    },
+    {
+      "Id": "18f4a8cc-6e2b-478f-87f1-3ec49cb95a6d",
+      "Name": "Fire",
+      "JsonData": "{\r\n  \"$type\": \"BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered\",\r\n  \"Power\": 1.0,\r\n  \"PeakRecovery\": 0.01,\r\n  \"Brightness\": 1.0,\r\n  \"ValueMultiplier\": 10.0,\r\n  \"EnableLog\": true,\r\n  \"Spectrum\": {\r\n    \"$type\": \"BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered\",\r\n    \"Colors\": [\r\n      {\r\n        \"$type\": \"BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered\",\r\n        \"Position\": 0.0,\r\n        \"Color\": {\r\n          \"$type\": \"BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered\",\r\n          \"R\": 255,\r\n          \"G\": 0,\r\n          \"B\": 0\r\n        }\r\n      },\r\n      {\r\n        \"$type\": \"BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered\",\r\n        \"Position\": 1.0,\r\n        \"Color\": {\r\n          \"$type\": \"BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered\",\r\n          \"R\": 255,\r\n          \"G\": 229,\r\n          \"B\": 0\r\n        }\r\n      }\r\n    ]\r\n  }\r\n}"
     }
   ]
 }

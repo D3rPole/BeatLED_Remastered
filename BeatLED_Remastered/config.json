@@ -106,7 +106,7 @@
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
           "Start": 0,
           "Stop": 126,
-          "Reverse": false,
+          "Reverse": true,
           "Length": 126,
           "Effect": null
         },
@@ -114,7 +114,7 @@
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
           "Start": 126,
           "Stop": 251,
-          "Reverse": true,
+          "Reverse": false,
           "Length": 125,
           "Effect": null
         },
