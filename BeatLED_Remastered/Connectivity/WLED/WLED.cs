@@ -113,26 +113,6 @@ namespace BeatLED_Remastered.Connectivity.WLED
             public bool Reverse { get; set; }
             public int Length { get => Stop - Start; }
             public IEffect? Effect { get; set; }
-
-            private Services.FFT fft;
-            /* TODO EITHER IMPLEMENT FFT HERE OR DO A BETTER EFFECT SYSTEM -> Problem same fft on every single segment leads to conflicts */
-            private event EventHandler<double[]> fftUpdated;
-
-            public event EventHandler<double[]> FFTUpdated
-            {
-                add
-                {
-                    if(fftUpdated == null)
-                    {
-                        fft = new Services.FFT();
-                    }
-                    fftUpdated += value;
-                }
-                remove
-                {
-                    fftUpdated -= value;
-                }
-            }
         }
     }
 }

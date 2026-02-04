@@ -24,7 +24,7 @@
 
     private readonly object _arrayLock = new object();
 
-    EventHandler<float[][]> handler = null;
+    Action<float[][], double> handler = null;
     float[] audio;
 
     AudioCaptureService? audioCaptureService
@@ -100,7 +100,7 @@
         if (audioCaptureService == null)
             return;
 
-        handler = ((s, e) =>
+        handler = ((e, dt) =>
         {
             lock (_arrayLock)
             {

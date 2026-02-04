@@ -24,23 +24,19 @@ namespace BeatLED_Remastered.Effects.FFT
         public override Type ConfigComponent => typeof(FFTConfig);
 
         [EffectParameter]
-        public double Power { get { return field; } set { field = SetProperty(value); } }
+        public double Power { get { return field; } set { field = SetProperty(value);fft?.SetPower(value); } }
         [EffectParameter]
-        public double PeakRecovery { get { return field; } set { field = SetProperty(value); } }
+        public double PeakRecovery { get { return field; } set { field = SetProperty(value);fft?.SetPeakRecovery(value); } }
         [EffectParameter]
         public double Brightness { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
         public double ValueMultiplier { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
-        public bool EnableLog { get { return field; } set { field = SetProperty(value); } }
+        public bool EnableLog { get { return field; } set { field = SetProperty(value); fft?.EnableLog(value); } }
         [EffectParameter]
         public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
 
-
-        public double peakValue = 0;
         EventHandler<double[]> handler = null;
-
-
         private double[] fftData;
         private Services.FFT fft;
 
@@ -56,7 +52,7 @@ namespace BeatLED_Remastered.Effects.FFT
             Brightness = 1;
             Power = 1;
             PeakRecovery = 0.01;
-            ValueMultiplier = 10;
+            ValueMultiplier = 3;
             EnableLog = true;
             if (Spectrum is null)
             {
@@ -66,7 +62,13 @@ namespace BeatLED_Remastered.Effects.FFT
             }
             Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
 
-            fft = new Services.FFT().EnableHammingWindow(true).EnableLog(true).SetLength(1024).SetPower(1);
+            fft = new Services.FFT()
+                .EnableHammingWindow(true)
+                .EnableLog(EnableLog)
+                .SetLength(1024)
+                .SetPower(Power)
+                .SetPeakRecovery(PeakRecovery)
+                .SetFallRate(0.3);
 
             handler = ((o, e) =>
             {
@@ -85,7 +87,7 @@ namespace BeatLED_Remastered.Effects.FFT
             
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
-                float e = (float)(fftData[i]);
+                float e = (float)(fftData[i] * ValueMultiplier);
 
                 var color = Spectrum.GetColorAtPosition((float)e);
                 rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255,e * color.R * Brightness));

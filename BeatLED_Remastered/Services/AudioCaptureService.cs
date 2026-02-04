@@ -10,7 +10,8 @@ namespace BeatLED_Remastered.Services
         public bool IsCapturing => captureCount > 0;
 
         public int captureCount;
-        public EventHandler<float[][]> AudioDataAvailable { get; set; }
+        public int SampleRate { get; private set; }
+        public Action<float[][], double> AudioDataAvailable { get; set; }
 
         private readonly IConfigService _configService;
         private WasapiCapture capture;
@@ -56,7 +57,13 @@ namespace BeatLED_Remastered.Services
                         channelData[ch][i] = interleavedBuffer[i * channels + ch];
                     }
                 }
-                AudioDataAvailable?.Invoke(this, channelData);
+
+                // The amount of time this specific buffer represents in seconds
+                double deltaTime = (double)e.BytesRecorded / capture.WaveFormat.AverageBytesPerSecond;
+
+                // If you need it in milliseconds:
+                double deltaTimeMs = deltaTime * 1000.0;
+                AudioDataAvailable?.Invoke(channelData, deltaTime);
             };
 
             capture.StartRecording();
@@ -79,13 +86,15 @@ namespace BeatLED_Remastered.Services
         public double Blur { get; private set; }
         public bool UseLog { get; private set; }
         public bool UseHammingWindow { get; private set; }
+        public double FallRate { get; private set; }
         public EventHandler<double[]> OnFFTUpdate { get; set; }
 
         private double peak;
         private bool isRunning = false;
-        EventHandler<float[][]> handler = null;
+        Action<float[][], double> handler = null;
         object _arrayLock = new object();
         float[] audio;
+        double[] fft;
         public FFT()
         {
             capture = (AudioCaptureService)Program.Services.GetService<IAudioCaptureService>();
@@ -106,7 +115,7 @@ namespace BeatLED_Remastered.Services
             return this;
         }
 
-        public FFT SetPower(float power)
+        public FFT SetPower(double power)
         {
             Power = power;
             return this;
@@ -123,15 +132,21 @@ namespace BeatLED_Remastered.Services
             return this;
         }
 
-        public FFT SetPeakRecovery(float peakRecovery)
+        public FFT SetPeakRecovery(double peakRecovery)
         {
             PeakRecovery = peakRecovery;
             return this;
         }
 
-        public FFT SetBlur(float blur)
+        public FFT SetBlur(double blur)
         {
             Blur = blur;
+            return this;
+        }
+
+        public FFT SetFallRate(double fallRate)
+        {
+            FallRate = fallRate;
             return this;
         }
 
@@ -146,15 +161,15 @@ namespace BeatLED_Remastered.Services
                 throw new NullReferenceException("Audio capture service missing");
             }
 
-            handler = ((s, e) =>
+            handler = ((e, dt) =>
             {
-                AudioCaptureHandler(e);
+                AudioCaptureHandler(e, dt);
             });
             capture?.AudioDataAvailable += handler;
             return this;
         }
 
-        public void AudioCaptureHandler(float[][] audioData)
+        public void AudioCaptureHandler(float[][] audioData, double deltaTime)
         {
             if (audioData[0].Length < FFTLength)
                 return;
@@ -182,9 +197,9 @@ namespace BeatLED_Remastered.Services
 
             FastFourierTransform.FFT(true, m, fftBuffer);
 
-            double[] fft = new double[fftBuffer.Length];
+            double[] tempFFT = new double[fftBuffer.Length];
             int index = 0;
-            peak = 0;
+            peak -= deltaTime * PeakRecovery;
             foreach(var value in fftBuffer)
             {
                 double magnitude = Math.Sqrt(value.X * value.X + value.Y * value.Y);
@@ -192,18 +207,26 @@ namespace BeatLED_Remastered.Services
                     magnitude = magnitude * Math.Log(index + 1);
                 if(Power > 1.01 || Power < 0.99)
                     magnitude = Math.Pow(magnitude, Power);
-                if(magnitude > peak)
-                {
+                if (magnitude > peak)
                     peak = magnitude;
-                }
-                fft[index++] = magnitude;
+                tempFFT[index++] = magnitude;
             }
 
-            for (int i = 0; i < fft.Length; i++)
+            if (fft is null || fft.Length != fftBuffer.Length)
+                fft = new double[fftBuffer.Length];
+            for (int i = 0; i < tempFFT.Length; i++)
             {
-                fft[i] = fft[i] / peak;
+                double value = tempFFT[i] / (peak == 0 ? 1 : peak);
+                if (fft[i] < value || FallRate <= 0)
+                    fft[i] = value;
+                else
+                    fft[i] = Math.Max(0,fft[i] - FallRate * deltaTime);
             }
-            OnFFTUpdate?.Invoke(this, fft);
+            lock (_arrayLock)
+            {
+                Array.Copy(fft, tempFFT, fft.Length);
+            }
+            OnFFTUpdate?.Invoke(this, tempFFT);
         }
 
         public FFT Stop()
