@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using NAudio.CoreAudioApi;
+using NAudio.Dsp;
 using NAudio.Wave;
 
 namespace BeatLED_Remastered.Services
@@ -9,7 +10,7 @@ namespace BeatLED_Remastered.Services
         public bool IsCapturing => captureCount > 0;
 
         public int captureCount;
-        public EventHandler<float[][]> AudioDataAvailable { get ; set ; }
+        public EventHandler<float[][]> AudioDataAvailable { get; set; }
 
         private readonly IConfigService _configService;
         private WasapiCapture capture;
@@ -31,7 +32,7 @@ namespace BeatLED_Remastered.Services
             {
                 // Add raw bytes to the buffer
                 waveProvider.AddSamples(e.Buffer, 0, e.BytesRecorded);
-                if(e.BytesRecorded == 0)
+                if (e.BytesRecorded == 0)
                     return;
 
                 // Calculate sample counts
@@ -55,7 +56,7 @@ namespace BeatLED_Remastered.Services
                         channelData[ch][i] = interleavedBuffer[i * channels + ch];
                     }
                 }
-                AudioDataAvailable?.Invoke(this,channelData);
+                AudioDataAvailable?.Invoke(this, channelData);
             };
 
             capture.StartRecording();
@@ -66,6 +67,151 @@ namespace BeatLED_Remastered.Services
         {
             capture.StopRecording();
             capture.Dispose();
+        }
+    }
+
+    public class FFT
+    {
+        private AudioCaptureService capture;
+        public int FFTLength { get; private set; }
+        public double Power { get; private set; }
+        public double PeakRecovery { get; private set; }
+        public double Blur { get; private set; }
+        public bool UseLog { get; private set; }
+        public bool UseHammingWindow { get; private set; }
+        public EventHandler<double[]> OnFFTUpdate { get; set; }
+
+        private double peak;
+        private bool isRunning = false;
+        EventHandler<float[][]> handler = null;
+        object _arrayLock = new object();
+        float[] audio;
+        public FFT()
+        {
+            capture = (AudioCaptureService)Program.Services.GetService<IAudioCaptureService>();
+            if (capture == null)
+                throw new Exception("Could not load AudioCaptureService");
+        }
+
+        ~FFT()
+        {
+            Stop();
+        }
+
+        public FFT SetLength(int fftLength)
+        {
+            if (isRunning) // Ignore command
+                return this;
+            FFTLength = fftLength;
+            return this;
+        }
+
+        public FFT SetPower(float power)
+        {
+            Power = power;
+            return this;
+        }
+        public FFT EnableLog(bool useLog)
+        {
+            UseLog = useLog;
+            return this;
+        }
+
+        public FFT EnableHammingWindow(bool useHammingWindow)
+        {
+            UseHammingWindow = useHammingWindow;
+            return this;
+        }
+
+        public FFT SetPeakRecovery(float peakRecovery)
+        {
+            PeakRecovery = peakRecovery;
+            return this;
+        }
+
+        public FFT SetBlur(float blur)
+        {
+            Blur = blur;
+            return this;
+        }
+
+        public FFT Start()
+        {
+            if (FFTLength <= 0)
+            {
+                throw new Exception("FFT Length cannot be 0 or less");
+            }
+            if (capture == null)
+            {
+                throw new NullReferenceException("Audio capture service missing");
+            }
+
+            handler = ((s, e) =>
+            {
+                AudioCaptureHandler(e);
+            });
+            capture?.AudioDataAvailable += handler;
+            return this;
+        }
+
+        public void AudioCaptureHandler(float[][] audioData)
+        {
+            if (audioData[0].Length < FFTLength)
+                return;
+            lock (_arrayLock)
+            {
+                var arr = audioData[0];
+                if (audio == null || audio.Length != arr.Length)
+                {
+                    audio = new float[arr.Length];
+                }
+                Array.Copy(arr, audio, audio.Length);
+            }
+            int m = (int)Math.Log(FFTLength, 2); // Exponent (2^10 = 1024)
+            Complex[] fftBuffer = new Complex[FFTLength];
+
+            for (int i = 0; i < FFTLength; i++)
+            {
+                double p = (double)i / FFTLength;
+                double mul = 1;
+                if(UseHammingWindow)
+                    mul = 0.5 * (1 - Math.Cos(p * Math.PI));
+                fftBuffer[i].X = (float)(audio[i] * mul);
+                fftBuffer[i].Y = 0;
+            }
+
+            FastFourierTransform.FFT(true, m, fftBuffer);
+
+            double[] fft = new double[fftBuffer.Length];
+            int index = 0;
+            peak = 0;
+            foreach(var value in fftBuffer)
+            {
+                double magnitude = Math.Sqrt(value.X * value.X + value.Y * value.Y);
+                if(UseLog)
+                    magnitude = magnitude * Math.Log(index + 1);
+                if(Power > 1.01 || Power < 0.99)
+                    magnitude = Math.Pow(magnitude, Power);
+                if(magnitude > peak)
+                {
+                    peak = magnitude;
+                }
+                fft[index++] = magnitude;
+            }
+
+            for (int i = 0; i < fft.Length; i++)
+            {
+                fft[i] = fft[i] / peak;
+            }
+            OnFFTUpdate?.Invoke(this, fft);
+        }
+
+        public FFT Stop()
+        {
+            if (isRunning)
+                return this;
+            capture?.AudioDataAvailable -= handler;
+            return this;
         }
     }
 }

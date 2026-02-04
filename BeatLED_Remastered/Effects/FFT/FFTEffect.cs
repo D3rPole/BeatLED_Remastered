@@ -23,9 +23,6 @@ namespace BeatLED_Remastered.Effects.FFT
 
         public override Type ConfigComponent => typeof(FFTConfig);
 
-        private readonly object _arrayLock = new object();
-        private float[] audio;
-
         [EffectParameter]
         public double Power { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
@@ -41,15 +38,17 @@ namespace BeatLED_Remastered.Effects.FFT
 
 
         public double peakValue = 0;
-        EventHandler<float[][]> handler = null;
+        EventHandler<double[]> handler = null;
 
-        private IAudioCaptureService _audioCaptureService;
+
+        private double[] fftData;
+        private Services.FFT fft;
+
 
         ~FFTEffect()
         {
-            if (_audioCaptureService == null)
-                return;
-            _audioCaptureService.AudioDataAvailable -= handler;
+            fft?.OnFFTUpdate -= handler;
+            return;
         }
 
         public override void Initialize()
@@ -66,81 +65,27 @@ namespace BeatLED_Remastered.Effects.FFT
                 Spectrum.Colors.Add(new(1, new(0, 0, 255)));
             }
             Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
-            _audioCaptureService = Program.Services.GetService<IAudioCaptureService>();
-            StartAudioCapture();
-        }
 
-        private void StartAudioCapture()
-        {
-            if (_audioCaptureService == null)
-                return;
-            if (_audioCaptureService.IsCapturing)
-                return;
+            fft = new Services.FFT().EnableHammingWindow(true).EnableLog(true).SetLength(1024).SetPower(1);
 
-            handler = ((s, e) =>
+            handler = ((o, e) =>
             {
-                lock (_arrayLock)
-                {
-                    var arr = e[0];
-                    if (audio == null || audio.Length != arr.Length)
-                    {
-                        audio = new float[arr.Length];
-                    }
-                    Array.Copy(arr, audio, audio.Length);
-                }
+                fftData = e;
             });
-            _audioCaptureService.AudioDataAvailable += handler;
+
+            fft.OnFFTUpdate += handler;
+            fft.Start();
         }
 
         public override byte[] Render(WLED.Segment segment)
         {
             byte[] rgbs = new byte[segment.Length * 3];
-            int fftLength = 1024;
-
-            float[] audioCopy;
-            lock (_arrayLock)
-            {
-                if (audio == null) return rgbs;
-                if (audio.Length < fftLength) return rgbs;
-                audioCopy = new float[audio.Length];
-                Array.Copy(audio, audioCopy, audio.Length);
-            }
-
-            int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
-            Complex[] fftBuffer = new Complex[fftLength];
-            if (audioCopy.Length < fftLength)
-            {
-                return rgbs; // Not enough data
-            }
-
-            for (int i = 0; i < fftLength; i++)
-            {
-                double p = (double)i / fftLength;
-                double mul = 0.5 * (1 - Math.Cos(p * Math.PI));
-                // Real part = audio sample, Imaginary part = 0
-                fftBuffer[i].X = (float)(audioCopy[i] * mul);
-                fftBuffer[i].Y = 0;
-            }
-
-            FastFourierTransform.FFT(true, m, fftBuffer);
-
-            //double peak = 1.5;
-
-            double[] correctedMagnitude = new double[fftBuffer.Length];
-            int index = 0;
-            foreach (Complex value in fftBuffer)
-            {
-                double magnitude = Math.Sqrt(value.X * value.X + value.Y * value.Y);
-                double e = Math.Pow(magnitude, Power) * ValueMultiplier * ValueMultiplier;
-                if(EnableLog)
-                    e *= Math.Log(index + 1);
-                correctedMagnitude[index] = e;
-                index++;
-            }
-
+            if (fftData == null)
+                return rgbs;
+            
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
-                float e = (float)(correctedMagnitude[i]);
+                float e = (float)(fftData[i]);
 
                 var color = Spectrum.GetColorAtPosition((float)e);
                 rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255,e * color.R * Brightness));
