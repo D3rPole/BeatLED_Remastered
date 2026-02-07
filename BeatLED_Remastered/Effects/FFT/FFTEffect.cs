@@ -68,7 +68,7 @@ namespace BeatLED_Remastered.Effects.FFT
                 .SetLength(1024)
                 .SetPower(Power)
                 .SetPeakRecovery(PeakRecovery)
-                .SetFallRate(0.3);
+                .SetFallRate(0.4);
 
             handler = ((o, e) =>
             {

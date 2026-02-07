@@ -66,7 +66,6 @@
             field = value;
             field.OnColorsChanged += async (sender, args) =>
             {
-                StateHasChanged();
                 await RenderSpectrum();
             };
         }
@@ -85,7 +84,7 @@
         {
             selectedColor = null;
             draggingColor = null;
-            await InvokeAsync(StateHasChanged);
+            InvokeAsync(() => StateHasChanged());
         };
         base.OnInitialized();
     }
@@ -109,7 +108,7 @@
 
             var color = Spectrum.GetColorAtPosition((float)newPosition);
             Spectrum.AddColor((float)newPosition, color);
-            StateHasChanged();
+            InvokeAsync(() => StateHasChanged());
         }
         lastPointerDown = Environment.TickCount;
     }
@@ -136,56 +135,71 @@
 
     private async Task handlePointerMove(PointerEventArgs e)
     {
-        try
+        await Task.Run(async () =>
         {
-            if (draggingColor != null)
+            try
             {
-                // 400 is our viewBox width.
-                // We calculate the X relative to the SVG container.
-                // Note: For production, you'd use JS to get the exact BoundingClientRect
-                // but a simple approximation works if the width is stable.
+                if (draggingColor != null)
+                {
+                    // 400 is our viewBox width.
+                    // We calculate the X relative to the SVG container.
+                    // Note: For production, you'd use JS to get the exact BoundingClientRect
+                    // but a simple approximation works if the width is stable.
 
-                // Get the actual width of the SVG on screen right now
-                var actualWidth = await JS.InvokeAsync<double>("getElementWidth", svgElement);
+                    if (selectedColor is null)
+                        return;
+                    var color = selectedColor;
+                    var actualWidth = await JS.InvokeAsync<double>("getElementWidth", svgElement);
 
-                double newPosition = e.OffsetX / actualWidth; // Assuming 400px width
+                    double newPosition = e.OffsetX / actualWidth; // Assuming 400px width
 
-                // Clamp between 0 and 1
-                newPosition = Math.Clamp(newPosition, 0.0, 1.0);
+                    // Clamp between 0 and 1
+                    newPosition = Math.Clamp(newPosition, 0.0, 1.0);
 
-                Spectrum.UpdateColorAtIndex(
-                    Spectrum.Colors.IndexOf(draggingColor),
-                    (float)newPosition,
-                    selectedColor.Color
-                );
+                    Spectrum.UpdateColorAtIndex(
+                        Spectrum.Colors.IndexOf(draggingColor),
+                        (float)newPosition,
+                        color.Color
+                    );
 
-                StateHasChanged();
+                    InvokeAsync(() => StateHasChanged());
+                }
             }
-        }catch{}
+            catch { }
+        });
+
     }
 
+    bool running = false;
     private async Task RenderSpectrum()
     {
-        try
+        await Task.Run(async () =>
         {
-            _context = await _canvasReference.CreateCanvas2DAsync();
-
-            // Start batching
-            await _context.BeginBatchAsync();
-
-            for (int i = 0; i < 100; i++)
+            if (running)
+                return;
+            try
             {
-                var color = Spectrum.GetColorAtPosition(i / 100.0f);
-                string cssColor = $"rgb({color.R},{color.G},{color.B})";
+                running = true;
+                _context = await _canvasReference.CreateCanvas2DAsync();
 
-                // These calls are now queued locally instead of awaited individually
-                await _context.SetFillStyleAsync(cssColor);
-                await _context.FillRectAsync(i * 4, 0, 4, 10);
+                // Start batching
+                await _context.BeginBatchAsync();
+
+                for (int i = 0; i < 100; i++)
+                {
+                    var color = Spectrum.GetColorAtPosition(i / 100.0f);
+                    string cssColor = $"rgb({color.R},{color.G},{color.B})";
+
+                    // These calls are now queued locally instead of awaited individually
+                    await _context.SetFillStyleAsync(cssColor);
+                    await _context.FillRectAsync(i * 4, 0, 4, 10);
+                }
+
+                // Send everything to JS in one go
+                await _context.EndBatchAsync();
             }
-
-            // Send everything to JS in one go
-            await _context.EndBatchAsync();
-        }
-        catch { }
+            catch { }
+            finally { running = false; }
+        });
     }
 }
