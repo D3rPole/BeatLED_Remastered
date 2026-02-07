@@ -1,6 +1,7 @@
 ﻿using BeatLED_Remastered.Components.Elements.ConfigComponents;
 using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity.WLED;
+using BeatLED_Remastered.Effects.Strobe;
 using BeatLED_Remastered.Services;
 using Microsoft.AspNetCore.Components;
 using NAudio.CoreAudioApi;
@@ -36,20 +37,7 @@ namespace BeatLED_Remastered.Effects.FFT
         [EffectParameter]
         public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
 
-
-        public double peakValue = 0;
-        EventHandler<double[]> handler = null;
-
-
-        private double[] fftData;
-        private Services.FFT fft;
-
-
-        ~FFTEffect()
-        {
-            fft?.OnFFTUpdate -= handler;
-            return;
-        }
+        public override Type EffectInstance => typeof(FFTInstance);
 
         public override void Initialize()
         {
@@ -66,6 +54,53 @@ namespace BeatLED_Remastered.Effects.FFT
             }
             Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
 
+            
+        }
+
+        public override IEffectConfig Clone()
+        {
+            FFTEffect clone = (FFTEffect)base.Clone();
+            clone.Spectrum = this.Spectrum.Clone();
+            clone.Initialize();
+            return clone;
+        }
+    }
+
+    public class FFTInstance : BaseEffectInstance
+    {
+        public double peakValue = 0;
+        EventHandler<double[]> handler = null;
+
+
+        private double[] fftData;
+        private Services.FFT fft;
+
+        public FFTInstance(WLED.Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        {
+        }
+
+        ~FFTInstance()
+        {
+            if(fft?.OnFFTUpdate is not null && handler is not null)
+                fft.OnFFTUpdate -= handler;
+        }
+
+        FFTEffect? fftEffect
+        {
+            get
+            {
+                if (field == null)
+                {
+                    if (EffectConfig is FFTEffect effect)
+                        field = effect;
+                }
+                return field;
+
+            }
+        }
+
+        public override void Initialize()
+        {
             fft = new Services.FFT().EnableHammingWindow(true).EnableLog(true).SetLength(1024).SetPower(1);
 
             handler = ((o, e) =>
@@ -77,30 +112,23 @@ namespace BeatLED_Remastered.Effects.FFT
             fft.Start();
         }
 
-        public override byte[] Render(WLED.Segment segment)
+        public override byte[] Render()
         {
+            double brightness = fftEffect?.Brightness ?? 1.0;
             byte[] rgbs = new byte[segment.Length * 3];
             if (fftData == null)
                 return rgbs;
-            
+
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
                 float e = (float)(fftData[i]);
 
-                var color = Spectrum.GetColorAtPosition((float)e);
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255,e * color.R * Brightness));
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 1 : i * 3 + 1] = (byte)(Math.Min(255, e * color.G * Brightness));
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 2 : i * 3 + 2] = (byte)(Math.Min(255, e * color.B * Brightness));
+                var color = fftEffect?.Spectrum.GetColorAtPosition((float)e);
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255, e * color.R * brightness));
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 1 : i * 3 + 1] = (byte)(Math.Min(255, e * color.G * brightness));
+                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 2 : i * 3 + 2] = (byte)(Math.Min(255, e * color.B * brightness));
             }
             return rgbs;
-        }
-
-        public override IEffect Clone()
-        {
-            FFTEffect clone = (FFTEffect)base.Clone();
-            clone.Spectrum = this.Spectrum.Clone();
-            clone.Initialize();
-            return clone;
         }
     }
 }

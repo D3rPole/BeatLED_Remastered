@@ -26,7 +26,7 @@ namespace BeatLED_Remastered.Configuration
 
         public Dictionary<string,List<Preset>> Presets;
 
-        public Preset AddPreset(IEffect effect, string presetName)
+        public Preset AddPreset(IEffectConfig effect, string presetName)
         {
             if (Presets == null)
                 Presets = new();
@@ -87,7 +87,7 @@ namespace BeatLED_Remastered.Configuration
             return presets;
         }
 
-        public bool PopulateEffect(IEffect effect, Preset preset)
+        public bool PopulateEffect(IEffectConfig effect, Preset preset)
         {
             if (effect is null || preset is null || preset.JsonData is null || preset.JsonData == string.Empty)
                 return false;
@@ -101,7 +101,7 @@ namespace BeatLED_Remastered.Configuration
             return true;
         }
 
-        public bool OverridePreset(IEffect effect, Preset preset)
+        public bool OverridePreset(IEffectConfig effect, Preset preset)
         {
             var presets = GetPresets(effect.GetType().Name);
             if (effect is null || preset is null || presets is null || !presets.Contains(preset))

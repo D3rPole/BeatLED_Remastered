@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Effects.Static;
 using BeatLED_Remastered.Lighting;
 using static BeatLED_Remastered.Connectivity.WLED.WLED;
 
@@ -19,25 +20,62 @@ namespace BeatLED_Remastered.Effects.Rainbow
 
         public override Type ConfigComponent => typeof(RainbowConfig);
 
+        public override Type EffectInstance => typeof(RainbowInstance);
+
         public RainbowEffect() : base()
         {
 
-        }
-
-        public override byte[] Render(Segment segment)
-        {
-            byte[] rgbs = new byte[segment.Length * 3];
-            for (int i = 0; i < segment.Length; i++)
-            {
-                Color.FillRGBfromHSV(i / ((float)segment.Length * Size / 10) * 360 + (((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)Speed) % 360000) / 100f), 1.0f, 1.0f, rgbs, segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3);
-            }
-            return rgbs;
         }
 
         public override void Initialize()
         {
             Size = 10.0f;
             Speed = 20.0f;
+        }
+    }
+
+    public class RainbowInstance : BaseEffectInstance
+    {
+        public RainbowInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        {
+        }
+
+        RainbowEffect? rainbowEffect
+        {
+            get
+            {
+                if (field == null)
+                {
+                    if (EffectConfig is RainbowEffect effect)
+                        field = effect;
+                }
+                return field;
+
+            }
+        }
+
+        public override void Initialize()
+        {
+            
+        }
+
+        public override byte[] Render()
+        {
+            byte[] rgbs = new byte[segment.Length * 3];
+            float size = rainbowEffect?.Size ?? 10.0f;
+            float speed = rainbowEffect?.Speed ?? 1.0f;
+            for (int i = 0; i < segment.Length; i++)
+            {
+                Color.FillRGBfromHSV(
+                    i / ((float)segment.Length * size / 10) * 360 +
+                    (((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)speed) % 360000) / 100f),
+                    1.0f,
+                    1.0f,
+                    rgbs,
+                    segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3
+                );
+            }
+            return rgbs;
         }
     }
 }

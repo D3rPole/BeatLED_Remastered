@@ -16,7 +16,8 @@
           "Stop": 50,
           "Reverse": false,
           "Length": 50,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -24,7 +25,8 @@
           "Stop": 100,
           "Reverse": true,
           "Length": 50,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -32,7 +34,8 @@
           "Stop": 164,
           "Reverse": false,
           "Length": 64,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -40,7 +43,8 @@
           "Stop": 230,
           "Reverse": false,
           "Length": 66,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null
@@ -60,7 +64,8 @@
           "Stop": 10,
           "Reverse": false,
           "Length": 10,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null
@@ -80,7 +85,8 @@
           "Stop": 63,
           "Reverse": false,
           "Length": 63,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -88,7 +94,8 @@
           "Stop": 157,
           "Reverse": true,
           "Length": 94,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null
@@ -108,7 +115,8 @@
           "Stop": 126,
           "Reverse": false,
           "Length": 126,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -116,7 +124,8 @@
           "Stop": 251,
           "Reverse": true,
           "Length": 125,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -124,7 +133,8 @@
           "Stop": 283,
           "Reverse": false,
           "Length": 32,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -132,7 +142,8 @@
           "Stop": 315,
           "Reverse": false,
           "Length": 32,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.WLED.WLED+Segment, BeatLED_Remastered",
@@ -140,7 +151,8 @@
           "Stop": 357,
           "Reverse": false,
           "Length": 42,
-          "Effect": null
+          "Effect": null,
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null
@@ -153,6 +165,6 @@
   "Audio": {
     "$type": "BeatLED_Remastered.Configuration.AudioConfig, BeatLED_Remastered",
     "BufferSize": 1024,
-    "CaptureDeviceId": "{0.0.0.00000000}.{62de9340-f25a-4a99-bed4-159f82159980}"
+    "CaptureDeviceId": "{0.0.0.00000000}.{668cf98d-56b6-4166-aff9-5669ffbc9faa}"
   }
 }
