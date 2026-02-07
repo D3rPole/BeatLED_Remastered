@@ -1,10 +1,40 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using BeatLED_Remastered.Lighting;
+using System.Security.Cryptography.X509Certificates;
 
 namespace BeatLED_Remastered.Effects
 {
+    /// <summary>
+    /// Effect metadata class
+    /// One instance can apply to multiple segments
+    /// </summary>
     public interface IEffectConfig
     {
-        public IEffect Effect { set; }
-        public EventCallback<IEffect> EffectSettingsChanged { get; set; }
+        // Effect Name
+        public string Name { get; }
+        // Effect Description
+        public string Description { get; }
+        // Effect Type or Category
+        public string Type { get; }
+        // Configuration Component type
+        public Type ConfigComponent { get; }
+        // Instance type
+        public Type EffectInstance { get; }
+
+        public event Action OnChanged;
+        public IEffectConfig Clone();
+        public void Initialize();
+        public IEffectInstance CreateInstance(Connectivity.WLED.WLED.Segment segment);
+    }
+
+    /// <summary>
+    /// Effect instance class
+    /// Each segments gets their own unique instance allowing data for each segment to act on its own
+    /// </summary>
+    public interface IEffectInstance
+    {
+        // Render method
+        public IEffectConfig EffectConfig { get; }
+        public byte[] Render();
+        public void Initialize();
     }
 }

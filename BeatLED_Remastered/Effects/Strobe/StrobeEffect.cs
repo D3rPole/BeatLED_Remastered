@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Effects.Static;
 using BeatLED_Remastered.Effects.Strobe;
 using BeatLED_Remastered.Lighting;
 using static BeatLED_Remastered.Connectivity.WLED.WLED;
@@ -24,18 +25,56 @@ namespace BeatLED_Remastered.Effects.Strobe
 
         public override Type ConfigComponent => typeof(StrobeConfig);
 
+        public override Type EffectInstance => typeof(StrobeInstance);
+
         public StrobeEffect() : base()
         {
 
         }
 
-        public override byte[] Render(Segment segment)
+        public override void Initialize()
+        {
+            DutyCycle = 0.25f;
+            Speed = 7.0f;
+            color = new byte[] { 255, 255, 255 };
+        }
+    }
+
+    public class StrobeInstance : BaseEffectInstance
+    {
+        public StrobeInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        {
+        }
+
+        StrobeEffect? strobeEffect
+        {
+            get
+            {
+                if (field == null)
+                {
+                    if (EffectConfig is StrobeEffect effect)
+                        field = effect;
+                }
+                return field;
+
+            }
+        }
+
+        public override void Initialize()
+        {
+            
+        }
+
+        public override byte[] Render()
         {
             byte[] rgbs = new byte[segment.Length * 3];
+            float speed = strobeEffect?.Speed ?? 7f;
+            float dutyCycle = strobeEffect?.DutyCycle ?? 0.25f;
+            byte[] color = strobeEffect?.color ?? [255, 255, 255]; 
             for (int i = 0; i < segment.Length; i++)
             {
-                float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(Speed)) % 1000) / 1000.0f;
-                if (duty > DutyCycle)
+                float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
+                if (duty > dutyCycle)
                 {
                     continue;
                 }
@@ -44,13 +83,6 @@ namespace BeatLED_Remastered.Effects.Strobe
                 rgbs[i * 3 + 2] = color[2];
             }
             return rgbs;
-        }
-
-        public override void Initialize()
-        {
-            DutyCycle = 0.25f;
-            Speed = 7.0f;
-            color = new byte[] { 255, 255, 255 };
         }
     }
 }

@@ -202,7 +202,7 @@
     }
     private EffectMetadata? _selectedEffectMetadata;
 
-    private IEffect? selectedEffect
+    private IEffectConfig? selectedEffect
     {
         get
         {
@@ -231,24 +231,24 @@
             };
         }
     }
-    public static IEffect? globalEffect { get; set; }
+    public static IEffectConfig? globalEffect { get; set; }
 
     private List<Connectivity.IDevice> devices;
 
     // Either gets the effect for the device, segment or global effect or in case it is not set, returns the cloned effect from the higher level
-    private IEffect? GetCurrentEffect()
+    private IEffectConfig? GetCurrentEffect()
     {
-        if (selectedDevice == null || selectedDevice is AllDevices)
+        if (selectedDevice is null || selectedDevice is AllDevices)
         {
             return globalEffect;
         }
-        else if (SegmentSelection?.Segment == null)
+        else if (SegmentSelection?.Segment is null)
         {
-            return selectedDevice.DeviceEffect == null ? globalEffect?.Clone() : selectedDevice.DeviceEffect;
+            return selectedDevice.DeviceEffect is null ? globalEffect?.Clone() : selectedDevice.DeviceEffect;
         }
         else
         {
-            return SegmentSelection.Segment.Effect == null ? (selectedDevice.DeviceEffect == null ? globalEffect?.Clone() : selectedDevice.DeviceEffect?.Clone()) : SegmentSelection.Segment.Effect;
+            return SegmentSelection.Segment.Effect is null ? (selectedDevice.DeviceEffect is null ? globalEffect?.Clone() : selectedDevice.DeviceEffect?.Clone()) : SegmentSelection.Segment.Effect;
         }
     }
 
@@ -269,10 +269,13 @@
                 if (SegmentSelection?.Segment != null)
                 {
                     SegmentSelection.Segment.Effect = selectedEffect;
+                    SegmentSelection.Segment.EffectInstance = selectedEffect.CreateInstance(SegmentSelection.Segment);
                 }
                 else
                 {
                     selectedDevice.DeviceEffect = selectedEffect;
+                    foreach (var segment in ((WLED)selectedDevice).Segments)
+                        segment.EffectInstance = selectedDevice.DeviceEffect.CreateInstance(segment);
                 }
             };
 
@@ -293,7 +296,7 @@
     {
         selectedEffect = EffectServive.CreateEffect(args.Name);
 
-        if (selectedDevice == null || selectedDevice is AllDevices)
+        if (selectedDevice is null || selectedDevice is AllDevices)
         {
             globalEffect = selectedEffect;
             foreach (var device in devices)
@@ -302,20 +305,23 @@
                 foreach (var segment in ((WLED)device).Segments)
                 {
                     segment.Effect = null;
+                    segment.EffectInstance = selectedEffect?.CreateInstance(segment);
                 }
             }
         }
-        else if (SegmentSelection?.Segment == null)
+        else if (SegmentSelection?.Segment is null)
         {
             selectedDevice.DeviceEffect = selectedEffect;
             foreach (var segment in ((WLED)selectedDevice).Segments)
             {
                 segment.Effect = null;
+                segment.EffectInstance = selectedEffect?.CreateInstance(segment);
             }
         }
-        else if (SegmentSelection?.Segment != null)
+        else if (SegmentSelection?.Segment is not null)
         {
             SegmentSelection.Segment.Effect = selectedEffect;
+            SegmentSelection?.Segment.EffectInstance = selectedEffect?.CreateInstance(SegmentSelection.Segment);
         }
 
         StateHasChanged();

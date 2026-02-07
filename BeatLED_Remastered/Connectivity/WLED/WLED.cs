@@ -35,7 +35,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public byte[] LEDs { get; private set; }
         [JsonIgnore]
         public string LogoPath { get => "WLED_ICON.png"; }
-        public IEffect? DeviceEffect { get; set; }
+        public IEffectConfig? DeviceEffect { get; set; }
 
         public WLED()
         {
@@ -58,7 +58,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
 
         public void Disconnect()
         {
-            
+
         }
 
         public void SendData()
@@ -68,8 +68,8 @@ namespace BeatLED_Remastered.Connectivity.WLED
                 try
                 {
                     byte[] bytes = new byte[LEDs.Length + 2];
-                    bytes[0] = 0x02; 
-                    bytes[1] = 0x01; 
+                    bytes[0] = 0x02;
+                    bytes[1] = 0x01;
                     Array.Copy(LEDs, 0, bytes, 2, LEDs.Length);
 
                     udpClient.Send(bytes, bytes.Length, IPAddress, Port);
@@ -85,17 +85,20 @@ namespace BeatLED_Remastered.Connectivity.WLED
         {
             foreach (var segment in Segments)
             {
-                IEffect? effect = null;
-                if (Home.globalEffect != null)
+                IEffectConfig? effect = null;
+                if (Home.globalEffect is not null)
                     effect = Home.globalEffect;
-                if (this.DeviceEffect != null)
+                if (this.DeviceEffect is not null)
                     effect = this.DeviceEffect;
-                if(segment.Effect != null)
+                if (segment.Effect is not null)
                     effect = segment.Effect;
-                if (effect == null)
+                if (effect is null)
                     continue;
 
-                var colors = effect.Render(segment);
+                IEffectInstance? effectInstance = segment.EffectInstance;
+                if (effectInstance is null)
+                    continue;
+                var colors = effectInstance.Render();
                 for (int i = 0; i < segment.Length; i++)
                 {
                     int ledIndex = segment.Start + i;
@@ -112,7 +115,12 @@ namespace BeatLED_Remastered.Connectivity.WLED
             public int Stop { get; set; }
             public bool Reverse { get; set; }
             public int Length { get => Stop - Start; }
-            public IEffect? Effect { get; set; }
+            public IEffectConfig? Effect
+            {
+                get;
+                set;
+            }
+            public IEffectInstance? EffectInstance { get; set; }
         }
     }
 }

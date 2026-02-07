@@ -9,7 +9,7 @@ namespace BeatLED_Remastered.Connectivity
         public string ID { get; set; }
         public string Name { get; set; }
         public DateTime CreationDate { get; set; }
-        public IEffect DeviceEffect { get; set; }
+        public IEffectConfig DeviceEffect { get; set; }
         public string LogoPath { get; }
         public bool Connect();
         public void Update();
