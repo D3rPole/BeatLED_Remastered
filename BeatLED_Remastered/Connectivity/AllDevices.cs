@@ -28,6 +28,7 @@ namespace BeatLED_Remastered.Connectivity
         public string LogoPath => throw new NotImplementedException();
 
         public IEffectConfig DeviceEffect { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public List<Segment> Segments { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
         public bool Connect()
         {

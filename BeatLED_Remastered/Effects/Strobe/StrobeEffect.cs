@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Effects.Static;
 using BeatLED_Remastered.Effects.Strobe;
 using BeatLED_Remastered.Lighting;

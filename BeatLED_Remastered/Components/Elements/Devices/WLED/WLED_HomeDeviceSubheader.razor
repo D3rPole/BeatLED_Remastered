@@ -1,9 +1,10 @@
 ﻿@using BeatLED_Remastered.Connectivity.WLED;
+@using BeatLED_Remastered.Connectivity;
 <MudPaper>
     <MudText Class="ma-2" Typo="Typo.h6">Device Details</MudText>
     <MudDivider />
     <MudText>@(Segment == null ? "All segments" : "Segment (" + Segment.Start + " - " + Segment.Stop + ")")</MudText>
-    <MudList T="WLED.Segment" @bind-SelectedValue="Segment">
+    <MudList T="Segment" @bind-SelectedValue="Segment">
         <MudListItem>
             <div class="d-flex align-center">
                 <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
@@ -14,7 +15,7 @@
         {
             <MudListItem Value="@segment">
                 <div class="d-flex align-center">
-                    <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
+          Wled          <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
                     <MudText>Segment (@segment.Start - @segment.Stop)</MudText>
                 </div>
             </MudListItem>
@@ -25,7 +26,7 @@
 @code {
     [Parameter]
     public WLED Device { get; set; }
-    public WLED.Segment Segment
+    public Segment Segment
     {
         get => segment;
         set
@@ -34,8 +35,8 @@
             SegmentChanged.InvokeAsync();
         }
     }
-    private WLED.Segment segment;
+    private Segment segment;
 
     [Parameter]
-    public EventCallback<WLED.Segment> SegmentChanged { get; set; }
+    public EventCallback<Segment> SegmentChanged { get; set; }
 }

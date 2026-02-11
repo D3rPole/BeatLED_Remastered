@@ -1,4 +1,5 @@
-﻿using BeatLED_Remastered.Lighting;
+﻿using BeatLED_Remastered.Connectivity;
+using BeatLED_Remastered.Lighting;
 using System.Security.Cryptography.X509Certificates;
 
 namespace BeatLED_Remastered.Effects
@@ -23,7 +24,7 @@ namespace BeatLED_Remastered.Effects
         public event Action OnChanged;
         public IEffectConfig Clone();
         public void Initialize();
-        public IEffectInstance CreateInstance(Connectivity.WLED.WLED.Segment segment);
+        public IEffectInstance CreateInstance(Segment segment);
     }
 
     /// <summary>

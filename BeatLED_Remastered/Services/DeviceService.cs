@@ -83,7 +83,7 @@ namespace BeatLED_Remastered.Services
                 WLED device = new WLED(wledConfig.id.name,host.IPAddress,wledConfig.@if.sync.port0, wledConfig.hw.led.total);
                 if (preset == null || preset.seg == null)
                 {
-                    device.Segments.Add(new WLED.Segment
+                    device.Segments.Add(new Segment
                     {
                         Start = 0,
                         Stop = (int)device.LEDCount,
@@ -96,7 +96,7 @@ namespace BeatLED_Remastered.Services
                 {
                     if(segment.stop == 0)
                         continue;
-                    device.Segments.Add(new WLED.Segment
+                    device.Segments.Add(new Segment
                     {
                         Start = segment.start,
                         Stop = segment.stop,
@@ -164,7 +164,7 @@ namespace BeatLED_Remastered.Services
                         }
                     }
                 }));
-                
+
                 loops.Add(loop);
 
             }
