@@ -126,18 +126,29 @@
                     @if (selectedDevice != null && selectedDevice != Connectivity.AllDevices.Instance)
                     {
                         <MudListSubheader>
-                            @switch (selectedDevice)
-                            {
-                                case Connectivity.WLED.WLED wledDevice:
-                                    <WLED_HomeDeviceSubheader @ref="@SegmentSelection" Device="@wledDevice" SegmentChanged="DeviceSelectedEffectChanged" />
-                                    break;
-                                default:
-                                    <div class="d-flex align-center">
-                                        <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.DeviceUnknown" />
-                                        <MudText>@selectedDevice.Name</MudText>
-                                    </div>
-                                    break;
-                            }
+                            <MudPaper>
+                                <MudText Class="ma-2" Typo="Typo.h6">Device Details</MudText>
+                                <MudDivider />
+                                <MudText>@(selectedSegment is null ? "All segments" : "Segment (" + selectedSegment.Start + " - " + selectedSegment.Stop + ")")</MudText>
+                                <MudList T="Segment" @bind-SelectedValue="selectedSegment">
+                                    <MudListItem>
+                                        <div class="d-flex align-center">
+                                            <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
+                                            <MudText>All Segments</MudText>
+                                        </div>
+                                    </MudListItem>
+                                    @foreach (var segment in selectedDevice.Segments)
+                                    {
+                                        <MudListItem Value="@segment">
+                                            <div class="d-flex align-center">
+                                                Wled
+                                                <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
+                                                <MudText>Segment (@segment.Start - @segment.Stop)</MudText>
+                                            </div>
+                                        </MudListItem>
+                                    }
+                                </MudList>
+                            </MudPaper>
                         </MudListSubheader>
                     }
                 </MudList>
@@ -189,7 +200,7 @@
     private Connectivity.IDevice? selectedDevice { get; set; }
     private List<EffectMetadata>? availableEffects;
 
-    private WLED_HomeDeviceSubheader? SegmentSelection;
+    private Segment? selectedSegment;
     private EffectMetadata? selectedEffectMetadata
     {
         get => _selectedEffectMetadata;
@@ -242,13 +253,13 @@
         {
             return globalEffect;
         }
-        else if (SegmentSelection?.Segment is null)
+        else if (selectedSegment is null)
         {
             return selectedDevice.DeviceEffect is null ? globalEffect?.Clone() : selectedDevice.DeviceEffect;
         }
         else
         {
-            return SegmentSelection.Segment.Effect is null ? (selectedDevice.DeviceEffect is null ? globalEffect?.Clone() : selectedDevice.DeviceEffect?.Clone()) : SegmentSelection.Segment.Effect;
+            return selectedSegment.Effect is null ? (selectedDevice.DeviceEffect is null ? globalEffect?.Clone() : selectedDevice.DeviceEffect?.Clone()) : selectedSegment.Effect;
         }
     }
 
@@ -266,10 +277,10 @@
                 if (selectedDevice == null || selectedDevice is AllDevices)
                     return;
 
-                if (SegmentSelection?.Segment != null)
+                if (selectedSegment != null)
                 {
-                    SegmentSelection.Segment.Effect = selectedEffect;
-                    SegmentSelection.Segment.EffectInstance = selectedEffect.CreateInstance(SegmentSelection.Segment);
+                    selectedSegment.Effect = selectedEffect;
+                    selectedSegment.EffectInstance = selectedEffect.CreateInstance(selectedSegment);
                 }
                 else
                 {
@@ -309,7 +320,7 @@
                 }
             }
         }
-        else if (SegmentSelection?.Segment is null)
+        else if (selectedSegment is null)
         {
             selectedDevice.DeviceEffect = selectedEffect;
             foreach (var segment in ((WLED)selectedDevice).Segments)
@@ -318,10 +329,10 @@
                 segment.EffectInstance = selectedEffect?.CreateInstance(segment);
             }
         }
-        else if (SegmentSelection?.Segment is not null)
+        else if (selectedSegment is not null)
         {
-            SegmentSelection.Segment.Effect = selectedEffect;
-            SegmentSelection?.Segment.EffectInstance = selectedEffect?.CreateInstance(SegmentSelection.Segment);
+            selectedSegment.Effect = selectedEffect;
+            selectedSegment.EffectInstance = selectedEffect?.CreateInstance(selectedSegment);
         }
 
         StateHasChanged();
@@ -329,7 +340,7 @@
 
     private void OnSelectedDeviceChanged(Connectivity.IDevice value)
     {
-        SegmentSelection?.Segment = null;
+        selectedSegment = null;
         selectedDevice = value;
         DeviceSelectedEffectChanged();
         StateHasChanged();
