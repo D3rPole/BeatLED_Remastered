@@ -58,7 +58,7 @@ namespace BeatLED_Remastered.Services
 
         public async Task<List<IDevice>> DiscoverDevices()
         {
-            IReadOnlyList<IZeroconfHost> results = await ZeroconfResolver.ResolveAsync("_wled._tcp.local.");
+            IReadOnlyList<IZeroconfHost> results = await ZeroconfResolver.ResolveAsync("_wled._tcp.local.",TimeSpan.FromSeconds(5));
             if (results.Count <= 0)
                 return new();
 
