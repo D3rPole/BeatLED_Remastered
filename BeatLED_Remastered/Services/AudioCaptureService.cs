@@ -12,7 +12,7 @@ namespace BeatLED_Remastered.Services
         public int captureCount;
         public int SampleRate { get; private set; }
         public Action<float[][], double> AudioDataAvailable { get; set; }
-
+        
         private readonly IConfigService _configService;
         private WasapiCapture capture;
         public AudioCaptureService(IConfigService configService)

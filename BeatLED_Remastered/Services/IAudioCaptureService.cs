@@ -5,7 +5,7 @@ namespace BeatLED_Remastered.Services
     public interface IAudioCaptureService
     {
         public bool IsCapturing { get; }
-        public EventHandler<float[][]> AudioDataAvailable { get; set; }
+        public Action<float[][], double> AudioDataAvailable { get; set; }
 
         public void RestartAudioCapture();
     }

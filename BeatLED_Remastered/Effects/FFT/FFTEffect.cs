@@ -26,15 +26,15 @@ namespace BeatLED_Remastered.Effects.FFT
         public override Type ConfigComponent => typeof(FFTConfig);
 
         [EffectParameter]
-        public double Power { get { return field; } set { field = SetProperty(value);fft?.SetPower(value); } }
+        public double Power { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
-        public double PeakRecovery { get { return field; } set { field = SetProperty(value);fft?.SetPeakRecovery(value); } }
+        public double PeakRecovery { get { return field; } set { field = SetProperty(value);} }
         [EffectParameter]
         public double Brightness { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
         public double ValueMultiplier { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
-        public bool EnableLog { get { return field; } set { field = SetProperty(value); fft?.EnableLog(value); } }
+        public bool EnableLog { get { return field; } set { field = SetProperty(value); } }
         [EffectParameter]
         public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
 
@@ -113,12 +113,13 @@ namespace BeatLED_Remastered.Effects.FFT
         {
             double brightness = fftEffect?.Brightness ?? 1.0;
             byte[] rgbs = new byte[segment.Length * 3];
+            double multiplier = fftEffect?.ValueMultiplier ?? 1.0f;
             if (fftData == null)
                 return rgbs;
 
             for (int i = 0; i < rgbs.Length / 3; i += 1)
             {
-                float e = (float)(fftData[i] * ValueMultiplier);
+                float e = (float)(fftData[i] * multiplier);
 
                 var color = fftEffect?.Spectrum.GetColorAtPosition((float)e);
                 rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255, e * color.R * brightness));
