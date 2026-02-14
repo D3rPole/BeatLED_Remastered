@@ -19,7 +19,7 @@
                     <MudNumericField @bind-Value="@WLED.Port" Label="Port"></MudNumericField>
                 </div>
                 <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
-                <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+                <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" WledVariant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
                 <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
             </MudContainer>
             <MudDivider Vertical="true" FlexItem="true" />
@@ -29,7 +29,7 @@
                 {
                     <div class="mb-6" style="height:300px;overflow-y: auto;">
                         <MudDivider />
-                        @foreach (WLED.Segment segment in WLED.Segments)
+                        @foreach (Segment segment in WLED.Segments)
                         {
                             <MudContainer Class="mb-4 mt-4 d-flex align-center">
                                 <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
@@ -71,11 +71,11 @@
 
     private void NewSegmentClicked()
     {
-        WLED.Segments.Add(new WLED.Segment() { Start = 0, Stop = 1, Reverse = false });
+        WLED.Segments.Add(new Segment() { Start = 0, Stop = 1, Reverse = false });
         DeviceChanged.InvokeAsync(WLED);
     }
 
-    private async void DeleteSegment(WLED.Segment segment)
+    private async void DeleteSegment(Segment segment)
     {
         var parameters = new DialogParameters<ConfirmDialog>
         {

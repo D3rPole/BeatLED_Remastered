@@ -29,7 +29,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
             }
         }
         private uint ledCount;
-        public List<WLED.Segment> Segments { get; set; }
+        public List<Segment> Segments { get; set; }
 
         [JsonIgnore]
         public byte[] LEDs { get; private set; }
@@ -107,20 +107,6 @@ namespace BeatLED_Remastered.Connectivity.WLED
                     LEDs[ledIndex * 3 + 2] = colors[i * 3 + 2];
                 }
             }
-        }
-
-        public class Segment
-        {
-            public int Start { get; set; }
-            public int Stop { get; set; }
-            public bool Reverse { get; set; }
-            public int Length { get => Stop - Start; }
-            public IEffectConfig? Effect
-            {
-                get;
-                set;
-            }
-            public IEffectInstance? EffectInstance { get; set; }
         }
     }
 }

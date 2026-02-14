@@ -4,16 +4,19 @@
 @using NAudio.CoreAudioApi
 @inject IConfigService Config
 @inject IAudioCaptureService AudioCaptureService
-<MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory"/>
 
-<MudSelect @bind-Value="@config.Audio.CaptureDeviceId">
-    @foreach (var device in devices)
-    {
-        <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
-    }
-</MudSelect>
+<div>
+    <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" />
 
-<MudButton Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save</MudButton>
+    <MudSelect @bind-Value="@config.Audio.CaptureDeviceId">
+        @foreach (var device in devices)
+        {
+            <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
+        }
+    </MudSelect>
+
+    <MudButton Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save</MudButton>
+</div>
 
     @code {
     private Config config;
@@ -32,5 +35,6 @@
     private void SaveConfig()
     {
         Config.Save(config);
+        AudioCaptureService.RestartAudioCapture();
     }
 }

@@ -22,5 +22,14 @@ namespace BeatLED_Remastered.Configuration
             get;
             set;
         }
+
+        public static Config NewConfig()
+        {
+            var config = new Config();
+            config.Devices = new List<IDevice>();
+            config.General = new GeneralConfig();
+            config.Audio = new AudioConfig();
+            return config; 
+        }
     }
 }

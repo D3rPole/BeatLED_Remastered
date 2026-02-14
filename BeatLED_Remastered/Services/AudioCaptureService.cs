@@ -70,6 +70,13 @@ namespace BeatLED_Remastered.Services
 
         }
 
+        public void RestartAudioCapture()
+        {
+            capture.StopRecording();
+            capture.Dispose();
+            StartCapture();
+        }
+
         ~AudioCaptureService()
         {
             capture.StopRecording();

@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Lighting;
 using static BeatLED_Remastered.Connectivity.WLED.WLED;
 

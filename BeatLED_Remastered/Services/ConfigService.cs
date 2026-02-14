@@ -39,10 +39,10 @@ namespace BeatLED_Remastered.Services
             try
             {
                 if (!File.Exists("config.json"))
-                    return new Config();
+                    return Config.NewConfig();
                 string jsonString = File.ReadAllText("config.json");
-                if (jsonString == null || jsonString == String.Empty)
-                    return new Config();
+                if (jsonString is null || jsonString == string.Empty)
+                    return Config.NewConfig();
 
                 var settings = new JsonSerializerSettings
                 {
@@ -56,12 +56,12 @@ namespace BeatLED_Remastered.Services
                     config.Devices = new();
                 if (config.Audio == null)
                     config.Audio = new();
-                return config ?? new Config();
+                return config ?? Config.NewConfig();
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Error loading config: " + ex.Message);
-                return new Config();
+                return Config.NewConfig();
             }
         }
 

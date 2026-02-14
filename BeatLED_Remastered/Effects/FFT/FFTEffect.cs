@@ -1,5 +1,6 @@
 ﻿using BeatLED_Remastered.Components.Elements.ConfigComponents;
 using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Connectivity.WLED;
 using BeatLED_Remastered.Effects.Strobe;
 using BeatLED_Remastered.Services;
@@ -53,8 +54,6 @@ namespace BeatLED_Remastered.Effects.FFT
                 Spectrum.Colors.Add(new(1, new(0, 0, 255)));
             }
             Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
-
-            
         }
 
         public override IEffectConfig Clone()
@@ -73,7 +72,7 @@ namespace BeatLED_Remastered.Effects.FFT
         private double[] fftData;
         private Services.FFT fft;
 
-        public FFTInstance(WLED.Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        public FFTInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
         {
         }
 
