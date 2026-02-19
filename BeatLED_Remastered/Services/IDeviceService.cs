@@ -14,5 +14,6 @@ namespace BeatLED_Remastered.Services
         public void StartLoops();
         public void StopLoops();
         public void LoadDevices();
+        public List<DeviceData> GetAvailableDevices();
     }
 }

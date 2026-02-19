@@ -1,4 +1,6 @@
-﻿@using BeatLED_Remastered.Connectivity
+﻿@inherits DeviceManagerItemBase
+@using BeatLED_Remastered.Components.Elements.Devices.BaseClasses
+@using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
 @inject IDialogService DialogService
 
@@ -56,11 +58,22 @@
 
 @code {
     [Parameter]
+    public override IDevice Device
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            if(value is not WLED wled)
+                throw new ArgumentException("Device must be of type WLED");
+            WLED = wled;
+            field = value;
+        }
+    }
+
     public WLED WLED { get; set; }
-    [Parameter]
-    public EventCallback<WLED> DeviceChanged { get; set; }
-    [Parameter]
-    public EventCallback<WLED> DeleteClicked { get; set; }
 
     private bool collapsed = true;
 

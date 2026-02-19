@@ -1,4 +1,6 @@
-﻿@using BeatLED_Remastered.Connectivity
+﻿@inherits CreateDeviceBase
+@using BeatLED_Remastered.Components.Elements.Devices.BaseClasses
+@using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
 
 <div>
@@ -8,7 +10,7 @@
     <div class="d-flex mt-2 mb-2">
         <MudTextField T="string"
                       @bind-Value="@device.IPAddress"
-                      Label="IP Address" 
+                      Label="IP Address"
                       Class="mr-2"/>
         <MudNumericField T="ushort"
                          @bind-Value="device.Port"
@@ -20,5 +22,12 @@
 </div>
 
 @code {
-    public WLED device = new WLED("WLED Device", "127.0.0.1", 21324, 10);
+    public WLED device { get; set; }
+
+    protected override void OnInitialized()
+    {
+        device = new WLED("WLED Device", "127.0.0.1", 21324, 10);
+        Device = device;
+        base.OnInitialized();
+    }
 }

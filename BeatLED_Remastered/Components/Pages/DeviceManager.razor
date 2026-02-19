@@ -9,25 +9,28 @@
 @inject IDialogService DialogService
 
 <div>
-    @foreach (var device in devices)
-    {
-        <div class="mb-2">
-            @switch (device)
-            {
-                case WLED wledDevice:
-                    <WLED_DeviceManagerItem DeviceChanged="OnSave" DeleteClicked="OnDelete" WLED="wledDevice" />
-                    break;
-                default:
-                    <MudText>Unknown device type</MudText>
-                    break;
-            }
-        </div>
-    }
-    @if (devices.Count == 0)
+    @if (devices is null || devices.Count == 0)
     {
         <MudCard>
             <MudAlert Icon="@Icons.Material.Filled.Warning">No Devices</MudAlert>
         </MudCard>
+    }
+    else
+    {
+        @foreach (var device in devices)
+        {
+            <div class="mb-2">
+                @{
+                    Dictionary<string, object> paramaters = new()
+                {
+                    { "DeviceChanged", EventCallback.Factory.Create<IDevice>(this, OnSave) },
+                    { "DeleteClicked", EventCallback.Factory.Create<IDevice>(this, OnDelete) },
+                    { "Device", device }
+                };
+                    <DynamicComponent Type="@device.DeviceManagerItem" Parameters="paramaters" />
+                }
+            </div>
+        }
     }
     <div class="d-flex justify-center pt-8">
         <MudButton OnClick="AddDevice"

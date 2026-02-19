@@ -85,7 +85,6 @@
 
     </MudPaper>
     <MudPaper Class="flex-1 flex-column pa-2" style="height:100%">
-            
         <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
         @if (devices is null)
         {
@@ -98,33 +97,25 @@
         else
         {
             <div style="flex-grow: 1; overflow-y: auto; min-height: 0;">
-            <MudList SelectedValue="selectedDevice"
-                     SelectedValueChanged="OnSelectedDeviceChanged"
-                     T="Connectivity.IDevice">
-                <MudListItem Value="allDevices">
-                    <div class="d-flex align-center">
-                        <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
-                        <MudText>All Devices</MudText>
-                    </div>
-                </MudListItem>
-                @foreach (var device in devices)
-                {
-                    <MudListItem Dense="false" Value="@device">
-                        @switch (device)
-                        {
-                            case Connectivity.WLED.WLED wledDevice:
-                                <WLED_HomeDeviceItem Device="@wledDevice" />
-                                break;
-                            default:
-                                <div class="d-flex align-center">
-                                    <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.DeviceUnknown" />
-                                    <MudText>@device.Name</MudText>
-                                </div>
-                                break;
-                        }
+                <MudList SelectedValue="selectedDevice"
+                         SelectedValueChanged="OnSelectedDeviceChanged"
+                         T="Connectivity.IDevice">
+                    <MudListItem Value="allDevices">
+                        <div class="d-flex align-center">
+                            <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
+                            <MudText>All Devices</MudText>
+                        </div>
                     </MudListItem>
-                }
-            </MudList>
+                    @foreach (var device in devices)
+                    {
+                        <MudListItem Dense="false" Value="@device">
+                            <div class="d-flex align-center">
+                                <MudImage class="mr-2" Style="width:50px;" Src="@device.LogoPath" />
+                                <MudText>@device.Name</MudText>
+                            </div>
+                        </MudListItem>
+                    }
+                </MudList>
             </div>
             @if (selectedDevice is not null && selectedDevice != Connectivity.AllDevices.Instance)
             {

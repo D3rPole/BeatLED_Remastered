@@ -1,0 +1,19 @@
+﻿@inherits CreateDeviceBase
+@using BeatLED_Remastered.Components.Elements.Devices.BaseClasses
+@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.TestDevice
+
+<div>
+    TEST
+</div>
+
+@code {
+    public TestDevice device { get; set; }
+
+    protected override void OnInitialized()
+    {
+        device = new TestDevice();
+        Device = device;
+        base.OnInitialized();
+    }
+}
