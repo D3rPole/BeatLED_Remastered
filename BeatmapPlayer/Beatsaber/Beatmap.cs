@@ -1,0 +1,82 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using BeatmapPlayer.Beatsaber.Parsing;
+
+namespace BeatmapPlayer.Beatsaber
+{
+    public class Beatmap
+    {
+        public BeatmapLightEvent[] BeatmapLightEvents = Array.Empty<BeatmapLightEvent>();
+        public BeatmapInfo BeatmapInfo = new BeatmapInfo();
+        public string DifficultyName = "";
+        public string Version = "1.0.0";
+        public Boolean IsChroma = false;
+    }
+
+    public class BeatmapInfo
+    {
+        public string Key = "";
+        public string Title = "";
+        public string? Artist;
+        public string? Mapper;
+
+
+        public float BPM;
+        public string AudioFilePath = "";
+        public string BeatmapPath = "";
+        public string ThumbnailPath = "";
+        public bool NotDownloaded;
+
+        public List<DifficultyInfo>? Difficulties;
+        public string EnvironmentName = "DefaultEnvironment";
+        public long SongTimeOffset = 0;
+        public int DifficultyToPlayIndex = 0;
+
+        public event EventHandler BeatmapInfoUpdate;
+
+        public DifficultyInfo DifficultyToPlay
+        {
+            get
+            {
+                return Difficulties[DifficultyToPlayIndex];
+            }
+        }
+
+        public Color Color0 = new Color(0.8f, 0, 0);
+        public Color Color1 = new Color(0, 0, 0.8f);
+
+        public Color Color0Boost = new Color(1, 0, 0);
+        public Color Color1Boost = new Color(0, 0, 1);
+
+        public override bool Equals(object? obj)
+        {
+            if (obj is not BeatmapInfo other)
+                return false;
+
+            if (string.IsNullOrEmpty(this.Key) || string.IsNullOrEmpty(other.Key))
+                return false;
+
+            return this.Key == other.Key;
+        }
+
+        public override int GetHashCode()
+        {
+            return string.IsNullOrEmpty(Key) ? 0 : Key.GetHashCode();
+        }
+    }
+
+    public class DifficultyInfo
+    {
+        public string Name = "";
+        public string DifficultyPath = "";
+
+        public override string ToString()
+        {
+            return Name;
+        }
+    }
+}

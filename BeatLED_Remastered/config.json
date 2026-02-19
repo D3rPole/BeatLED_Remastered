@@ -165,6 +165,6 @@
   "Audio": {
     "$type": "BeatLED_Remastered.Configuration.AudioConfig, BeatLED_Remastered",
     "BufferSize": 1024,
-    "CaptureDeviceId": "{0.0.0.00000000}.{e91c018b-2888-4f8e-a246-340a2b8a50bb}"
+    "CaptureDeviceId": "{0.0.0.00000000}.{bfe7c8e6-7e59-47f0-8cba-1849b8f7a609}"
   }
 }

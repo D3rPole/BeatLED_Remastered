@@ -2,30 +2,34 @@
 @using BeatLED_Remastered.Configuration
 @using BeatLED_Remastered.Services
 @using NAudio.CoreAudioApi
-@inject IConfigService Config
+@using Microsoft.Win32
+@inject IConfigService configService
 @inject IAudioCaptureService AudioCaptureService
 
 <div>
-    <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" />
-
-    <MudSelect @bind-Value="@config.Audio.CaptureDeviceId">
+    <div class="d-flex flex-row flex-nowrap mb-2">
+        <MudIconButton Variant="Variant.Filled" OnClick="pickFolder" Icon="@Icons.Material.Filled.Folder"/>
+        <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" />
+    </div>
+    
+    <MudSelect @bind-Value="@config.Audio.CaptureDeviceId" Class="mb-2">
         @foreach (var device in devices)
         {
             <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
         }
     </MudSelect>
 
-    <MudButton Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled" Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save</MudButton>
 </div>
 
-    @code {
+@code {
     private Config config;
     private int hash;
     private List<MMDevice> devices = new();
 
     protected override async Task OnInitializedAsync()
     {
-        config = Config.Load();
+        config = configService.Load();
         hash = config.GetHashCode();
 
         var enumerator = new MMDeviceEnumerator();
@@ -34,7 +38,20 @@
 
     private void SaveConfig()
     {
-        Config.Save(config);
+        configService.Save(config);
         AudioCaptureService.RestartAudioCapture();
+    }
+
+    private void pickFolder()
+    {
+        var dialog = new CommonOpenFileDialog();
+        dialog.IsFolderPicker = true;
+        CommonFileDialogResult result = dialog.ShowDialog();
+        if (result == CommonFileDialogResult.Ok)
+        {
+            config.General.BeatmapDirectory = dialog.File;
+            configService.Save(config);
+        }
+       
     }
 }
