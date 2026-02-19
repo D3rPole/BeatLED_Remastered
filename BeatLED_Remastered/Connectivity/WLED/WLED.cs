@@ -1,4 +1,5 @@
-﻿using BeatLED_Remastered.Components.Pages;
+﻿using BeatLED_Remastered.Components.Elements.Devices.WLED;
+using BeatLED_Remastered.Components.Pages;
 using BeatLED_Remastered.Effects;
 using BeatLED_Remastered.Lighting;
 using Newtonsoft.Json;
@@ -11,11 +12,14 @@ namespace BeatLED_Remastered.Connectivity.WLED
 {
     public class WLED : IDevice
     {
+        public string DeviceType => "WLED";
         public string ID { get; set; }
         public string Name { get; set; }
         public string IPAddress { get; set; }
         public ushort Port { get; set; }
         public DateTime CreationDate { get; set; }
+        public Type CreateDeviceForm => typeof(CreateDevice);
+        public Type DeviceManagerItem => typeof(DeviceManagerItem);
         public uint LEDCount
         {
             get

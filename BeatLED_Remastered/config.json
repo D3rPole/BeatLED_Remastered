@@ -3,11 +3,14 @@
   "Devices": [
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
       "ID": "8db47a6c-8b39-4a4b-87d9-11af1154e34e",
       "Name": "Bild LEDs",
       "IPAddress": "192.168.178.67",
       "Port": 21324,
       "CreationDate": "2026-02-14T18:08:46.7605778+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 230,
       "Segments": [
         {
@@ -51,11 +54,14 @@
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
       "ID": "61d54b7c-ff8c-41b9-ab0d-68f48f8d11d9",
       "Name": "Shisha LEDs",
       "IPAddress": "192.168.178.72",
       "Port": 21324,
       "CreationDate": "2026-02-14T18:08:47.0782766+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 10,
       "Segments": [
         {
@@ -72,11 +78,14 @@
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
       "ID": "58141449-4da7-4d96-93b3-d6a6573a958f",
       "Name": "Bar top LEDs",
       "IPAddress": "192.168.178.76",
       "Port": 21324,
       "CreationDate": "2026-02-14T18:09:03.9423925+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 157,
       "Segments": [
         {
@@ -102,11 +111,14 @@
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
       "ID": "cb4e62a4-2d02-4e09-a0c1-9acab041f431",
       "Name": "Bar Center LEDs",
       "IPAddress": "192.168.178.73",
       "Port": 21324,
       "CreationDate": "2026-02-14T18:09:15.8122843+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 357,
       "Segments": [
         {
@@ -156,6 +168,18 @@
         }
       ],
       "DeviceEffect": null
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.TestDevice.TestDevice, BeatLED_Remastered",
+      "DeviceType": "TestDevice",
+      "ID": null,
+      "Name": null,
+      "CreationDate": "0001-01-01T00:00:00",
+      "DeviceEffect": null,
+      "Segments": null,
+      "LogoPath": "WLED_ICON.png",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.TestDevice.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.TestDevice.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
     }
   ],
   "General": {

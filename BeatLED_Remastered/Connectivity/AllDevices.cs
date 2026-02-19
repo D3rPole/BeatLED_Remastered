@@ -9,6 +9,7 @@ namespace BeatLED_Remastered.Connectivity
      */
     public class AllDevices : IDevice
     {
+        public string DeviceType => "AllDevices";
         private static AllDevices? _instance;
         public static AllDevices Instance
         {
@@ -29,6 +30,10 @@ namespace BeatLED_Remastered.Connectivity
 
         public IEffectConfig DeviceEffect { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
         public List<Segment> Segments { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+
+        public Type CreateDeviceForm => throw new NotImplementedException();
+
+        public Type DeviceManagerItem => throw new NotImplementedException();
 
         public bool Connect()
         {

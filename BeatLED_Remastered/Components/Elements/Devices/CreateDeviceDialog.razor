@@ -1,14 +1,23 @@
-﻿@using BeatLED_Remastered.Components.Elements.Devices.WLED
+﻿@inherits CreateDeviceBase
+@using BeatLED_Remastered.Components.Elements.Devices.BaseClasses
+@using BeatLED_Remastered.Components.Elements.Devices.WLED
 @using BeatLED_Remastered.Connectivity
-<MudDialog Style="width:500px;">
+@using BeatLED_Remastered.Services
+@inject IDeviceService DeviceService
+<MudDialog Style="width:500px; min-height: 400px">
     <DialogContent>
-        <MudText Typo="Typo.h6">Create New Device</MudText>
         <MudTabs>
-            <MudTabPanel Text="WLED">
-                <div class="ma-2">
-                    <WLED_CreateDevice @ref="@wledCreationComponent"></WLED_CreateDevice>
-                </div>
-            </MudTabPanel>
+            @if(deviceTypeData is not null)
+            {
+                @foreach (var deviceType in deviceTypeData)
+                {
+                    <MudTabPanel Text="@deviceType.Name">
+                        <div class="ma-2">
+                            <DynamicComponent @ref="creationComponent" Type="@deviceType.CreateDeviceForm"></DynamicComponent>
+                        </div>
+                    </MudTabPanel>
+                }
+            }
         </MudTabs>
     </DialogContent>
     <DialogActions>
@@ -21,16 +30,24 @@
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; }
 
+    private DynamicComponent creationComponent { get; set; }
 
+    private List<DeviceData> deviceTypeData { get; set; }
 
-    private WLED_CreateDevice wledCreationComponent { get; set; }
+    protected override void OnInitialized()
+    {
+        deviceTypeData = DeviceService.GetAvailableDevices();
+    }
 
     private void CreateDevice()
     {
-        if (wledCreationComponent is null)
-            throw new NullReferenceException("WLED Creation Component is null");
+        if (creationComponent is null)
+            throw new NullReferenceException("Creation Component is null");
 
-        IDevice device = wledCreationComponent.device;
+        if (creationComponent.Instance is not CreateDeviceBase createDevice)
+            throw new InvalidOperationException("Creation Component is of wrong type");
+
+        IDevice device = createDevice.Device;
         if (device is not null)
         {
             MudDialog.Close(DialogResult.Ok(device));
