@@ -15,17 +15,17 @@ namespace BeatLED_Remastered.Services
         public Type CreateDeviceForm { get; init; } = CreateDeviceForm;
         public Type DeviceManagerItem { get; init; } = DeviceManagerItem;
     }
-    public class DeviceService : IDeviceService
+    public class DeviceService
     {
         private List<IDevice> devices;
         private List<Thread> loops = new();
-        private readonly IConfigService config;
+        private readonly ConfigService config;
         private bool looping;
         public bool IsLooping { get => looping; }
 
         private readonly Dictionary<string, Type> _deviceRegistry;
 
-        public DeviceService(IConfigService config)
+        public DeviceService(ConfigService config)
         {
             // Automatically find all classes that implement IEffect and aren't abstract
             _deviceRegistry = AppDomain.CurrentDomain.GetAssemblies()

@@ -19,10 +19,10 @@ namespace BeatLED_Remastered
             builder.Services.AddRazorComponents()
                 .AddInteractiveServerComponents();
 
-            builder.Services.AddSingleton<IDeviceService, DeviceService>();
-            builder.Services.AddSingleton<IConfigService, ConfigService>();
-            builder.Services.AddSingleton<IEffectServive, EffectService>();
-            builder.Services.AddSingleton<IAudioCaptureService, AudioCaptureService>();
+            builder.Services.AddSingleton<DeviceService>();
+            builder.Services.AddSingleton<ConfigService>();
+            builder.Services.AddSingleton<EffectService>();
+            builder.Services.AddSingleton<AudioCaptureService>();
             builder.WebHost.UseStaticWebAssets();
 
             builder.Services.AddServerSideBlazor(options =>
@@ -50,7 +50,7 @@ namespace BeatLED_Remastered
                 .AddInteractiveServerRenderMode();
 
             app.Run();
-            
+
         }
     }
 }

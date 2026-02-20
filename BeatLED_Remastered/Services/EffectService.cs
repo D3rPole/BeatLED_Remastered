@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authentication.OAuth.Claims;
 using System.ComponentModel;
 
 namespace BeatLED_Remastered.Services;
-public class EffectService : IEffectServive
+public class EffectService
 {
     // A registry of types: "Static" -> typeof(StaticEffect)
     private readonly Dictionary<string, Type> _effectRegistry;

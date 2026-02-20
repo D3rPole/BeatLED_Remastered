@@ -8,7 +8,7 @@ using System.Xml.Linq;
 
 namespace BeatLED_Remastered.Services
 {
-    public class ConfigService : IConfigService
+    public class ConfigService
     {
         public MMDevice GetMMDevice()
         {

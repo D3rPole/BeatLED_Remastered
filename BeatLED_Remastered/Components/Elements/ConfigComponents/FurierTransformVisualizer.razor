@@ -6,6 +6,7 @@
 @using MudBlazor
 @using MudBlazor.Utilities
 @using NAudio.Dsp
+
 <div class="pa-2" tabindex="0">
     <MudText>Furier Transform</MudText>
     <div class="canvas-container mt-2">
@@ -31,7 +32,7 @@
     {
         get
         {
-            var service = Program.Services.GetService(typeof(IAudioCaptureService));
+            var service = Program.Services.GetService(typeof(AudioCaptureService));
             if (service is not null && service is AudioCaptureService captureService)
                 field = captureService;
             return field;

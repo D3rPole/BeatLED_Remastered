@@ -5,17 +5,17 @@ using NAudio.Wave;
 
 namespace BeatLED_Remastered.Services
 {
-    public class AudioCaptureService : IAudioCaptureService
+    public class AudioCaptureService
     {
         public bool IsCapturing => captureCount > 0;
 
         public int captureCount;
         public int SampleRate { get; private set; }
         public Action<float[][], double> AudioDataAvailable { get; set; }
-        
-        private readonly IConfigService _configService;
+
+        private readonly ConfigService _configService;
         private WasapiCapture capture;
-        public AudioCaptureService(IConfigService configService)
+        public AudioCaptureService(ConfigService configService)
         {
             _configService = configService;
             StartCapture();
@@ -104,7 +104,7 @@ namespace BeatLED_Remastered.Services
         double[] fft;
         public FFT()
         {
-            capture = (AudioCaptureService)Program.Services.GetService<IAudioCaptureService>();
+            capture = (AudioCaptureService)Program.Services.GetService<AudioCaptureService>();
             if (capture == null)
                 throw new Exception("Could not load AudioCaptureService");
         }
@@ -196,7 +196,7 @@ namespace BeatLED_Remastered.Services
             {
                 double p = (double)i / FFTLength;
                 double mul = 1;
-                if(UseHammingWindow)
+                if (UseHammingWindow)
                     mul = 0.5 * (1 - Math.Cos(p * Math.PI));
                 fftBuffer[i].X = (float)(audio[i] * mul);
                 fftBuffer[i].Y = 0;
@@ -207,12 +207,12 @@ namespace BeatLED_Remastered.Services
             double[] tempFFT = new double[fftBuffer.Length];
             int index = 0;
             peak -= deltaTime * PeakRecovery;
-            foreach(var value in fftBuffer)
+            foreach (var value in fftBuffer)
             {
                 double magnitude = Math.Sqrt(value.X * value.X + value.Y * value.Y);
-                if(UseLog)
+                if (UseLog)
                     magnitude = magnitude * Math.Log(index + 1);
-                if(Power > 1.01 || Power < 0.99)
+                if (Power > 1.01 || Power < 0.99)
                     magnitude = Math.Pow(magnitude, Power);
                 if (magnitude > peak)
                     peak = magnitude;
@@ -227,7 +227,7 @@ namespace BeatLED_Remastered.Services
                 if (fft[i] < value || FallRate <= 0)
                     fft[i] = value;
                 else
-                    fft[i] = Math.Max(0,fft[i] - FallRate * deltaTime);
+                    fft[i] = Math.Max(0, fft[i] - FallRate * deltaTime);
             }
             lock (_arrayLock)
             {

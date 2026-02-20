@@ -2,16 +2,14 @@
 @using BeatLED_Remastered.Configuration
 @using BeatLED_Remastered.Services
 @using NAudio.CoreAudioApi
-@using Microsoft.Win32
-@inject IConfigService configService
-@inject IAudioCaptureService AudioCaptureService
+@inject ConfigService configService
+@inject AudioCaptureService AudioCaptureService
 
 <div>
     <div class="d-flex flex-row flex-nowrap mb-2">
-        <MudIconButton Variant="Variant.Filled" OnClick="pickFolder" Icon="@Icons.Material.Filled.Folder"/>
+        <MudIconButton Variant="Variant.Filled" OnClick="PickFolder" Icon="@Icons.Material.Filled.Folder"/>
         <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" />
     </div>
-    
     <MudSelect @bind-Value="@config.Audio.CaptureDeviceId" Class="mb-2">
         @foreach (var device in devices)
         {
@@ -42,16 +40,8 @@
         AudioCaptureService.RestartAudioCapture();
     }
 
-    private void pickFolder()
+    private void PickFolder()
     {
-        var dialog = new CommonOpenFileDialog();
-        dialog.IsFolderPicker = true;
-        CommonFileDialogResult result = dialog.ShowDialog();
-        if (result == CommonFileDialogResult.Ok)
-        {
-            config.General.BeatmapDirectory = dialog.File;
-            configService.Save(config);
-        }
-       
+        throw new NotImplementedException("Folder picking is not implemented yet. Please enter the path manually.");
     }
 }
