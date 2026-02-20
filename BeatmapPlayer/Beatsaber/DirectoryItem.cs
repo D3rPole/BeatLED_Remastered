@@ -14,11 +14,11 @@ namespace BeatmapPlayer.Beatsaber
     public class BeatmapDirectoryItem : IDirectoryItem
     {
         public string Name { get; }
-        public BeatmapDirectory Directory { get; }
-        public BeatmapDirectoryItem(string name, BeatmapDirectory directory)
+        public BeatmapInfo BeatmapInfo { get; }
+        public BeatmapDirectoryItem(string name, BeatmapInfo beatmapInfo)
         {
             Name = name;
-            Directory = directory;
+            BeatmapInfo = beatmapInfo;
         }
     }
 

@@ -40,12 +40,13 @@ namespace BeatmapPlayer.Beatsaber
                 var directories = Directory.GetDirectories(directoryPath);
                 foreach (string directory in directories)
                 {
-                    if (!File.Exists(Path.Combine(directory, "Info.dat")))
+                    string infoDatPath = Path.Combine(directory, "Info.dat");
+                    if (File.Exists(infoDatPath))
                     {
-                        var beatmapInfo = BeatmapParser.GetBeatmapInfo(Path.Combine(directory, "Info.dat"));
+                        var beatmapInfo = BeatmapParser.GetBeatmapInfo(infoDatPath);
                         if (beatmapInfo is not null)
                         {
-                            Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, new BeatmapDirectory(directory, this)));
+                            Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
                             continue;
                         }
                     }
@@ -73,6 +74,22 @@ namespace BeatmapPlayer.Beatsaber
                 Console.WriteLine($"An error occurred while accessing the directory {directoryPath}: {ex.Message}");
                 return; // Skip this directory and move on to the next
             }
+        }
+
+        public BeatmapInfo? FindBeatmapByKey(string key)
+        {
+            foreach (var item in Items)
+            {
+                if (item is BeatmapDirectoryItem beatmapItem)
+                {
+                    return beatmapItem.BeatmapInfo;
+                }
+                else if (item is DirectoryDirectoryItem directoryItem)
+                {
+                    return directoryItem.Directory.FindBeatmapByKey(key);
+                }
+            }
+            return null;
         }
     }
 }

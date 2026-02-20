@@ -2,7 +2,7 @@
 @inject BeatmapService beatmapService
 
 <div>
-    @if(beatmapService.mainDirectory is null)
+    @if(beatmapService.CurrentDirectory is null)
     {
         <MudCard>
             <MudAlert Icon="@Icons.Material.Filled.Warning">No Beatmap Directory Set</MudAlert>
@@ -10,11 +10,8 @@
     }
     else
     {
-        <MudList>
-
-        </MudList>
         <h3>Beatmap Explorer</h3>
-        <p>Directory: @beatmapService.mainDirectory</p>
+        <p>Directory: @beatmapService.CurrentDirectory</p>
     }
 )
 </div>
