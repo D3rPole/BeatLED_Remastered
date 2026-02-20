@@ -1,8 +1,9 @@
 ﻿@using BeatLED_Remastered.Services
+@using global::BeatmapPlayer.Beatsaber
 @inject BeatmapService beatmapService
 
 <div>
-    @if(beatmapService.CurrentDirectory is null)
+    @if (beatmapService.CurrentDirectory is null || beatmapService.CurrentDirectory.Items.Count == 0)
     {
         <MudCard>
             <MudAlert Icon="@Icons.Material.Filled.Warning">No Beatmap Directory Set</MudAlert>
@@ -10,12 +11,57 @@
     }
     else
     {
-        <h3>Beatmap Explorer</h3>
-        <p>Directory: @beatmapService.CurrentDirectory</p>
+        <MudList T="IDirectoryItem">
+            @if (beatmapService.CurrentDirectory.ParentDirectory is not null)
+            {
+                <MudListItem OnClick="Back">
+                    <div class="d-flex flex-row">
+                        <MudIcon Icon="@Icons.Material.Filled.ArrowBack" />
+                        <MudText>Back</MudText>
+                    </div>
+                </MudListItem>
+            }
+            @foreach (var item in beatmapService.CurrentDirectory.Items)
+            {
+                <MudListItem OnClick="@(() => OnItemClick(item))">
+                    @{
+                        if (item is DirectoryDirectoryItem directoryDirectoryItem)
+                        {
+                            <div class="d-flex flex-row">
+                                <MudIcon Icon="@Icons.Material.Filled.Folder" />
+                                <MudText>@item.Name</MudText>
+                            </div>
+
+                        }
+                        else if (item is BeatmapDirectoryItem beatmapDirectoryItem)
+                        {
+                            <div class="d-flex flex-row">
+                                <MudIcon Icon="@Icons.Material.Filled.MusicNote" />
+                                <MudText>@item.Name</MudText>
+                            </div>
+                        }
+                        else if (item is PlaylistDirectoryItem playlistDirectoryItem)
+                        {
+                            <div class="d-flex flex-row">
+                                <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" />
+                                <MudText>@item.Name</MudText>
+                            </div>
+                        }
+                    }
+
+                </MudListItem>
+            }
+        </MudList>
     }
-)
 </div>
 
 @code {
-
+    private void Back()
+    {
+        beatmapService.NavigateBack();
+    }
+    private void OnItemClick(IDirectoryItem item)
+    {
+        beatmapService.NavigateTo(item);
+    }
 }

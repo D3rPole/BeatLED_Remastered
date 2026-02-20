@@ -27,8 +27,8 @@ namespace BeatmapPlayer.Beatsaber.Parsing
         // for reference: https://bsmg.wiki/mapping/map-format/info.html
 
         public static BeatmapInfo? GetBeatmapInfo(string path, BeatmapInfo info) {  
-            if(File.Exists(path + "/Info.dat") == false) return null;
-            string InfoJSON = File.ReadAllText(path + "/Info.dat");
+            if(File.Exists(path) == false) return null;
+            string InfoJSON = File.ReadAllText(path);
             JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
 
             JsonElement root = InfoJsonObject.RootElement;

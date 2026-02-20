@@ -6,10 +6,10 @@ namespace BeatmapPlayer.Beatsaber
 {
     public class BeatmapDirectory
     {
-        public List<IDirectoryItem> Items { get; }
-        public BeatmapDirectory? ParentDirectory { get; }
+        public List<IDirectoryItem> Items { get; private set; }
+        public BeatmapDirectory? ParentDirectory { get; private set; }
 
-        public string DirectoryPath { get; }
+        public string DirectoryPath { get; private set; }
 
         public BeatmapDirectory(string directoryPath)
         {
@@ -19,6 +19,7 @@ namespace BeatmapPlayer.Beatsaber
             }
             DirectoryPath = directoryPath;
             ParentDirectory = null;
+            Items = new();
             PopulateDirectory(directoryPath, null);
         }
 
@@ -26,6 +27,7 @@ namespace BeatmapPlayer.Beatsaber
         {
             DirectoryPath = directoryPath;
             ParentDirectory = parent;
+            Items = new();
             PopulateDirectory(directoryPath, parent);
         }
 
@@ -37,6 +39,7 @@ namespace BeatmapPlayer.Beatsaber
             }
             try
             {
+                Items.Clear();
                 var directories = Directory.GetDirectories(directoryPath);
                 foreach (string directory in directories)
                 {
