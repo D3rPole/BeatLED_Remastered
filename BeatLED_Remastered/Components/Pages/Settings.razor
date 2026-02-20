@@ -27,7 +27,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        config = configService.Load();
+        config = configService.GetConfig();
         hash = config.GetHashCode();
 
         var enumerator = new MMDeviceEnumerator();

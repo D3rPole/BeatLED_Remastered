@@ -4,13 +4,48 @@ using System.Diagnostics;
 
 namespace BeatmapPlayer.Beatsaber
 {
+    public interface IDirectoryItem
+    {
+        public string Name { get; }
+    }
+    public class BeatmapDirectoryItem : IDirectoryItem
+    {
+        public string Name { get; }
+        public BeatmapDirectory Directory { get; }
+        public BeatmapDirectoryItem(string name, BeatmapDirectory directory)
+        {
+            Name = name;
+            Directory = directory;
+        }
+    }
+
+    public class PlaylistDirectoryItem : IDirectoryItem
+    {
+        public string Name { get; }
+        public BeatmapPlaylist Playlist { get; }
+        public PlaylistDirectoryItem(string name, BeatmapPlaylist playlist)
+        {
+            Name = name;
+            Playlist = playlist;
+        }
+    }
+
+    public class DirectoryDirectoryItem : IDirectoryItem
+    {
+        public string Name { get; }
+        public BeatmapDirectory Directory { get; }
+        public DirectoryDirectoryItem(string name, BeatmapDirectory directory)
+        {
+            Name = name;
+            Directory = directory;
+        }
+    }
+
     public class BeatmapDirectory
     {
-        public List<BeatmapDirectory> BeatmapDirectories { get; } = new();
+        public List<IDirectoryItem> Items { get; }
         public BeatmapDirectory? ParentDirectory { get; }
-        public BeatmapPlaylist DirectoryPlaylist { get; }
 
-        public List<BeatmapPlaylist> Playlists = new();
         public string DirectoryPath { get; }
 
         public BeatmapDirectory(string directoryPath)
@@ -21,11 +56,10 @@ namespace BeatmapPlayer.Beatsaber
             }
             DirectoryPath = directoryPath;
             ParentDirectory = null;
-            DirectoryPlaylist = BeatmapParser.ScanForBeatmaps(directoryPath);
             PopulateDirectory(directoryPath, null);
         }
 
-        public void ScanForPlaylists()
+        /*public void ScanForPlaylists()
         {
             Playlists.Clear();
             foreach (string file in Directory.GetFiles(DirectoryPath, "*.bplist", SearchOption.TopDirectoryOnly))
@@ -41,9 +75,9 @@ namespace BeatmapPlayer.Beatsaber
             {
                 directory.ScanForPlaylists();
             }
-        }
-        
-        public bool ContainsKey(string key)
+        }*/
+
+        /*public bool ContainsKey(string key)
         {
             if (DirectoryPlaylist.ContainsKey(key))
             {
@@ -57,13 +91,12 @@ namespace BeatmapPlayer.Beatsaber
                 }
             }
             return false;
-        }
+        }*/
 
         private BeatmapDirectory(string directoryPath, BeatmapDirectory? parent)
         {
             DirectoryPath = directoryPath;
             ParentDirectory = parent;
-            //DirectoryPlaylist = BeatmapParser.ScanForBeatmaps(directoryPath);
             PopulateDirectory(directoryPath, parent);
         }
 
@@ -100,7 +133,7 @@ namespace BeatmapPlayer.Beatsaber
                     if (!File.Exists(Path.Combine(directory, "Info.dat")))
                     {
                         Debug.WriteLine("Adding " + directory);
-                        BeatmapDirectories.Add(new BeatmapDirectory(directory, this));
+                        //BeatmapDirectories.Add(new BeatmapDirectory(directory, this));
                     }
                 }
                 catch (UnauthorizedAccessException ex)
@@ -118,7 +151,7 @@ namespace BeatmapPlayer.Beatsaber
 
         public BeatmapInfo? FindBeatmapByKey(string key)
         {
-            BeatmapInfo? beatmapInfo = DirectoryPlaylist.GetBeatmapFromKey(key);
+            /*//BeatmapInfo? beatmapInfo = DirectoryPlaylist.GetBeatmapFromKey(key);
             if (beatmapInfo != null) return beatmapInfo;
 
             foreach (BeatmapDirectory directory in BeatmapDirectories)
@@ -127,7 +160,8 @@ namespace BeatmapPlayer.Beatsaber
                 if (beatmapInfo != null) return beatmapInfo;
             }
 
-            return beatmapInfo;
+            return beatmapInfo;*/
+            return null;
         }
     }
 }

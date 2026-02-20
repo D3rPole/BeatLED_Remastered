@@ -1,6 +1,6 @@
 using BeatLED_Remastered.Components;
 using BeatLED_Remastered.Services;
-using Blazor.Extensions.Canvas;
+using BeatmapPlayer.Beatsaber;
 using MudBlazor.Services;
 
 namespace BeatLED_Remastered
@@ -23,6 +23,8 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<ConfigService>();
             builder.Services.AddSingleton<EffectService>();
             builder.Services.AddSingleton<AudioCaptureService>();
+            builder.Services.AddSingleton<BeatmapManager>();
+            builder.Services.AddSingleton<BeatmapService>();
             builder.WebHost.UseStaticWebAssets();
 
             builder.Services.AddServerSideBlazor(options =>

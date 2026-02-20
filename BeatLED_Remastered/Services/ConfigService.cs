@@ -12,7 +12,7 @@ namespace BeatLED_Remastered.Services
     {
         public MMDevice GetMMDevice()
         {
-            Config config = Load();
+            Config config = GetConfig();
             MMDeviceEnumerator deviceEnumerator = new MMDeviceEnumerator();
             try
             {
@@ -34,7 +34,7 @@ namespace BeatLED_Remastered.Services
             }
         }
 
-        public Config Load()
+        public Config GetConfig()
         {
             try
             {

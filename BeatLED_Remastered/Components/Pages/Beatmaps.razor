@@ -1,5 +1,10 @@
 ﻿@page "/beatmaps"
-<h3>Beatmaps</h3>
+@using BeatLED_Remastered.Components.Elements.BeatmapPage
+
+<div class="d-flex flex-row">
+    <BeatmapExplorer/>
+    <BeatmapPlayer/>
+</div>
 
 @code {
 

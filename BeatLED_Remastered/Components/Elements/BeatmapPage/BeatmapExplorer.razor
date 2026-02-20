@@ -1,0 +1,24 @@
+﻿@using BeatLED_Remastered.Services
+@inject BeatmapService beatmapService
+
+<div>
+    @if(beatmapService.mainDirectory is null)
+    {
+        <MudCard>
+            <MudAlert Icon="@Icons.Material.Filled.Warning">No Beatmap Directory Set</MudAlert>
+        </MudCard>
+    }
+    else
+    {
+        <MudList>
+
+        </MudList>
+        <h3>Beatmap Explorer</h3>
+        <p>Directory: @beatmapService.mainDirectory</p>
+    }
+)
+</div>
+
+@code {
+
+}

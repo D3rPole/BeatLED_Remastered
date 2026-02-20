@@ -68,7 +68,7 @@ namespace BeatLED_Remastered.Services
 
         public async void SaveDevices(List<IDevice> devices)
         {
-            var cfg = config.Load();
+            var cfg = config.GetConfig();
             cfg.Devices = devices;
             config.Save(cfg);
             StopLoops();
@@ -221,7 +221,7 @@ namespace BeatLED_Remastered.Services
 
         public void LoadDevices()
         {
-            devices = config.Load().Devices.OrderBy(t => t.CreationDate).ToList();
+            devices = config.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
         }
     }
 }
