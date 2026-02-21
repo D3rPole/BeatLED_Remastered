@@ -14,7 +14,7 @@ using Newtonsoft.Json;
 
 namespace BeatmapPlayer.Beatsaber.Parsing
 {
-    class BeatmapParser
+    public class BeatmapParser
     {
         public static bool IsValidHex(string input)
         {

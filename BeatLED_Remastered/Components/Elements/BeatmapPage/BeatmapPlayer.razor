@@ -1,8 +1,51 @@
 ﻿@using BeatLED_Remastered.Services
+@using global::BeatmapPlayer.Beatsaber
+@using global::BeatmapPlayer.Beatsaber.Parsing
 @inject BeatmapService beatmapService
-<div class="flex-1"><h3>BeatmapPlayer</h3></div>
+<div class="flex-1">
+    @if (SelectedItem is not null)
+    {
+        <MudText Typo="Typo.h5">@SelectedItem.Name</MudText>
+        @switch (SelectedItem)
+        {
+            case BeatmapDirectoryItem beatmapDirectoryItem:
+                {
+                    <div class="ma-2 d-flex flex-row">
+                        <MudImage Style="max-width:40%;max-height:40%;"
+                                  Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")"
+                                  Class="rounded-lg" />
+                        <div class="ma-2">
+                            <MudText>Song by @beatmapDirectoryItem.BeatmapInfo.Artist</MudText>
+                            <MudText>Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
+                            <MudText>Speed: @beatmapDirectoryItem.BeatmapInfo.BPM BPM</MudText>
+                        </div>
+                    </div>
+                    <div>
+                        
+                    </div>
+                    break;
+                }
+            case DirectoryDirectoryItem directoryDirectoryItem:
+                {
+
+                    <div class="ma-2 d-flex flex-row">
+                        <MudIcon Style="width:40%;height:40%;" Icon="@Icons.Material.Filled.Folder" />
+                        <div class="ma-2">
+                            <MudText>Path: @directoryDirectoryItem.Directory.DirectoryPath</MudText>
+                            <MudText>Beatmaps: @(directoryDirectoryItem.Directory.Items.Count(t => t is BeatmapDirectoryItem))</MudText>
+                        </div>
+                    </div>
+                    break;
+                }
+        }
+    }
+</div>
 
 
 @code {
-
+    [Parameter]
+    public IDirectoryItem? SelectedItem
+    {
+        get; set;
+    }
 }

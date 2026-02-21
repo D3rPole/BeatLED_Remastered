@@ -1,11 +1,12 @@
 ﻿@page "/beatmaps"
 @using BeatLED_Remastered.Components.Elements.BeatmapPage
+@using BeatmapPlayer.Beatsaber
 
 <div class="d-flex flex-row">
-    <BeatmapExplorer/>
-    <BeatmapPlayer/>
+    <BeatmapExplorer @bind-SelectedItem="directoryItem"/>
+    <BeatmapPlayer SelectedItem="directoryItem"/>
 </div>
 
 @code {
-
+    private IDirectoryItem? directoryItem { get; set; }
 }

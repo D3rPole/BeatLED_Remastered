@@ -61,5 +61,6 @@ public class BeatmapService
             return;
 
         CurrentDirectory = CurrentDirectory.ParentDirectory;
+        OnDirectoryChanged?.Invoke();
     }
 }
