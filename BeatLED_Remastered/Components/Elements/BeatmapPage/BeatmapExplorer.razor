@@ -2,8 +2,15 @@
 @using global::BeatmapPlayer.Beatsaber
 @inject BeatmapService beatmapService
 
-<div>
-    @if (beatmapService.CurrentDirectory is null || beatmapService.CurrentDirectory.Items.Count == 0)
+<div class="flex-1 flex-column" style="max-height: 100vh;">
+    <MudInput T="string" Label="Search"  @bind-value="search" AdornmentIcon="@Icons.Material.Filled.Search" />
+    @if (beatmapService.Refreshing)
+    {
+        <MudCard>
+            <MudProgressCircular Indeterminate="true" />
+        </MudCard>
+    }
+    else if (beatmapService.CurrentDirectory is null || displayedItems is null)
     {
         <MudCard>
             <MudAlert Icon="@Icons.Material.Filled.Warning">No Beatmap Directory Set</MudAlert>
@@ -11,51 +18,83 @@
     }
     else
     {
-        <MudList T="IDirectoryItem">
-            @if (beatmapService.CurrentDirectory.ParentDirectory is not null)
-            {
-                <MudListItem OnClick="Back">
-                    <div class="d-flex flex-row">
-                        <MudIcon Icon="@Icons.Material.Filled.ArrowBack" />
-                        <MudText>Back</MudText>
-                    </div>
-                </MudListItem>
-            }
-            @foreach (var item in beatmapService.CurrentDirectory.Items)
-            {
-                <MudListItem OnClick="@(() => OnItemClick(item))">
-                    @{
-                        if (item is DirectoryDirectoryItem directoryDirectoryItem)
-                        {
-                            <div class="d-flex flex-row">
-                                <MudIcon Icon="@Icons.Material.Filled.Folder" />
-                                <MudText>@item.Name</MudText>
-                            </div>
+        <div style="height: 100%; overflow-y: auto;">
+            <MudList T="IDirectoryItem">
+                @if (beatmapService.CurrentDirectory.ParentDirectory is not null)
+                {
+                    <MudListItem OnClick="Back">
+                        <div class="d-flex flex-row">
+                            <MudIcon Icon="@Icons.Material.Filled.ArrowBack" />
+                            <MudText>Back</MudText>
+                        </div>
+                    </MudListItem>
+                }
+                @foreach (var item in displayedItems)
+                {
+                    <Virtualize Items="@displayedItems" Context="item">
+                        <MudListItem OnClick="@(() => OnItemClick(item))">
+                            @{
+                                if (item is DirectoryDirectoryItem directoryDirectoryItem)
+                                {
+                                    <div class="d-flex flex-row">
+                                        <MudIcon Icon="@Icons.Material.Filled.Folder" />
+                                        <MudText>@item.Name</MudText>
+                                    </div>
 
-                        }
-                        else if (item is BeatmapDirectoryItem beatmapDirectoryItem)
-                        {
-                            <div class="d-flex flex-row">
-                                <MudIcon Icon="@Icons.Material.Filled.MusicNote" />
-                                <MudText>@item.Name</MudText>
-                            </div>
-                        }
-                        else if (item is PlaylistDirectoryItem playlistDirectoryItem)
-                        {
-                            <div class="d-flex flex-row">
-                                <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" />
-                                <MudText>@item.Name</MudText>
-                            </div>
-                        }
-                    }
+                                }
+                                else if (item is BeatmapDirectoryItem beatmapDirectoryItem)
+                                {
+                                    <div class="d-flex flex-row">
+                                        @if (beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64 != string.Empty)
+                                        {
+                                            <MudImage Style="max-width:100px;max-height:100px;" Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" />
+                                        }
+                                        else
+                                        {
+                                            <MudIcon Icon="@Icons.Material.Filled.MusicNote" Style="max-width:100px;max-height:100px;" />
+                                        }
+                                        <div class="ml-2">
+                                            <MudText Typo="Typo.h6">@beatmapDirectoryItem.Name</MudText>
+                                            <MudText>@beatmapDirectoryItem.BeatmapInfo.Artist</MudText>
+                                            <MudText>Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
+                                        </div>
+                                    </div>
+                                }
+                                else if (item is PlaylistDirectoryItem playlistDirectoryItem)
+                                {
+                                    <div class="d-flex flex-row">
+                                        <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" />
+                                        <MudText>@item.Name</MudText>
+                                    </div>
+                                }
+                            }
 
-                </MudListItem>
-            }
-        </MudList>
+                        </MudListItem>
+                    </Virtualize>
+                }
+            </MudList>
+        </div>
+
     }
 </div>
 
 @code {
+    private string search
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            field = value;
+            if (beatmapService.CurrentDirectory is null)
+                return;
+            displayedItems = beatmapService.CurrentDirectory.Items.Where(i => i.Name.ToLower().Contains(value.ToLower())).ToList();
+            StateHasChanged();
+        }
+    }
+    private List<IDirectoryItem> displayedItems;
     private void Back()
     {
         beatmapService.NavigateBack();
@@ -63,5 +102,25 @@
     private void OnItemClick(IDirectoryItem item)
     {
         beatmapService.NavigateTo(item);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await beatmapService.RefreshBeatmaps();
+            displayedItems = beatmapService.CurrentDirectory.Items;
+            StateHasChanged();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        beatmapService.OnDirectoryChanged += () =>
+        {
+            displayedItems = beatmapService.CurrentDirectory.Items;
+            StateHasChanged();
+        };
+        base.OnInitialized();
     }
 }

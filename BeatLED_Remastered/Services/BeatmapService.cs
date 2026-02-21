@@ -1,4 +1,5 @@
-﻿using BeatmapPlayer.Beatsaber;
+﻿using BeatLED_Remastered.Configuration;
+using BeatmapPlayer.Beatsaber;
 
 namespace BeatLED_Remastered.Services;
 
@@ -6,19 +7,37 @@ public class BeatmapService
 {
     private readonly BeatmapManager beatmapManager;
     private readonly ConfigService configService;
+    public Action OnDirectoryChanged { get; set; }
     public BeatmapDirectory? CurrentDirectory { get; private set; }
     public BeatmapDirectory? mainDirectory { get; private set; }
+    public bool Refreshing { get; private set; }
 
     public BeatmapService(BeatmapManager beatmapManager, ConfigService configService)
     {
         this.beatmapManager = beatmapManager;
         this.configService = configService;
-        var config = this.configService.GetConfig();
-        if (!Directory.Exists(config.General.BeatmapDirectory))
-            return;
+    }
 
-        mainDirectory = new BeatmapDirectory(config.General.BeatmapDirectory);
+    public async Task RefreshBeatmaps()
+    {
+        
+        Refreshing = true;
         CurrentDirectory = mainDirectory;
+        try
+        {
+            var config = this.configService.GetConfig();
+            if (!Directory.Exists(config.General.BeatmapDirectory))
+                return;
+            mainDirectory = new BeatmapDirectory(config.General.BeatmapDirectory);
+            if (mainDirectory is null)
+                return;
+            CurrentDirectory = mainDirectory;
+            OnDirectoryChanged?.Invoke();
+        }
+        finally
+        {
+            Refreshing = false;
+        }
     }
 
     public void NavigateTo(IDirectoryItem item)
@@ -30,7 +49,10 @@ public class BeatmapService
             return;
 
         if (item is DirectoryDirectoryItem directoryItem)
-        CurrentDirectory = directoryItem.Directory;
+        {
+            CurrentDirectory = directoryItem.Directory;
+            OnDirectoryChanged?.Invoke();
+        }
     }
 
     public void NavigateBack()

@@ -29,6 +29,7 @@ namespace BeatmapPlayer.Beatsaber
         public string AudioFilePath = "";
         public string BeatmapPath = "";
         public string ThumbnailPath = "";
+        public string ThumbnailBase64 => field ??= CreateBase64Thumbnail();
         public bool NotDownloaded;
 
         public List<DifficultyInfo>? Difficulties;
@@ -44,6 +45,14 @@ namespace BeatmapPlayer.Beatsaber
             {
                 return Difficulties[DifficultyToPlayIndex];
             }
+        }
+
+        private string CreateBase64Thumbnail()
+        {
+            if (!File.Exists(ThumbnailPath))
+                return null;
+            byte[] imageArray = System.IO.File.ReadAllBytes(ThumbnailPath);
+            return Convert.ToBase64String(imageArray);
         }
 
         public Color Color0 = new Color(0.8f, 0, 0);

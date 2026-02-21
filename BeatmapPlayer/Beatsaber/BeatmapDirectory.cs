@@ -46,7 +46,7 @@ namespace BeatmapPlayer.Beatsaber
                     string infoDatPath = Path.Combine(directory, "Info.dat");
                     if (File.Exists(infoDatPath))
                     {
-                        var beatmapInfo = BeatmapParser.GetBeatmapInfo(infoDatPath);
+                        var beatmapInfo = BeatmapParser.GetBeatmapInfo(directory);
                         if (beatmapInfo is not null)
                         {
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));

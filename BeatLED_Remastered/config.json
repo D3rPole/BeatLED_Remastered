@@ -172,11 +172,11 @@
   ],
   "General": {
     "$type": "BeatLED_Remastered.Configuration.GeneralConfig, BeatLED_Remastered",
-    "BeatmapDirectory": "C:\\Users\\Irek\\Desktop\\beatmaps"
+    "BeatmapDirectory": "C:\\Users\\Irek\\BSManager\\BSInstances\\1.40.8\\Beat Saber_Data\\CustomLevels"
   },
   "Audio": {
     "$type": "BeatLED_Remastered.Configuration.AudioConfig, BeatLED_Remastered",
     "BufferSize": 1024,
-    "CaptureDeviceId": "{0.0.0.00000000}.{e91c018b-2888-4f8e-a246-340a2b8a50bb}"
+    "CaptureDeviceId": "{0.0.0.00000000}.{ae19591a-4d2b-4d3f-ab2f-e6bb876159f4}"
   }
 }
