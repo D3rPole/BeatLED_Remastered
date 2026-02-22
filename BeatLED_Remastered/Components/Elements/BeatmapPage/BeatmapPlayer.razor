@@ -1,109 +1,66 @@
 ﻿@using BeatLED_Remastered.Services
-@using global::BeatmapPlayer.Beatsaber
-@using global::BeatmapPlayer.Beatsaber.Parsing
 @inject BeatmapService beatmapService
-<div class="flex-1">
-    @if (SelectedItem is not null)
-    {
-        <MudText Typo="Typo.h5">@SelectedItem.Name</MudText>
-        @switch (SelectedItem)
-        {
-            case BeatmapDirectoryItem beatmapDirectoryItem:
-                {
-                    <MudCard class="ma-2 d-flex flex-row">
-                        <MudImage Style="width:40%;height:40%;"
-                                  Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")"
-                                  Class="rounded-lg" />
-                        <div class="ma-2">
-                            <MudText>Song by @beatmapDirectoryItem.BeatmapInfo.Artist</MudText>
-                            <MudText>Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
-                            <MudText>Speed: @beatmapDirectoryItem.BeatmapInfo.BPM BPM</MudText>
-                        </div>
-                    </MudCard>
-                    <MudCard Class="ma-2 pa-2">
-                        <MudSelect T="DifficultyInfo" Label="Select Difficulty" @bind-Value="SelectedDifficulty">
-                            @foreach (var difficulty in beatmapDirectoryItem.BeatmapInfo.Difficulties)
-                            {
-                                <MudSelectItem Value="@difficulty">@difficulty</MudSelectItem>
-                            }
-                        </MudSelect>
-                        <div>
-                            @if (SelectedDifficulty is not null)
-                            {
-                                @if(SelectedDifficulty.Beatmap is null)
-                                {
-                                    <MudText Align="Align.Center">Parsing...</MudText>
-                                }
-                                else
-                                {
-                                    <MudText>@SelectedDifficulty.Beatmap.DifficultyName</MudText>
-                                    <MudText>@SelectedDifficulty.Beatmap.Version</MudText>
-                                    <MudText>@SelectedDifficulty.Beatmap.BeatmapLightEvents.Count()</MudText>
-                                }
-                            }
-                            else
-                            {
-                                <MudText Align="Align.Center">No Difficulty selected</MudText>
-                            }
-                        </div>
-                    </MudCard>
-                    break;
-                }
-            case DirectoryDirectoryItem directoryDirectoryItem:
-                {
 
-                    <div class="ma-2 d-flex flex-row">
-                        <MudIcon Style="width:40%;height:40%;" Icon="@Icons.Material.Filled.Folder" />
-                        <div class="ma-2">
-                            <MudText>Path: @directoryDirectoryItem.Directory.DirectoryPath</MudText>
-                            <MudText>Beatmaps: @(directoryDirectoryItem.Directory.Items.Count(t => t is BeatmapDirectoryItem))</MudText>
-                        </div>
-                    </div>
-                    break;
-                }
-        }
+<div class="d-flex align-center flex-row">
+    <MudIconButton OnClick="Pause"
+                   Icon="@((beatmapService.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause))"
+                   Disabled="@(!beatmapService.BeatmapActive)" />
+    <MudIconButton OnClick="Stop"
+                   Icon="@Icons.Material.Filled.Stop"
+                   Disabled="@(!beatmapService.BeatmapActive)" />
+    <MudSlider Class="ml-2 mr-2"
+                @ref="slider" T="double"
+               Disabled="@(!beatmapService.BeatmapActive)" />
+    @if (beatmapService.BeatmapActive)
+    {
+        <MudText Style="width:200px;">
+            @ToTime(beatmapService.CurrentTime) / @ToTime(beatmapService.Duration)
+        </MudText>
+    }
+    else
+    {
+        <MudText Style="width:200px;">
+            00:00 / 00:00
+        </MudText>
     }
 </div>
 
-
 @code {
-    [Parameter]
-    public IDirectoryItem? SelectedItem
+    public MudSlider<double> slider { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
     {
-        get
+        if (firstRender)
         {
-            return field;
-        }
-        set
-        {
-            field = value;
-            if(value is BeatmapDirectoryItem beatmapDirectoryItem)
+            Task.Run(() =>
             {
-                SelectedDifficulty = beatmapDirectoryItem.BeatmapInfo?.Difficulties?[0];
-                return;
+                while (true)
+                {
+                    slider.Value = beatmapService.Position;
+                    InvokeAsync(StateHasChanged);
+                    Thread.Sleep(100);
+                }
             }
-            SelectedDifficulty = null;
+            );
         }
+        base.OnAfterRender(firstRender);
     }
 
-    private DifficultyInfo? SelectedDifficulty
+    public void Pause()
     {
-        get
-        {
-            return field;
-        }
-        set
-        {
-            field = value;
-            if(value is not null)
-            {
-                Task.Run(() =>
-                {
-                    value.Parse();
-                    InvokeAsync(StateHasChanged);
-                });
-            }
-            
-        }
+        beatmapService.PauseBeatmap();
+    }
+
+    public void Stop()
+    {
+        beatmapService.StopBeatmap();
+    }
+
+    public string ToTime(long ms)
+    {
+        long seconds = ms / 1000;
+        long minutes = seconds / 60;
+        seconds = seconds % 60;
+        return $"{minutes:00}:{seconds:00}";
     }
 }

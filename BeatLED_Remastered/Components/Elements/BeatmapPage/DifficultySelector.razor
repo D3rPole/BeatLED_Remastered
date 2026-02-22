@@ -1,0 +1,123 @@
+﻿@using BeatLED_Remastered.Services
+@using global::BeatmapPlayer.Beatsaber
+@using global::BeatmapPlayer.Beatsaber.Parsing
+@inject BeatmapService beatmapService
+<div class="flex-1">
+    @if (SelectedItem is not null)
+    {
+        <MudText Typo="Typo.h5">@SelectedItem.Name</MudText>
+        @switch (SelectedItem)
+        {
+            case BeatmapDirectoryItem beatmapDirectoryItem:
+                {
+                    <MudCard class="ma-2 d-flex flex-row">
+                        <MudImage Style="width:40%;height:40%;"
+                                  Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")"
+                                  Class="rounded-lg" />
+                        <div class="ma-2">
+                            <MudText>Song by @beatmapDirectoryItem.BeatmapInfo.Artist</MudText>
+                            <MudText>Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
+                            <MudText>Speed: @beatmapDirectoryItem.BeatmapInfo.BPM BPM</MudText>
+                        </div>
+                    </MudCard>
+                    <MudCard Class="ma-2 pa-2">
+                        <MudSelect T="DifficultyInfo" Label="Select Difficulty" @bind-Value="SelectedDifficulty">
+                            @foreach (var difficulty in beatmapDirectoryItem.BeatmapInfo.Difficulties)
+                            {
+                                <MudSelectItem Value="@difficulty">@difficulty</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <div>
+                            @if (SelectedDifficulty is not null)
+                            {
+                                @if (SelectedDifficulty.Beatmap is null)
+                                {
+                                    <MudText Align="Align.Center">Parsing...</MudText>
+                                }
+                                else
+                                {
+                                    <MudText>@SelectedDifficulty.Beatmap.DifficultyName</MudText>
+                                    <MudText>@SelectedDifficulty.Beatmap.Version</MudText>
+                                    <MudText>@SelectedDifficulty.Beatmap.BeatmapLightEvents.Count()</MudText>
+                                }
+                            }
+                            else
+                            {
+                                <MudText Align="Align.Center">No Difficulty selected</MudText>
+                            }
+                        </div>
+                        <div>
+                            <MudButton Variant="Variant.Filled"
+                                       StartIcon="@Icons.Material.Filled.PlayArrow"
+                                       OnClick="PlayBeatmap">
+                                Play Beatmap
+                            </MudButton>
+                        </div>
+                    </MudCard>
+                    break;
+                }
+            case DirectoryDirectoryItem directoryDirectoryItem:
+                {
+
+                    <div class="ma-2 d-flex flex-row">
+                        <MudIcon Style="width:40%;height:40%;" Icon="@Icons.Material.Filled.Folder" />
+                        <div class="ma-2">
+                            <MudText>Path: @directoryDirectoryItem.Directory.DirectoryPath</MudText>
+                            <MudText>Beatmaps: @(directoryDirectoryItem.Directory.Items.Count(t => t is BeatmapDirectoryItem))</MudText>
+                        </div>
+                    </div>
+                    break;
+                }
+        }
+    }
+</div>
+
+
+@code {
+    [Parameter]
+    public IDirectoryItem? SelectedItem
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            field = value;
+            if (value is BeatmapDirectoryItem beatmapDirectoryItem)
+            {
+                SelectedDifficulty = beatmapDirectoryItem.BeatmapInfo?.Difficulties?[0];
+                return;
+            }
+            SelectedDifficulty = null;
+        }
+    }
+
+    private DifficultyInfo? SelectedDifficulty
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            field = value;
+            if (value is not null)
+            {
+                Task.Run(() =>
+                {
+                    value.Parse();
+                    InvokeAsync(StateHasChanged);
+                });
+            }
+
+        }
+    }
+
+    private void PlayBeatmap()
+    {
+        if (SelectedDifficulty is null || SelectedDifficulty.Beatmap is null)
+            return;
+        beatmapService.PlayBeatmap(SelectedDifficulty.Beatmap);
+    }
+}

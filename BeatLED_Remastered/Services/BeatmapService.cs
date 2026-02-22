@@ -12,6 +12,13 @@ public class BeatmapService
     public BeatmapDirectory? mainDirectory { get; private set; }
     public bool Refreshing { get; private set; }
 
+    public bool BeatmapActive => beatmapManager.BeatmapPlayer.IsActive;
+    public bool IsPlaying => beatmapManager.BeatmapPlayer.IsPlaying;
+    public bool IsPaused => beatmapManager.BeatmapPlayer.IsPaused;
+    public double Position => beatmapManager.BeatmapPlayer.CurrentTime / (double)beatmapManager.BeatmapPlayer.Duration;
+    public long CurrentTime => beatmapManager.BeatmapPlayer.CurrentTime;
+    public long Duration => beatmapManager.BeatmapPlayer.Duration;
+
     public BeatmapService(BeatmapManager beatmapManager, ConfigService configService)
     {
         this.beatmapManager = beatmapManager;
@@ -62,5 +69,20 @@ public class BeatmapService
 
         CurrentDirectory = CurrentDirectory.ParentDirectory;
         OnDirectoryChanged?.Invoke();
+    }
+
+    public void PlayBeatmap(Beatmap beatmap)
+    {
+        beatmapManager.Play(beatmap);
+    }
+
+    public void PauseBeatmap()
+    {
+        beatmapManager.Pause();
+    }
+
+    public void StopBeatmap()
+    {
+        beatmapManager.Stop();
     }
 }

@@ -7,23 +7,19 @@ public class BeatmapManager
 {
     public BeatmapPlayer BeatmapPlayer;
 
-    public delegate void StartBeatmapEventHandler();
-    public event StartBeatmapEventHandler BeatmapStartEvent;
+    public Action OnBeatmapStartEvent;
 
-    public delegate void PauseBeatmapEventHandler();
-    public event PauseBeatmapEventHandler BeatmapPauseEvent;
+    public Action OnBeatmapPauseEvent;
 
-    public delegate void StopBeatmapEventHandler();
-    public event StopBeatmapEventHandler BeatmapStopEvent;
+    public Action OnBeatmapStopEvent;
 
-    public delegate void PlayPlaylistEventHandler();
-    public event PlayPlaylistEventHandler BeatmapPlaylistStartedEvent;
+    public Action OnBeatmapPlaylistStartedEvent;
 
 
     public BeatmapManager()
     {
         BeatmapPlayer = new BeatmapPlayer();
-        BeatmapPlayer.PlayerReachedEndEvent += NextBeatmap;
+        BeatmapPlayer.OnBeatmapReachedEnd += NextBeatmap;
     }
 
     /*private void PlayCurrentBeatmap()
@@ -40,13 +36,13 @@ public class BeatmapManager
     public void Play(Beatmap beatmap)
     {
         BeatmapPlayer.Play(beatmap);
-        BeatmapStartEvent?.Invoke();
+        OnBeatmapStartEvent?.Invoke();
     }
 
     public void Stop()
     {
         BeatmapPlayer.Stop();
-        BeatmapStopEvent?.Invoke();
+        OnBeatmapStopEvent?.Invoke();
     }
 
     public void NextBeatmap()
@@ -63,7 +59,7 @@ public class BeatmapManager
     public void Pause()
     {
         BeatmapPlayer.Pause();
-        BeatmapPauseEvent.Invoke();
+        OnBeatmapPauseEvent?.Invoke();
     }
 
 }

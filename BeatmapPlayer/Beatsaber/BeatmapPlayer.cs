@@ -5,21 +5,18 @@ namespace BeatmapPlayer.Beatsaber
 {
     public class BeatmapPlayer
     {
-        public Beatsaber.Beatmap? CurrentBeatmap = null;
+        public Beatmap? CurrentBeatmap = null;
 
-        public delegate void PlayerReachedEndEventHandler();
-        public static event PlayerReachedEndEventHandler PlayerReachedEndEvent;
+        public Action OnBeatmapReachedEnd { get; set; }
+        public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
 
         private LibVLC libVLC = new();
         private MediaPlayer player;
 
         private int currentEventIndex;
 
-        public delegate void BeatmapEventHandler(object sender, BeatmapEventArgs e);
 
-        public event BeatmapEventHandler BeatmapEvent;
-
-        public long CurrentTimeMS
+        public long CurrentTime
         {
             get
             {
@@ -51,8 +48,8 @@ namespace BeatmapPlayer.Beatsaber
                 player.Volume = (int)(value * 100);
             }
         }
-
-        public long DurationMS
+        
+        public long Duration
         {
             get
             {
@@ -86,13 +83,6 @@ namespace BeatmapPlayer.Beatsaber
                 return player.State == VLCState.Paused;
             }
         }
-        protected virtual void OnBeatmapEvent(BeatmapEventArgs e)
-        {
-            if (BeatmapEvent != null)
-            {
-                BeatmapEvent(this, e);
-            }
-        }
 
         public BeatmapPlayer()
         {
@@ -103,7 +93,7 @@ namespace BeatmapPlayer.Beatsaber
 
         private void reachedEnd(object obj, EventArgs args)
         {
-            PlayerReachedEndEvent?.Invoke();
+            OnBeatmapReachedEnd?.Invoke();
         }
 
         private bool _initialize;
@@ -169,7 +159,7 @@ namespace BeatmapPlayer.Beatsaber
                 }
 
                 currentEventIndex = 0;
-                while (CurrentBeatmap.BeatmapLightEvents[currentEventIndex].Time < CurrentTimeMS)
+                while (CurrentBeatmap.BeatmapLightEvents[currentEventIndex].Time < CurrentTime)
                 {
                     currentEventIndex++;
                     if (currentEventIndex >= CurrentBeatmap.BeatmapLightEvents.Length)
@@ -178,17 +168,17 @@ namespace BeatmapPlayer.Beatsaber
                     }
                 }
 
-                long nextTimeMs = CurrentBeatmap.BeatmapLightEvents[currentEventIndex].Time - CurrentTimeMS;
+                long nextTimeMs = CurrentBeatmap.BeatmapLightEvents[currentEventIndex].Time - CurrentTime;
                 while (nextTimeMs <= 0)
                 {
-                    OnBeatmapEvent(new BeatmapEventArgs(CurrentBeatmap.BeatmapLightEvents[currentEventIndex]));
+                    OnBeatmapEvent?.Invoke(new BeatmapEventArgs(CurrentBeatmap.BeatmapLightEvents[currentEventIndex]));
                     currentEventIndex++;
                     if (currentEventIndex >= CurrentBeatmap.BeatmapLightEvents.Length)
                     {
                         return;
                     }
 
-                    nextTimeMs = CurrentBeatmap.BeatmapLightEvents[currentEventIndex].Time - CurrentTimeMS;
+                    nextTimeMs = CurrentBeatmap.BeatmapLightEvents[currentEventIndex].Time - CurrentTime;
                 }
 
                 timer = new Timer(OnTimedEvent, new AutoResetEvent(false), nextTimeMs, 0);
@@ -202,7 +192,7 @@ namespace BeatmapPlayer.Beatsaber
             {
                 if (CurrentBeatmap == null) return;
                 var events = CurrentBeatmap.BeatmapLightEvents;
-                long time = CurrentTimeMS;
+                long time = CurrentTime;
 
                 if (currentEventIndex >= events.Length)
                 {
@@ -213,7 +203,7 @@ namespace BeatmapPlayer.Beatsaber
 
                 while (events[currentEventIndex].Time < time)
                 {
-                    OnBeatmapEvent(new BeatmapEventArgs(CurrentBeatmap.BeatmapLightEvents[currentEventIndex]));
+                    OnBeatmapEvent?.Invoke(new BeatmapEventArgs(CurrentBeatmap.BeatmapLightEvents[currentEventIndex]));
                     currentEventIndex++;
                     if (currentEventIndex >= CurrentBeatmap.BeatmapLightEvents.Length)
                     {
