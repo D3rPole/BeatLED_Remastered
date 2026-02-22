@@ -35,17 +35,8 @@ namespace BeatmapPlayer.Beatsaber
         public List<DifficultyInfo>? Difficulties;
         public string EnvironmentName = "DefaultEnvironment";
         public long SongTimeOffset = 0;
-        public int DifficultyToPlayIndex = 0;
 
         public event EventHandler BeatmapInfoUpdate;
-
-        public DifficultyInfo DifficultyToPlay
-        {
-            get
-            {
-                return Difficulties[DifficultyToPlayIndex];
-            }
-        }
 
         private string CreateBase64Thumbnail()
         {
@@ -82,6 +73,17 @@ namespace BeatmapPlayer.Beatsaber
     {
         public string Name = "";
         public string DifficultyPath = "";
+        public BeatmapInfo? BeatmapInfo;
+        public Beatmap? Beatmap;
+
+        public void Parse()
+        {
+            if(Beatmap is not null)
+                return;
+            if(BeatmapInfo is null)
+                return;
+            Beatmap = BeatmapParser.ParseDifficulty(DifficultyPath, BeatmapInfo);
+        }
 
         public override string ToString()
         {

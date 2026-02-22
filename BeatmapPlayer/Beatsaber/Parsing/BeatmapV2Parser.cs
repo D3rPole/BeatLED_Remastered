@@ -60,6 +60,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                                 DifficultyInfo difficultyInfo = new DifficultyInfo();
                                 difficultyInfo.DifficultyPath = path + "/" + diff.GetProperty("_beatmapFilename").GetString();
                                 difficultyInfo.Name = setName + " " + diff.GetProperty("_difficulty").GetString();
+                                difficultyInfo.BeatmapInfo = info;
                                 difficulties.Add(difficultyInfo);
                             }
                         }

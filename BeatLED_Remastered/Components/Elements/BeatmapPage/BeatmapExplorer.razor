@@ -114,6 +114,8 @@
         if (firstRender)
         {
             await beatmapService.RefreshBeatmaps();
+            if (beatmapService.CurrentDirectory is null)
+                return;
             displayedItems = beatmapService.CurrentDirectory.Items;
             StateHasChanged();
         }
