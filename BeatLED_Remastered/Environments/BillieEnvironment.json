@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Water 4",
+    "type": "lights",
+    "id": 0,
+    "lightCount": 4
+  },
+  {
+    "name": "Water 1",
+    "type": "lights",
+    "id": 1,
+    "lightCount": 4
+  },
+  {
+    "name": "Left Sunbeams",
+    "type": "lights_rotating_l",
+    "id": 2,
+    "lightCount": 18
+  },
+  {
+    "name": "Right Sunbeams",
+    "type": "lights_rotating_r",
+    "id": 3,
+    "lightCount": 18
+  },
+  {
+    "name": "Sun",
+    "type": "lights",
+    "id": 4,
+    "lightCount": 1
+  },
+  {
+    "name": "Water 2",
+    "type": "lights",
+    "id": 6,
+    "lightCount": 4
+  },
+  {
+    "name": "Water 3",
+    "type": "lights",
+    "id": 7,
+    "lightCount": 4
+  },
+  {
+    "name": "Left Lasers",
+    "type": "lights_rotating_l",
+    "id": 10,
+    "lightCount": 9
+  },
+  {
+    "name": "Right Lasers",
+    "type": "lights_rotating_r",
+    "id": 11,
+    "lightCount": 9
+  }
+]

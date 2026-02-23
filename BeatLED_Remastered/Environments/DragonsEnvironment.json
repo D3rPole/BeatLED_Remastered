@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Back lasers",
+    "type": "lights",
+    "id": 0,
+    "lightCount": 2
+  },
+  {
+    "name": "Big Rings",
+    "type": "rings_big",
+    "id": 1,
+    "lightCount": 62
+  },
+  {
+    "name": "Left rotatings lasers",
+    "type": "lights_rotating_l",
+    "id": 2,
+    "lightCount": 5
+  },
+  {
+    "name": "Right rotating lasers",
+    "type": "lights_rotating_r",
+    "id": 3,
+    "lightCount": 5
+  },
+  {
+    "name": "Center lights",
+    "type": "lights",
+    "id": 4,
+    "lightCount": 4
+  }
+]

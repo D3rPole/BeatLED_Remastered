@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Logo",
+    "type": "lights",
+    "id": 0,
+    "lightCount": 2
+  },
+  {
+    "name": "Secondary Ring",
+    "type": "rings_small",
+    "id": 1,
+    "lightCount": 66
+  },
+  {
+    "name": "Left Lasers",
+    "type": "lights_rotating_l",
+    "id": 2,
+    "lightCount": 23
+  },
+  {
+    "name": "Right Lasers",
+    "type": "lights_rotating_r",
+    "id": 3,
+    "lightCount": 23
+  },
+  {
+    "name": "Primary Ring",
+    "type": "ring_big",
+    "id": 4,
+    "lightCount": 66
+  },
+  {
+    "name": "Additional Left",
+    "type": "lights_rotating_l",
+    "id": 6,
+    "lightCount": 24
+  },
+  {
+    "name": "Additional Right",
+    "type": "lights_rotating_r",
+    "id": 7,
+    "lightCount": 35
+  }
+]

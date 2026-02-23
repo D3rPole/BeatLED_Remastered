@@ -5,24 +5,26 @@ namespace BeatLED_Remastered.Services;
 
 public class BeatmapService
 {
-    private readonly BeatmapManager beatmapManager;
+    private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
     public Action OnDirectoryChanged { get; set; }
+    public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
     public BeatmapDirectory? CurrentDirectory { get; private set; }
     public BeatmapDirectory? mainDirectory { get; private set; }
     public bool Refreshing { get; private set; }
 
-    public bool BeatmapActive => beatmapManager.BeatmapPlayer.IsActive;
-    public bool IsPlaying => beatmapManager.BeatmapPlayer.IsPlaying;
-    public bool IsPaused => beatmapManager.BeatmapPlayer.IsPaused;
-    public double Position => beatmapManager.BeatmapPlayer.CurrentTime / (double)beatmapManager.BeatmapPlayer.Duration;
-    public long CurrentTime => beatmapManager.BeatmapPlayer.CurrentTime;
-    public long Duration => beatmapManager.BeatmapPlayer.Duration;
+    public bool BeatmapActive => beatmapPlayer.IsActive;
+    public bool IsPlaying => beatmapPlayer.IsPlaying;
+    public bool IsPaused => beatmapPlayer.IsPaused;
+    public double Position => beatmapPlayer.CurrentTime / (double)beatmapPlayer.Duration;
+    public long CurrentTime => beatmapPlayer.CurrentTime;
+    public long Duration => beatmapPlayer.Duration;
 
-    public BeatmapService(BeatmapManager beatmapManager, ConfigService configService)
+    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService)
     {
-        this.beatmapManager = beatmapManager;
+        this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
+        beatmapPlayer.OnBeatmapEvent += OnBeatmapEvent;
     }
 
     public async Task RefreshBeatmaps()
@@ -73,16 +75,16 @@ public class BeatmapService
 
     public void PlayBeatmap(Beatmap beatmap)
     {
-        beatmapManager.Play(beatmap);
+        beatmapPlayer.Play(beatmap);
     }
 
     public void PauseBeatmap()
     {
-        beatmapManager.Pause();
+        beatmapPlayer.Pause();
     }
 
     public void StopBeatmap()
     {
-        beatmapManager.Stop();
+        beatmapPlayer.Stop();
     }
 }

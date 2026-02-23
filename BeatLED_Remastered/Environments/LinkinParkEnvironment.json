@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Front Lasers",
+    "type": "lights",
+    "id": 0,
+    "lightCount": 2
+  },
+  {
+    "name": "Top Lasers",
+    "type": "lights",
+    "id": 1,
+    "lightCount": 16
+  },
+  {
+    "name": "Left Lasers",
+    "type": "lights_rotating_l",
+    "id": 2,
+    "lightCount": 20
+  },
+  {
+    "name": "Right Lasers",
+    "type": "lights_rotating_r",
+    "id": 3,
+    "lightCount": 20
+  },
+  {
+    "name": "Back Lights",
+    "type": "lights",
+    "id": 4,
+    "lightCount": 16
+  }
+]

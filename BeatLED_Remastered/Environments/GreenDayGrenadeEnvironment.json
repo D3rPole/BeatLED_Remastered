@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Stands",
+    "type": "lights",
+    "id": 0,
+    "lightCount": 16
+  },
+  {
+    "name": "Rings",
+    "type": "rings_big",
+    "id": 1,
+    "lightCount": 60
+  },
+  {
+    "name": "Left Lights",
+    "type": "lights_rotating_l",
+    "id": 2,
+    "lightCount": 6
+  },
+  {
+    "name": "Right Lights",
+    "type": "lights_rotating_r",
+    "id": 3,
+    "lightCount": 6
+  },
+  {
+    "name": "Center Lights",
+    "type": "lights",
+    "id": 4,
+    "lightCount": 3
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Back Lights",
+    "type": "lights",
+    "id": 0,
+    "lightCount": 6
+  },
+  {
+    "name": "Large Back Lights",
+    "type": "lights",
+    "id": 1,
+    "lightCount": 8
+  },
+  {
+    "name": "Left Rotatings Lights",
+    "type": "lights_rotating_l",
+    "id": 2,
+    "lightCount": 10
+  },
+  {
+    "name": "Right Rotating Lights",
+    "type": "lights_rotating_r",
+    "id": 3,
+    "lightCount": 10
+  },
+  {
+    "name": "Following Chevron",
+    "type": "lights",
+    "id": 4,
+    "lightCount": 4
+  }
+]

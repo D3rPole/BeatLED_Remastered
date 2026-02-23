@@ -23,7 +23,7 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<ConfigService>();
             builder.Services.AddSingleton<EffectService>();
             builder.Services.AddSingleton<AudioCaptureService>();
-            builder.Services.AddSingleton<BeatmapManager>();
+            builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapService>();
             builder.WebHost.UseStaticWebAssets();
 
