@@ -32,7 +32,7 @@ namespace BeatLED_Remastered.Lighting
             if (beatmapEvent.Type == type)
             {
                 lightEvent = beatmapEvent;
-                lastEventTime = Environment.TickCount64;
+                lastEventTime = System.Environment.TickCount64;
                 if (!customColor && (beatmapEvent.Color is not null || beatmapEvent.Gradient is not null))
                     customColor = true;
 
@@ -95,13 +95,12 @@ namespace BeatLED_Remastered.Lighting
                     Color = targetColor * DefaultBrightness;
                     break;
                 case BeatmapEventAction.FLASH:
-                    Color = targetColor * (DefaultBrightness + (DefaultFlashBrightness - DefaultFlashBrightness) * (lastEventTime - Environment.TickCount64) / DefaultFlashDuration);
+                    Color = targetColor * (DefaultBrightness + (DefaultFlashBrightness - DefaultFlashBrightness) * (lastEventTime - System.Environment.TickCount64) / DefaultFlashDuration);
                     break;
                 case BeatmapEventAction.FADE:
                     Color = targetColor * DefaultBrightness;
                     break;
-            })
-                
+            }
         }
     }
 }

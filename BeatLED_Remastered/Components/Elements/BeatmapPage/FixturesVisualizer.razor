@@ -1,0 +1,26 @@
+﻿@using BeatLED_Remastered.Lighting
+@using BeatLED_Remastered.Services
+@inject BeatmapService beatmapService
+
+@if (fixtures is null || fixtures.Count == 0)
+{
+    <MudText>No Environment loaded</MudText>
+}
+else
+{
+    <div class="d-flex flex-column">
+        @foreach (var fixture in fixtures)
+        {
+            <Fixture fixture="@fixture"/>
+        }
+    </div>
+}
+
+@code {
+    List<IFixture> fixtures;
+    protected override void OnInitialized()
+    {
+        fixtures = new(beatmapService?.Scene ?? []);
+        base.OnInitialized();
+    }
+}

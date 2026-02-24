@@ -2,10 +2,21 @@
 @using BeatLED_Remastered.Components.Elements.BeatmapPage
 @using BeatmapPlayer.Beatsaber
 
-<div class="d-flex flex-row">
-    <BeatmapExplorer @bind-SelectedItem="directoryItem"/>
-    <DifficultySelector SelectedItem="directoryItem"/>
-</div>
+<MudTabs>
+    <MudTabPanel Text="Beatmaps">
+        <div class="d-flex flex-row">
+            <BeatmapExplorer @bind-SelectedItem="directoryItem" />
+            <DifficultySelector SelectedItem="directoryItem" />
+        </div>
+    </MudTabPanel>
+    <MudTabPanel Text="Configurator">
+
+    </MudTabPanel>
+    <MudTabPanel Text="Fixtures">
+        <FixturesVisualizer/>
+    </MudTabPanel>
+</MudTabs>
+
 
 @code {
     private IDirectoryItem? directoryItem { get; set; }

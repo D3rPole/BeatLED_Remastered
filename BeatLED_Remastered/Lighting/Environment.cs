@@ -5,7 +5,7 @@ namespace BeatLED_Remastered.Lighting
 {
     public class Environment
     {
-        public List<EnvironmentItem> Items { get; set; }
+        public EnvironmentItem[] Items { get; set; }
     }
     public class EnvironmentItem
     {

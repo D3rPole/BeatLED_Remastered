@@ -32,8 +32,7 @@ public class BeatmapService
     {
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
-        beatmapPlayer.OnBeatmapEvent += OnBeatmapEvent;
-        OnBeatmapEvent += (BeatmapEventArgs args) =>
+        beatmapPlayer.OnBeatmapEvent += (BeatmapEventArgs args) =>
         {
             if(Scene is null)
                 return;
@@ -71,15 +70,15 @@ public class BeatmapService
         if(File.Exists($"Environments\\{Environment}.json"))
         {
             var json = File.ReadAllText($"Environments\\{Environment}.json");
-            var beatmapScene = JsonConvert.DeserializeObject<Lighting.Environment>(json);
+            var beatmapScene = JsonConvert.DeserializeObject<List<Lighting.EnvironmentItem>>(json);
             if(beatmapScene is null)
                 return;
-            foreach(var item in beatmapScene.Items)
+            Scene = new();
+            foreach(var item in beatmapScene)
             {
                 Scene.Add(item.ToFixture());
             }
         }
-        Scene = new();
     }
 
     public void NavigateTo(IDirectoryItem item)
@@ -109,7 +108,7 @@ public class BeatmapService
     public void PlayBeatmap(Beatmap beatmap)
     {
         beatmapPlayer.Play(beatmap);
-        InitializeScene();
+        InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
     }
 
     public void PauseBeatmap()

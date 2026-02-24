@@ -110,6 +110,7 @@ namespace BeatmapPlayer.Beatsaber
                 var media = new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath);
                 player.Media = media;
                 player.Play();
+                TimeChanged();
                 _initialize = true;
             }
         }

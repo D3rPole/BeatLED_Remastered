@@ -8,7 +8,7 @@
     <MudText>@Label</MudText>
     <div class="canvas-container mt-2">
         <div class="layer-wrapper">
-            <BECanvas Width="400" Height="10" @ref="_canvasReference"></BECanvas>
+            <BECanvas Width="400" Height="10" @ref="_canvasReference"/>
 
             <svg @ref="svgElement" viewBox="0 0 2000 10" class="overlay-svg" @onpointermove="handlePointerMove" @onpointerup="handlePointerUp" @onpointerdown="handlePointerDownOut">
                 @foreach (var color in Spectrum.Colors)
@@ -100,7 +100,7 @@
     private long lastPointerDown;
     private async Task handlePointerDownOut(PointerEventArgs args)
     {
-        if (lastPointerDown + 300 > Environment.TickCount)
+        if (lastPointerDown + 300 > System.Environment.TickCount)
         {
             var actualWidth = await JS.InvokeAsync<double>("getElementWidth", svgElement);
 
@@ -110,7 +110,7 @@
             Spectrum.AddColor((float)newPosition, color);
             InvokeAsync(() => StateHasChanged());
         }
-        lastPointerDown = Environment.TickCount;
+        lastPointerDown = System.Environment.TickCount;
     }
 
     private void handlePointerDown(ColorSpectrumLine color)
