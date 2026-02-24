@@ -1,0 +1,24 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using BeatLED_Remastered.Services
+@using MudBlazor
+@using MudBlazor.Utilities
+@using Lighting
+<h3>FFTConfig</h3>
+
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set
+        {
+            if (value is BeatmapEffect eff)
+            {
+                beatmap = eff;
+                return;
+            }
+            throw new Exception($"{value.GetType().Name} does not match {nameof(BeatmapEffect)}");
+        }
+    }
+    private BeatmapEffect beatmap;
+}
