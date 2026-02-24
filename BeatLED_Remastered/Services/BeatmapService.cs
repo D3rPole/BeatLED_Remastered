@@ -1,5 +1,7 @@
 ﻿using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Lighting;
 using BeatmapPlayer.Beatsaber;
+using Newtonsoft.Json;
 
 namespace BeatLED_Remastered.Services;
 
@@ -20,11 +22,26 @@ public class BeatmapService
     public long CurrentTime => beatmapPlayer.CurrentTime;
     public long Duration => beatmapPlayer.Duration;
 
+    public RGB Color0 => RGB.FromBeatSaberColor(beatmapPlayer.CurrentBeatmap.BeatmapInfo.Color0) ?? new();
+    public RGB Color1 => RGB.FromBeatSaberColor(beatmapPlayer.CurrentBeatmap.BeatmapInfo.Color1) ?? new();
+    public RGB White => new RGB(255, 255, 255);
+
+    public List<IFixture> Scene { get; set; }
+
     public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService)
     {
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
         beatmapPlayer.OnBeatmapEvent += OnBeatmapEvent;
+        OnBeatmapEvent += (BeatmapEventArgs args) =>
+        {
+            if(Scene is null)
+                return;
+            foreach (var fixture in Scene)
+            {
+                fixture.ApplyEvent(args.BeatmapLightEvent);
+            }
+        };
     }
 
     public async Task RefreshBeatmaps()
@@ -47,6 +64,22 @@ public class BeatmapService
         {
             Refreshing = false;
         }
+    }
+
+    public void InitializeScene(string Environment)
+    {
+        if(File.Exists($"Environments\\{Environment}.json"))
+        {
+            var json = File.ReadAllText($"Environments\\{Environment}.json");
+            var beatmapScene = JsonConvert.DeserializeObject<Lighting.Environment>(json);
+            if(beatmapScene is null)
+                return;
+            foreach(var item in beatmapScene.Items)
+            {
+                Scene.Add(item.ToFixture());
+            }
+        }
+        Scene = new();
     }
 
     public void NavigateTo(IDirectoryItem item)
@@ -76,6 +109,7 @@ public class BeatmapService
     public void PlayBeatmap(Beatmap beatmap)
     {
         beatmapPlayer.Play(beatmap);
+        InitializeScene();
     }
 
     public void PauseBeatmap()

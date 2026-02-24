@@ -18,11 +18,32 @@ namespace BeatLED_Remastered.Lighting
             G = g;
             B = b;
         }
+        public RGB(float r, float g, float b)
+        {
+            R = (byte)(r * 255);
+            G = (byte)(g * 255);
+            B = (byte)(b * 255);
+        }
         public RGB()
         {
             R = 0;
             G = 0;
             B = 0;
+        }
+
+        public void operator +=(RGB other)
+        {
+            R = (byte)Math.Max(0, Math.Min(255, R + other.R));
+            G = (byte)Math.Max(0, Math.Min(255, G + other.G));
+            B = (byte)Math.Max(0, Math.Min(255, B + other.B));
+        }
+
+        public static RGB operator *(RGB rgb,float factor)
+        {
+            byte r = (byte)(rgb.R * factor);
+            byte g = (byte)(rgb.G * factor);
+            byte b = (byte)(rgb.B * factor);
+            return new RGB(r, g, b);
         }
 
         public RGB Interpolate(RGB other, float factor)
@@ -41,16 +62,28 @@ namespace BeatLED_Remastered.Lighting
             return new RGB(r, g, b);
         }
 
-
+        public void WriteToBuffer(byte[] buffer, int position)
+        {
+            buffer[position] = R;
+            buffer[position + 1] = G;
+            buffer[position + 2] = B;
+        }
 
         public static RGB FromMudColor(MudColor mudColor)
         {
             return new RGB(mudColor.R, mudColor.G, mudColor.B);
         }
 
+        public static RGB? FromBeatSaberColor(BeatmapPlayer.Beatsaber.Color? color)
+        {
+            if (color is null)
+                return null;
+            return new RGB(color.R, color.G, color.B);
+        }
+
         public MudColor ToMudColor()
         {
-            return new MudColor(R, G, B,(byte)255);
+            return new MudColor(R, G, B, (byte)255);
         }
 
         public string ToHex()

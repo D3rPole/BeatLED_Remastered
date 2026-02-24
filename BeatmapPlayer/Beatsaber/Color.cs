@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace BeatmapPlayer.Beatsaber
 {
-    public struct Color
+    public class Color
     {
         private float r;
         private float g;
