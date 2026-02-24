@@ -160,7 +160,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                                         lightIdsList.Add(lightId);
                                     }
                                 }
-                                beatmapLightEvent.LightId = lightIdsList.ToArray();
+                                beatmapLightEvent.LightIds = lightIdsList.ToArray();
                             }
                         }
                     }

@@ -16,7 +16,7 @@ namespace BeatmapPlayer.Beatsaber
         public BeatmapEventType Type; // what is affected
         public float? FloatValue = null;
         public Color? Color; // when null default values will be used
-        public int[]? LightId; // if not null only Lights with those ids are affected
+        public int[]? LightIds; // if not null only Lights with those ids are affected
         public Gradient? Gradient;
         public EventColor EventColor;
 

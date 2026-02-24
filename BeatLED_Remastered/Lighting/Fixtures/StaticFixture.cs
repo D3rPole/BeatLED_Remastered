@@ -12,7 +12,7 @@ namespace BeatLED_Remastered.Lighting.Fixtures
             Lamps = new Lamp[lampCount];
             for (int i = 0; i < lampCount; i++)
             {
-                Lamps[i] = new Lamp(Type);
+                Lamps[i] = new Lamp(Type, i);
             }
         }
 
