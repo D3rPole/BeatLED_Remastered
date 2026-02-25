@@ -13,6 +13,7 @@ public class BeatmapService
     public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
     public BeatmapDirectory? CurrentDirectory { get; private set; }
     public BeatmapDirectory? mainDirectory { get; private set; }
+    public List<string> Environments { get; set; }
     public bool Refreshing { get; private set; }
 
     public bool BeatmapActive => beatmapPlayer.IsActive;
@@ -41,6 +42,16 @@ public class BeatmapService
                 fixture.ApplyEvent(args.BeatmapLightEvent);
             }
         };
+        if (!Directory.Exists("Environments"))
+        {
+            Console.WriteLine("No existing Environments");
+            return;
+        }
+        Environments = new();
+        foreach(var file in Directory.EnumerateFiles("Environments"))
+        {
+            Environments.Add(Path.GetFileNameWithoutExtension(file));
+        }
     }
 
     public async Task RefreshBeatmaps()

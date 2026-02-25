@@ -10,6 +10,7 @@
 	<ItemGroup>
 		<PackageReference Include="Blazor.Extensions.Canvas" Version="1.1.1" />
 		<PackageReference Include="MudBlazor" Version="8.*" />
+		<PackageReference Include="MudBlazor.Extensions" Version="8.15.1" />
 		<PackageReference Include="NAudio" Version="2.2.1" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23" />

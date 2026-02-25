@@ -20,7 +20,19 @@
           "Reverse": false,
           "Length": 50,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -29,7 +41,19 @@
           "Reverse": true,
           "Length": 50,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -38,7 +62,19 @@
           "Reverse": false,
           "Length": 64,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -47,10 +83,25 @@
           "Reverse": false,
           "Length": 66,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         }
       ],
-      "DeviceEffect": null
+      "DeviceEffect": null,
+      "FixtureBindings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
@@ -71,10 +122,25 @@
           "Reverse": false,
           "Length": 10,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         }
       ],
-      "DeviceEffect": null
+      "DeviceEffect": null,
+      "FixtureBindings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
@@ -95,7 +161,19 @@
           "Reverse": false,
           "Length": 63,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -104,10 +182,25 @@
           "Reverse": true,
           "Length": 94,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         }
       ],
-      "DeviceEffect": null
+      "DeviceEffect": null,
+      "FixtureBindings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
@@ -128,7 +221,19 @@
           "Reverse": false,
           "Length": 126,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -137,7 +242,19 @@
           "Reverse": true,
           "Length": 125,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -146,7 +263,19 @@
           "Reverse": false,
           "Length": 32,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -155,7 +284,19 @@
           "Reverse": false,
           "Length": 32,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -164,10 +305,59 @@
           "Reverse": false,
           "Length": 42,
           "Effect": null,
-          "EffectInstance": null
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
+              "Name": "Rainbow",
+              "Description": "Sliding Rainbow",
+              "Type": "Light",
+              "Size": 10.0,
+              "Speed": 20.0,
+              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+            }
+          }
         }
       ],
-      "DeviceEffect": null
+      "DeviceEffect": null,
+      "FixtureBindings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
+        "DefaultEnvironment": [
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
+            "beatmapEventType": 2,
+            "StartIndex": 10,
+            "EndIndex": 81,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 10,
+              "End": 81,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 71.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
+            "beatmapEventType": 4,
+            "StartIndex": 7,
+            "EndIndex": 23,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 7,
+              "End": 23,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 16.0
+              }
+            }
+          }
+        ]
+      }
     }
   ],
   "General": {
