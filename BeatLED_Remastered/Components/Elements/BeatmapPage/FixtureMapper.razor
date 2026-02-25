@@ -1,0 +1,141 @@
+﻿@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.WLED
+@using BeatLED_Remastered.Lighting
+@using BeatLED_Remastered.Services
+@using BeatmapPlayer.Beatsaber
+@using MudBlazor.Extensions.Components
+@using MudBlazor.Extensions.Helper
+@using Newtonsoft.Json
+@using Nextended.Core.Contracts
+@inject BeatmapService beatmapService
+@inject DeviceService deviceService
+
+@if (devices is null || devices.Count() == 0)
+{
+    <MudText>Could not find any devices</MudText>
+}
+else
+{
+    <div class="d-flex flex-row">
+        <MudSelect Class="pa-2" T="IDevice" Label="Device" @bind-Value="selectedDevice">
+            @foreach (var device in devices)
+            {
+                <MudSelectItem Value="@device">@device.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect Class="pa-2" T="String" Label="Environment" @bind-Value="selectedEnvironment">
+            @foreach (var environment in environments)
+            {
+                <MudSelectItem Value="@environment">@environment</MudSelectItem>
+            }
+        </MudSelect>
+        <MudIconButton OnClick="SavePressed" Icon="@Icons.Material.Filled.Save" />
+    </div>
+    <MudStack>
+
+        @if (environment is not null && selectedBaseDevice is not null)
+        {
+            @if (fixtureBindings is null || fixtureBindings.Count() == 0)
+            {
+                <MudText>No fixture bindings for this environment</MudText>
+            }
+            else
+            {
+                @foreach (var binding in fixtureBindings)
+                {
+                    <MudCard Class="ma-2">
+                        <MudSelect Class="pa-2" T="BeatmapEventType" @bind-Value="@binding.beatmapEventType">
+                            @foreach (var item in environment)
+                            {
+                                <MudSelectItem Value="@((BeatmapEventType)item.id)">@item.name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudExRangeSlider Class="pa-4"
+                                          T="int"
+                                          SizeRange="@(new MudExRange<int>(0, 100))"
+                                          @bind-Value="binding.Range" />
+                    </MudCard>
+                }
+            }
+            <MudButton OnClick="NewBinding" StartIcon="@Icons.Material.Filled.Add">Add Fixture Binding</MudButton>
+        }
+        else
+        {
+            <MudText>Select a device and a environment</MudText>
+        }
+    </MudStack>
+
+}
+
+@code {
+    private IDevice? selectedDevice
+    {
+        get { return field; }
+        set { field = value; OnSelectionChanged(); }
+    }
+    private string selectedEnvironment
+    {
+        get { return field; }
+        set { field = value; OnSelectionChanged(); }
+    }
+    private IRange<int> deviceRange { get; set; }
+    private List<EnvironmentItem>? environment { get; set; }
+    private BaseDevice? selectedBaseDevice { get; set; }
+    private List<FixtureBinding>? fixtureBindings => selectedBaseDevice?.FixtureBindings.GetValueOrDefault(selectedEnvironment);
+    private List<IDevice> devices { get; set; }
+    private List<string> environments { get; set; }
+
+
+    protected async override void OnInitialized()
+    {
+        devices = await deviceService.GetDevices();
+        environments = beatmapService.Environments;
+        selectedEnvironment = "DefaultEnvironment";
+        base.OnInitialized();
+    }
+
+    private void OnSelectionChanged()
+    {
+        if (selectedDevice is not BaseDevice baseDevice)
+        {
+            selectedBaseDevice = null;
+            return;
+        }
+        selectedBaseDevice = baseDevice;
+        string envFilePath = $"Environments\\{selectedEnvironment}.json";
+        if (!File.Exists(envFilePath))
+        {
+            environment = null;
+            Console.WriteLine($"Environment file {envFilePath} missing.");
+            return;
+        }
+        string envJson = File.ReadAllText(envFilePath);
+        environment = JsonConvert.DeserializeObject<List<EnvironmentItem>>(envJson);
+
+        if (selectedDevice is WLED wled)
+        {
+            deviceRange = new MudExRange<int>(0, (int)wled.LEDCount - 1);
+        }
+    }
+
+    private void NewBinding()
+    {
+        if (selectedBaseDevice is null)
+            return;
+
+        if (fixtureBindings is null)
+            selectedBaseDevice.FixtureBindings = new();
+
+        if (!selectedBaseDevice.FixtureBindings.ContainsKey(selectedEnvironment))
+            selectedBaseDevice.FixtureBindings.Add(selectedEnvironment, new());
+
+        fixtureBindings?.Add(new());
+    }
+
+    private void SavePressed()
+    {
+        if (selectedBaseDevice is null)
+            return;
+        deviceService.SaveDevice(selectedBaseDevice);
+    }
+}

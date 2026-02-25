@@ -1,6 +1,7 @@
 using BeatLED_Remastered.Components;
 using BeatLED_Remastered.Services;
 using BeatmapPlayer.Beatsaber;
+using MudBlazor.Extensions;
 using MudBlazor.Services;
 
 namespace BeatLED_Remastered
@@ -14,6 +15,7 @@ namespace BeatLED_Remastered
 
             // Add MudBlazor services
             builder.Services.AddMudServices();
+            builder.Services.AddMudExtensions();
 
             // Add services to the container.
             builder.Services.AddRazorComponents()

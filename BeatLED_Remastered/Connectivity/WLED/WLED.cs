@@ -10,16 +10,16 @@ using System.Text;
 
 namespace BeatLED_Remastered.Connectivity.WLED
 {
-    public class WLED : IDevice
+    public class WLED : BaseDevice
     {
-        public string DeviceType => "WLED";
-        public string ID { get; set; }
-        public string Name { get; set; }
+        public override string DeviceType => "WLED";
+        public override string ID { get; set; }
+        public override string Name { get; set; }
         public string IPAddress { get; set; }
         public ushort Port { get; set; }
-        public DateTime CreationDate { get; set; }
-        public Type CreateDeviceForm => typeof(CreateDevice);
-        public Type DeviceManagerItem => typeof(DeviceManagerItem);
+        public override DateTime CreationDate { get; set; }
+        public override Type CreateDeviceForm => typeof(CreateDevice);
+        public override Type DeviceManagerItem => typeof(DeviceManagerItem);
         public uint LEDCount
         {
             get
@@ -33,13 +33,13 @@ namespace BeatLED_Remastered.Connectivity.WLED
             }
         }
         private uint ledCount;
-        public List<Segment> Segments { get; set; }
+        public override List<Segment> Segments { get; set; }
 
         [JsonIgnore]
         public byte[] LEDs { get; private set; }
         [JsonIgnore]
-        public string LogoPath { get => "WLED_ICON.png"; }
-        public IEffectConfig? DeviceEffect { get; set; }
+        public override string LogoPath { get => "WLED_ICON.png"; }
+        public override IEffectConfig? DeviceEffect { get; set; }
 
         public WLED()
         {
@@ -55,17 +55,17 @@ namespace BeatLED_Remastered.Connectivity.WLED
             Port = port;
             LEDCount = ledCount;
         }
-        public bool Connect()
+        public override bool Connect()
         {
             return true;
         }
 
-        public void Disconnect()
+        public override void Disconnect()
         {
 
         }
 
-        public void SendData()
+        public override void SendData()
         {
             using (UdpClient udpClient = new UdpClient(AddressFamily.InterNetwork))
             {
@@ -85,7 +85,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
             }
         }
 
-        public void Update()
+        public override void Update()
         {
             foreach (var segment in Segments)
             {
