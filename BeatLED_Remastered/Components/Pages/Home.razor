@@ -73,7 +73,7 @@
             {
                 @foreach (EffectMetadata effect in availableEffects)
                 {
-                    <MudListItem Class="pa-2 mb-2" Value="effect">
+                    <MudListItem Class="pa-2 mb-2" Value="effect" Disabled="!effect.Selectable">
                         <div class="d-flex align-center">
                             <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
                             <MudText>@effect.Name</MudText>
@@ -280,7 +280,6 @@
 
             selectedEffect.OnChanged += handler;
         }
-        _selectedEffectMetadata = selectedEffect != null ? new EffectMetadata(selectedEffect.Name) : null;
         StateHasChanged();
     }
 

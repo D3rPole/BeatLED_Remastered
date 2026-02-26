@@ -38,11 +38,11 @@ public class EffectService
             var instance = (IEffectConfig?)Activator.CreateInstance(type);
             if (instance != null)
             {
-                list.Add(new EffectMetadata(instance.Name));
+                list.Add(new EffectMetadata(instance.Name, instance.Selectable));
             }
         }
         return list;
     }
 }
 
-public record EffectMetadata(string Name);
+public record EffectMetadata(string Name, bool Selectable);
