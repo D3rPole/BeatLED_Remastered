@@ -60,9 +60,8 @@ namespace BeatLED_Remastered.Effects.Rainbow
             
         }
 
-        public override byte[] Render()
+        public override void Render(byte[] buffer)
         {
-            byte[] rgbs = new byte[segment.Length * 3];
             float size = rainbowEffect?.Size ?? 10.0f;
             float speed = rainbowEffect?.Speed ?? 1.0f;
             for (int i = 0; i < segment.Length; i++)
@@ -72,11 +71,10 @@ namespace BeatLED_Remastered.Effects.Rainbow
                     (((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)speed) % 360000) / 100f),
                     1.0f,
                     1.0f,
-                    rgbs,
-                    segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3
+                    buffer,
+                    segment.Start * 3 + (segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3)
                 );
             }
-            return rgbs;
         }
     }
 }

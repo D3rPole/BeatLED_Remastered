@@ -55,16 +55,15 @@ namespace BeatLED_Remastered.Effects.Static
             
         }
 
-        public override byte[] Render()
+        public override void Render(byte[] buffer)
         {
             byte[] rgbs = new byte[segment.Length * 3];
             for (int i = 0; i < segment.Length; i++)
             {
-                rgbs[i * 3] = staticEffect.Color.R;
-                rgbs[i * 3 + 1] = staticEffect.Color.G;
-                rgbs[i * 3 + 2] = staticEffect.Color.B;
+                buffer[segment.Start * 3 + i * 3] = staticEffect.Color.R;
+                buffer[segment.Start * 3 + i * 3 + 1] = staticEffect.Color.G;
+                buffer[segment.Start * 3 + i * 3 + 2] = staticEffect.Color.B;
             }
-            return rgbs;
         }
     }
 }

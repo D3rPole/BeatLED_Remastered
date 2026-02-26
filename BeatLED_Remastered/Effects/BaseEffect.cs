@@ -70,7 +70,7 @@ namespace BeatLED_Remastered.Effects
             Initialize();
         }
 
-        public abstract byte[] Render();
+        public abstract void Render(byte[] buffer);
 
         public abstract void Initialize();
     }

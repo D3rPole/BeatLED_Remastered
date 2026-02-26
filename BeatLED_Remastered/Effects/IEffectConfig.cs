@@ -37,7 +37,7 @@ namespace BeatLED_Remastered.Effects
     {
         // Render method
         public IEffectConfig EffectConfig { get; }
-        public byte[] Render();
+        public void Render(byte[] buffer);
         public void Initialize();
     }
 }

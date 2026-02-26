@@ -102,14 +102,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
                 IEffectInstance? effectInstance = segment.EffectInstance;
                 if (effectInstance is null)
                     continue;
-                var colors = effectInstance.Render();
-                for (int i = 0; i < segment.Length; i++)
-                {
-                    int ledIndex = segment.Start + i;
-                    LEDs[ledIndex * 3] = colors[i * 3];
-                    LEDs[ledIndex * 3 + 1] = colors[i * 3 + 1];
-                    LEDs[ledIndex * 3 + 2] = colors[i * 3 + 2];
-                }
+                effectInstance.Render(LEDs);
             }
         }
     }

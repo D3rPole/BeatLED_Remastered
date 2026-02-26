@@ -1,5 +1,6 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
+using BeatLED_Remastered.Effects.FFT;
 using BeatLED_Remastered.Services;
 
 
@@ -16,7 +17,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
         public override Type ConfigComponent => typeof(BeatmapConfig);
 
         public override Type EffectInstance => typeof(BeatmapEffectInstance);
-        public override bool Selectable => false;
+        public override bool Selectable => true;
 
         public override void Initialize()
         {
@@ -63,9 +64,23 @@ namespace BeatLED_Remastered.Effects.Beatmap
 
         }
 
-        public override byte[] Render()
+        public override void Render(byte[] buffer)
         {
-            return null;
+            if (beatmapEffect is null)
+                return;
+            int i = 0;
+            foreach(var fixture in beatmapService.Scene)
+            {
+                foreach(var lamp in fixture.Lamps)
+                {
+                    buffer[segment.Start * 3 + i * 3] = lamp.Color.R;
+                    buffer[segment.Start * 3 + i * 3 + 1] = lamp.Color.G;
+                    buffer[segment.Start * 3 + i * 3 + 2] = lamp.Color.B;
+                    i++;
+                    if (i >= segment.Length)
+                        return;
+                }
+            }
         }
     }
 }

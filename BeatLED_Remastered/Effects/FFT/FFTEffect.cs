@@ -109,24 +109,22 @@ namespace BeatLED_Remastered.Effects.FFT
             fft.Start();
         }
 
-        public override byte[] Render()
+        public override void Render(byte[] buffer)
         {
             double brightness = fftEffect?.Brightness ?? 1.0;
-            byte[] rgbs = new byte[segment.Length * 3];
             double multiplier = fftEffect?.ValueMultiplier ?? 1.0f;
             if (fftData == null)
-                return rgbs;
+                return;
 
-            for (int i = 0; i < rgbs.Length / 3; i += 1)
+            for (int i = 0; i < segment.Length; i += 1)
             {
                 float e = (float)(fftData[i] * multiplier);
 
                 var color = fftEffect?.Spectrum.GetColorAtPosition((float)e);
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3] = (byte)(Math.Min(255, e * color.R * brightness));
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 1 : i * 3 + 1] = (byte)(Math.Min(255, e * color.G * brightness));
-                rgbs[segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 2 : i * 3 + 2] = (byte)(Math.Min(255, e * color.B * brightness));
+                buffer[segment.Start * 3 + (segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3)] = (byte)(Math.Min(255, e * color.R * brightness));
+                buffer[segment.Start * 3 + (segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 1 : i * 3 + 1)] = (byte)(Math.Min(255, e * color.G * brightness));
+                buffer[segment.Start * 3 + (segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 2 : i * 3 + 2)] = (byte)(Math.Min(255, e * color.B * brightness));
             }
-            return rgbs;
         }
     }
 }

@@ -30,7 +30,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -51,7 +53,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -72,7 +76,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -93,7 +99,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         }
@@ -132,7 +140,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         }
@@ -171,7 +181,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -192,7 +204,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         }
@@ -231,7 +245,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -252,7 +268,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -273,7 +291,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -294,7 +314,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         },
@@ -315,7 +337,9 @@
               "Size": 10.0,
               "Speed": 20.0,
               "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
             }
           }
         }

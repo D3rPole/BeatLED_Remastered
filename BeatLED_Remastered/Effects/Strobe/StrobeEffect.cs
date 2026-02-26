@@ -66,7 +66,7 @@ namespace BeatLED_Remastered.Effects.Strobe
             
         }
 
-        public override byte[] Render()
+        public override void Render(byte[] buffer)
         {
             byte[] rgbs = new byte[segment.Length * 3];
             float speed = strobeEffect?.Speed ?? 7f;
@@ -77,13 +77,17 @@ namespace BeatLED_Remastered.Effects.Strobe
                 float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
                 if (duty > dutyCycle)
                 {
-                    continue;
+                    buffer[segment.Start * 3 + i * 3] = 0;
+                    buffer[segment.Start * 3 + i * 3 + 1] = 0;
+                    buffer[segment.Start * 3 + i * 3 + 2] = 0;
                 }
-                rgbs[i * 3] = color[0];
-                rgbs[i * 3 + 1] = color[1];
-                rgbs[i * 3 + 2] = color[2];
+                else
+                {
+                    buffer[segment.Start * 3 + i * 3] = color[0];
+                    buffer[segment.Start * 3 + i * 3 + 1] = color[1];
+                    buffer[segment.Start * 3 + i * 3 + 2] = color[2];
+                }
             }
-            return rgbs;
         }
     }
 }
