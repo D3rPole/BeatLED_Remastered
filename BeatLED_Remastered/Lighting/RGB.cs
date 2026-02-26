@@ -31,13 +31,6 @@ namespace BeatLED_Remastered.Lighting
             B = 0;
         }
 
-        public void operator +=(RGB other)
-        {
-            R = (byte)Math.Max(0, Math.Min(255, R + other.R));
-            G = (byte)Math.Max(0, Math.Min(255, G + other.G));
-            B = (byte)Math.Max(0, Math.Min(255, B + other.B));
-        }
-
         public static RGB operator *(RGB rgb,float factor)
         {
             byte r = (byte)(rgb.R * factor);

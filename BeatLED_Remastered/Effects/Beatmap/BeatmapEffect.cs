@@ -16,10 +16,11 @@ namespace BeatLED_Remastered.Effects.Beatmap
         public override Type ConfigComponent => typeof(BeatmapConfig);
 
         public override Type EffectInstance => typeof(BeatmapEffectInstance);
+        public override bool Selectable => false;
 
         public override void Initialize()
         {
-            
+
         }
 
         public override IEffectConfig Clone()
@@ -40,7 +41,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
 
         ~BeatmapEffectInstance()
         {
-            
+
         }
 
         BeatmapEffect? beatmapEffect
@@ -59,7 +60,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
 
         public override void Initialize()
         {
-            
+
         }
 
         public override byte[] Render()

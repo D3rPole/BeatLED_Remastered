@@ -6,6 +6,8 @@ namespace BeatLED_Remastered.Effects
 {
     public abstract class BaseEffect : IEffectConfig
     {
+        public virtual bool Selectable => true;
+        public virtual bool Visible => true;
         public abstract string Name { get; }
 
         public abstract string Description { get; }

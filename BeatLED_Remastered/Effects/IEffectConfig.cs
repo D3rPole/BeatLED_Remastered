@@ -10,6 +10,8 @@ namespace BeatLED_Remastered.Effects
     /// </summary>
     public interface IEffectConfig
     {
+        public bool Selectable { get; }
+        public bool Visible { get; }
         // Effect Name
         public string Name { get; }
         // Effect Description
