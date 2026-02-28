@@ -1,0 +1,15 @@
+.slider-selection {
+    height: 30px;
+    position: relative;
+    width: 100%;
+    background: var(--mud-palette-primary);
+    overflow: hidden;
+}
+
+.slider-button {
+    position: relative;
+    width: 10px;
+    height: 34px;
+    background-color: var(--mud-palette-primary-darken);
+    border-radius: 4px;
+}

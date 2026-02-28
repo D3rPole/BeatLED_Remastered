@@ -3,20 +3,20 @@
 @using Blazor.Extensions.Canvas.Canvas2D
 
 <MudCard>
-    @if (fixture is null)
+    @if (Fixture is null)
     {
         <MudText>Fixture is invalid</MudText>
     }
     else
     {
-        <MudText>@fixture.Type</MudText>
+        <MudText>@Fixture.Type</MudText>
         <BECanvas Width="400" Height="10" @ref="_canvasReference" />
     }
 </MudCard>
 
     @code {
     [Parameter]
-    public IFixture fixture { get; set; }
+    public IFixture Fixture { get; set; }
 
     private Canvas2DContext _context;
     protected BECanvasComponent _canvasReference { get; set; }
@@ -34,7 +34,7 @@
         });
         base.OnInitialized();
     }
-    ~Fixture()
+    ~FixtureVisualizer()
     {
         running = false;
     }
@@ -44,7 +44,7 @@
     {
         await Task.Run(async () =>
         {
-            if (fixture is null || fixture.Lamps is null || fixture.Lamps.Count() == 0 || !running)
+            if (Fixture is null || Fixture.Lamps is null || Fixture.Lamps.Count() == 0 || !running)
             {
                 return;
             }
@@ -55,10 +55,9 @@
                 // Start batching
                 await _context.BeginBatchAsync();
 
-                for (int i = 0; i < fixture.Lamps.Count(); i++)
+                for (int i = 0; i < Fixture.Lamps.Count(); i++)
                 {
-                    fixture.Update();
-                    var color = fixture.Lamps[i].Color;
+                    var color = Fixture.Lamps[i].Color;
                     string cssColor = $"rgb({color.R},{color.G},{color.B})";
 
                     await _context.SetFillStyleAsync(cssColor);

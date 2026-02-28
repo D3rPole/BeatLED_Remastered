@@ -7,6 +7,7 @@
 @using MudBlazor.Extensions.Helper
 @using Newtonsoft.Json
 @using Nextended.Core.Contracts
+@using System.Globalization
 @inject BeatmapService beatmapService
 @inject DeviceService deviceService
 
@@ -52,8 +53,42 @@ else
                         </MudSelect>
                         <MudExRangeSlider Class="pa-4"
                                           T="int"
-                                          SizeRange="@(new MudExRange<int>(0, 100))"
-                                          @bind-Value="binding.Range" />
+                                          SizeRange="@(deviceRange)"
+                                          @bind-Value="binding.Range">
+                            <TrackTemplate Context="ctx">
+                                <div style="height: 30px;
+                                            position: relative;
+                                            width: 100%;
+                                            background: var(--mud-palette-background);
+                                            border-radius: 4px;
+                                            overflow: hidden;">
+                                    @{
+                                        var range = deviceRange.End - deviceRange.Start;
+                                        @for (int i = 0; i < range; i++)
+                                        {
+                                            @if (selectedDevice.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
+                                            {
+                                                var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
+                                                <div style="position: absolute;
+                                                height: 100%;
+                                                left: @leftPosition%;
+                                                width: 1px;
+                                                background: var(--mud-palette-primary-lighten);" />
+                                            }
+                                        }
+                                    }
+                                </div>
+                            </TrackTemplate>
+                            <SelectionTemplate>
+                                <div class="slider-selection"/>
+                            </SelectionTemplate>
+                            <ThumbEndTemplate>
+                                <div class="slider-button"/>
+                            </ThumbEndTemplate>
+                            <ThumbStartTemplate>
+                                <div class="slider-button" />
+                            </ThumbStartTemplate>
+                        </MudExRangeSlider>
                     </MudCard>
                 }
             }

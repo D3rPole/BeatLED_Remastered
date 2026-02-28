@@ -29,13 +29,17 @@ public class BeatmapService
 
     public List<IFixture> Scene { get; set; }
 
+    private Task fixtureRenderer { get; set; }
+    private const int targetFPS = 60;
+    private bool loopActive = false;
+
     public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService)
     {
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
         beatmapPlayer.OnBeatmapEvent += (BeatmapEventArgs args) =>
         {
-            if(Scene is null)
+            if (Scene is null)
                 return;
             foreach (var fixture in Scene)
             {
@@ -48,7 +52,7 @@ public class BeatmapService
             return;
         }
         Environments = new();
-        foreach(var file in Directory.EnumerateFiles("Environments"))
+        foreach (var file in Directory.EnumerateFiles("Environments"))
         {
             Environments.Add(Path.GetFileNameWithoutExtension(file));
         }
@@ -56,7 +60,7 @@ public class BeatmapService
 
     public async Task RefreshBeatmaps()
     {
-        
+
         Refreshing = true;
         CurrentDirectory = mainDirectory;
         try
@@ -78,14 +82,14 @@ public class BeatmapService
 
     public void InitializeScene(string Environment)
     {
-        if(File.Exists($"Environments\\{Environment}.json"))
+        if (File.Exists($"Environments\\{Environment}.json"))
         {
             var json = File.ReadAllText($"Environments\\{Environment}.json");
             var beatmapScene = JsonConvert.DeserializeObject<List<Lighting.EnvironmentItem>>(json);
-            if(beatmapScene is null)
+            if (beatmapScene is null)
                 return;
             Scene = new();
-            foreach(var item in beatmapScene)
+            foreach (var item in beatmapScene)
             {
                 Scene.Add(item.ToFixture());
             }
@@ -120,15 +124,47 @@ public class BeatmapService
     {
         beatmapPlayer.Play(beatmap);
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
+        loopActive = true;
+        fixtureRenderer = Task.Run(() =>
+        {
+            Loop();
+        });
     }
 
     public void PauseBeatmap()
     {
         beatmapPlayer.Pause();
+        if (beatmapPlayer.IsPaused)
+        {
+            loopActive = false;
+            return;
+        }
+        fixtureRenderer = Task.Run(() =>
+        {
+            Loop();
+        });
     }
 
     public void StopBeatmap()
     {
         beatmapPlayer.Stop();
+        loopActive = false;
+    }
+
+    private void Loop()
+    {
+        while (loopActive)
+        {
+            RenderFixtures();
+            Thread.Sleep(1000 / targetFPS);
+        }
+    }
+
+    public void RenderFixtures()
+    {
+        foreach (var fixture in Scene)
+        {
+            fixture.Render();
+        }
     }
 }

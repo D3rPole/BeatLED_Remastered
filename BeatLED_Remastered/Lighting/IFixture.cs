@@ -6,7 +6,7 @@ namespace BeatLED_Remastered.Lighting
     {
         public Lamp[] Lamps { get; set; }
         public BeatmapEventType Type { get; set; }
-        public void Update();
+        public void Render();
         public void ApplyEvent(BeatmapLightEvent beatmapEvent);
     }
 }

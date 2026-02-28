@@ -66,7 +66,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
 
         public override void Render(byte[] buffer)
         {
-            if (beatmapEffect is null)
+            if (beatmapEffect is null || beatmapService is null || beatmapService.Scene is null || beatmapService.Scene.Count() == 0)
                 return;
             int i = 0;
             foreach(var fixture in beatmapService.Scene)

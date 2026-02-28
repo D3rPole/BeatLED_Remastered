@@ -24,7 +24,7 @@ namespace BeatLED_Remastered.Lighting.Fixtures
             }
         }
 
-        public void Update()
+        public void Render()
         {
             foreach (var lamp in Lamps)
             {
