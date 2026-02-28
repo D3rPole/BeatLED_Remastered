@@ -13,6 +13,7 @@ public class BeatmapService
     public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
     public BeatmapDirectory? CurrentDirectory { get; private set; }
     public BeatmapDirectory? mainDirectory { get; private set; }
+    public string currentEnvironment => beatmapPlayer.CurrentBeatmap?.BeatmapInfo.EnvironmentName ?? "DefaultEnvironment";
     public List<string> Environments { get; set; }
     public bool Refreshing { get; private set; }
 
@@ -29,7 +30,6 @@ public class BeatmapService
 
     public List<IFixture> Scene { get; set; }
 
-    private Task fixtureRenderer { get; set; }
     private const int targetFPS = 60;
     private bool loopActive = false;
 
@@ -125,7 +125,7 @@ public class BeatmapService
         beatmapPlayer.Play(beatmap);
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
         loopActive = true;
-        fixtureRenderer = Task.Run(() =>
+        Task.Run(() =>
         {
             Loop();
         });
@@ -139,7 +139,7 @@ public class BeatmapService
             loopActive = false;
             return;
         }
-        fixtureRenderer = Task.Run(() =>
+        Task.Run(() =>
         {
             Loop();
         });

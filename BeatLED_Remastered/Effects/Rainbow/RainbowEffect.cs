@@ -37,7 +37,7 @@ namespace BeatLED_Remastered.Effects.Rainbow
 
     public class RainbowInstance : BaseEffectInstance
     {
-        public RainbowInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        public RainbowInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 

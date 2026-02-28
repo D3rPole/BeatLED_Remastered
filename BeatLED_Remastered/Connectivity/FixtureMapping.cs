@@ -10,6 +10,7 @@ namespace BeatLED_Remastered.Connectivity
         public BeatmapEventType beatmapEventType { get; set; }
         public int StartIndex { get; set; }
         public int EndIndex { get; set; }
+        public int Length => EndIndex - StartIndex;
         public bool Reverse { get; set; }
 
         [JsonIgnore]

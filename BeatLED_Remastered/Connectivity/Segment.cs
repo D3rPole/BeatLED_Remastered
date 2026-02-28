@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Effects;
+using System.Text.Json.Serialization;
 
 namespace BeatLED_Remastered.Connectivity
 {
@@ -8,11 +9,14 @@ namespace BeatLED_Remastered.Connectivity
         public int Stop { get; set; }
         public bool Reverse { get; set; }
         public int Length { get => Stop - Start; }
+
+        [JsonIgnore]
         public IEffectConfig? Effect
         {
             get;
             set;
         }
+        [JsonIgnore]
         public IEffectInstance? EffectInstance { get; set; }
     }
 }

@@ -72,7 +72,7 @@ namespace BeatLED_Remastered.Effects.FFT
         private double[] fftData;
         private Services.FFT fft;
 
-        public FFTInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        public FFTInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 

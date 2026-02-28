@@ -1,6 +1,7 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Effects.FFT;
+using BeatLED_Remastered.Lighting.Fixtures;
 using BeatLED_Remastered.Services;
 
 
@@ -35,7 +36,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
     {
         private BeatmapService beatmapService;
 
-        public BeatmapEffectInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        public BeatmapEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
             beatmapService = Program.Services.GetRequiredService<BeatmapService>();
         }
@@ -68,19 +69,42 @@ namespace BeatLED_Remastered.Effects.Beatmap
         {
             if (beatmapEffect is null || beatmapService is null || beatmapService.Scene is null || beatmapService.Scene.Count() == 0)
                 return;
-            int i = 0;
-            foreach(var fixture in beatmapService.Scene)
+
+            List<FixtureBinding> bindings;
+            if (!device.FixtureBindings.TryGetValue(beatmapService.currentEnvironment, out bindings))
             {
-                foreach(var lamp in fixture.Lamps)
+                if(!device.FixtureBindings.TryGetValue("DefaultEnvironment", out bindings))
                 {
-                    buffer[segment.Start * 3 + i * 3] = lamp.Color.R;
-                    buffer[segment.Start * 3 + i * 3 + 1] = lamp.Color.G;
-                    buffer[segment.Start * 3 + i * 3 + 2] = lamp.Color.B;
-                    i++;
-                    if (i >= segment.Length)
-                        return;
+                    return;
                 }
             }
+            foreach(var binding in bindings)
+            {
+                if(binding.StartIndex < segment.Start && binding.EndIndex < segment.Start)
+                    continue;
+                if (binding.StartIndex > segment.Stop && binding.EndIndex > segment.Stop)
+                    continue;
+                RenderFixture(buffer, binding);
+            }
+        }
+
+        private void RenderFixture(byte[] buffer, FixtureBinding binding)
+        {
+            beatmapService.Scene.ForEach(e =>
+            {
+                if (e.Type == binding.beatmapEventType)
+                {
+                    switch(e)
+                    {
+                        case StaticFixture staticFixture:
+                            for(int i = 0; i < binding.Length; i++)
+                            {
+                                SetBufferColor(buffer, binding.StartIndex + i, staticFixture.GetColorAtPosition((i / (float)binding.Length)));
+                            }
+                            break;
+                    }
+                }
+            });
         }
     }
 }

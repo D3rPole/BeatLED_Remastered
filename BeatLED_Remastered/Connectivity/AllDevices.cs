@@ -7,9 +7,9 @@ namespace BeatLED_Remastered.Connectivity
      * Eg: Home -> All Devices list option
      * This will throw NotImplementedException for all members
      */
-    public class AllDevices : IDevice
+    public class AllDevices : BaseDevice
     {
-        public string DeviceType => "AllDevices";
+        public override string DeviceType => "AllDevices";
         private static AllDevices? _instance;
         public static AllDevices Instance
         {
@@ -22,35 +22,35 @@ namespace BeatLED_Remastered.Connectivity
                 return _instance;
             }
         }
-        public string ID { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public string Name { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public DateTime CreationDate { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public override string ID { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public override string Name { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public override DateTime CreationDate { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-        public string LogoPath => throw new NotImplementedException();
+        public override string LogoPath => throw new NotImplementedException();
 
-        public IEffectConfig DeviceEffect { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public List<Segment> Segments { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public override IEffectConfig DeviceEffect { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public override List<Segment> Segments { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-        public Type CreateDeviceForm => throw new NotImplementedException();
+        public override Type CreateDeviceForm => throw new NotImplementedException();
 
-        public Type DeviceManagerItem => throw new NotImplementedException();
+        public override Type DeviceManagerItem => throw new NotImplementedException();
 
-        public bool Connect()
+        public override bool Connect()
         {
             throw new NotImplementedException();
         }
 
-        public void Disconnect()
+        public override void Disconnect()
         {
             throw new NotImplementedException();
         }
 
-        public void SendData()
+        public override void SendData()
         {
             throw new NotImplementedException();
         }
 
-        public void Update()
+        public override void Update()
         {
             throw new NotImplementedException();
         }

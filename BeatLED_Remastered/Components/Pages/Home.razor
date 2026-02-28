@@ -271,13 +271,13 @@
                 if (selectedSegment != null)
                 {
                     selectedSegment.Effect = selectedEffect;
-                    selectedSegment.EffectInstance = selectedEffect.CreateInstance(selectedSegment);
+                    selectedSegment.EffectInstance = selectedEffect.CreateInstance(selectedSegment, selectedDevice);
                 }
                 else
                 {
                     selectedDevice.DeviceEffect = selectedEffect;
                     foreach (var segment in ((WLED)selectedDevice).Segments)
-                        segment.EffectInstance = selectedDevice.DeviceEffect.CreateInstance(segment);
+                        segment.EffectInstance = selectedDevice.DeviceEffect.CreateInstance(segment, selectedDevice);
                 }
             };
 
@@ -307,7 +307,7 @@
                 foreach (var segment in ((WLED)device).Segments)
                 {
                     segment.Effect = null;
-                    segment.EffectInstance = selectedEffect?.CreateInstance(segment);
+                    segment.EffectInstance = selectedEffect?.CreateInstance(segment, device);
                 }
             }
         }
@@ -317,13 +317,13 @@
             foreach (var segment in ((WLED)selectedDevice).Segments)
             {
                 segment.Effect = null;
-                segment.EffectInstance = selectedEffect?.CreateInstance(segment);
+                segment.EffectInstance = selectedEffect?.CreateInstance(segment, selectedDevice);
             }
         }
         else if (selectedSegment is not null)
         {
             selectedSegment.Effect = selectedEffect;
-            selectedSegment.EffectInstance = selectedEffect?.CreateInstance(selectedSegment);
+            selectedSegment.EffectInstance = selectedEffect?.CreateInstance(selectedSegment, selectedDevice);
         }
 
         StateHasChanged();

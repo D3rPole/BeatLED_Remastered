@@ -43,7 +43,7 @@ namespace BeatLED_Remastered.Effects.Strobe
 
     public class StrobeInstance : BaseEffectInstance
     {
-        public StrobeInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        public StrobeInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 

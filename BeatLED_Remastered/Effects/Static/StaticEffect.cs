@@ -33,7 +33,7 @@ namespace BeatLED_Remastered.Effects.Static
 
     public class StaticEffectInstance : BaseEffectInstance
     {
-        public StaticEffectInstance(Segment segment, IEffectConfig effectConfig) : base(segment, effectConfig)
+        public StaticEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 

@@ -21,16 +21,14 @@
           "Length": 50,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -44,16 +42,14 @@
           "Length": 50,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -67,16 +63,14 @@
           "Length": 64,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -90,16 +84,14 @@
           "Length": 66,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -131,16 +123,14 @@
           "Length": 10,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -172,16 +162,14 @@
           "Length": 63,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -195,16 +183,14 @@
           "Length": 94,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -236,16 +222,14 @@
           "Length": 126,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -259,16 +243,14 @@
           "Length": 125,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -282,16 +264,14 @@
           "Length": 32,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -305,16 +285,14 @@
           "Length": 32,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -328,16 +306,14 @@
           "Length": 42,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Rainbow.RainbowEffect, BeatLED_Remastered",
-              "Name": "Rainbow",
-              "Description": "Sliding Rainbow",
-              "Type": "Light",
-              "Size": 10.0,
-              "Speed": 20.0,
-              "ConfigComponent": "BeatLED_Remastered.Effects.Rainbow.RainbowConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Rainbow.RainbowInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -352,31 +328,47 @@
             "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
             "beatmapEventType": 2,
             "StartIndex": 10,
-            "EndIndex": 81,
+            "EndIndex": 25,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
               "Start": 10,
-              "End": 81,
+              "End": 25,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 71.0
+                "Delta": 15.0
               }
             }
           },
           {
             "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
             "beatmapEventType": 4,
-            "StartIndex": 7,
-            "EndIndex": 23,
+            "StartIndex": 30,
+            "EndIndex": 46,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 7,
-              "End": 23,
+              "Start": 30,
+              "End": 46,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
                 "Delta": 16.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
+            "beatmapEventType": 0,
+            "StartIndex": 61,
+            "EndIndex": 95,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 61,
+              "End": 95,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 34.0
               }
             }
           }

@@ -26,7 +26,7 @@ namespace BeatLED_Remastered.Effects
         public event Action OnChanged;
         public IEffectConfig Clone();
         public void Initialize();
-        public IEffectInstance CreateInstance(Segment segment);
+        public IEffectInstance CreateInstance(Segment segment, IDevice device);
     }
 
     /// <summary>
