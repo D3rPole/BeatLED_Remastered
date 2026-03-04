@@ -4,212 +4,11 @@
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
       "DeviceType": "WLED",
-      "ID": "8db47a6c-8b39-4a4b-87d9-11af1154e34e",
-      "Name": "Bild LEDs",
-      "IPAddress": "192.168.178.67",
-      "Port": 21324,
-      "CreationDate": "2026-02-14T18:08:46.7605778+01:00",
-      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "LEDCount": 230,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 50,
-          "Reverse": false,
-          "Length": 50,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 50,
-          "Stop": 100,
-          "Reverse": true,
-          "Length": 50,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 100,
-          "Stop": 164,
-          "Reverse": false,
-          "Length": 64,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 164,
-          "Stop": 230,
-          "Reverse": false,
-          "Length": 66,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        }
-      ],
-      "DeviceEffect": null,
-      "FixtureBindings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
-      }
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "DeviceType": "WLED",
-      "ID": "61d54b7c-ff8c-41b9-ab0d-68f48f8d11d9",
-      "Name": "Shisha LEDs",
-      "IPAddress": "192.168.178.72",
-      "Port": 21324,
-      "CreationDate": "2026-02-14T18:08:47.0782766+01:00",
-      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "LEDCount": 10,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 10,
-          "Reverse": false,
-          "Length": 10,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        }
-      ],
-      "DeviceEffect": null,
-      "FixtureBindings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
-      }
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "DeviceType": "WLED",
-      "ID": "58141449-4da7-4d96-93b3-d6a6573a958f",
-      "Name": "Bar top LEDs",
-      "IPAddress": "192.168.178.76",
-      "Port": 21324,
-      "CreationDate": "2026-02-14T18:09:03.9423925+01:00",
-      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "LEDCount": 157,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 63,
-          "Reverse": false,
-          "Length": 63,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        },
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 63,
-          "Stop": 157,
-          "Reverse": true,
-          "Length": 94,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        }
-      ],
-      "DeviceEffect": null,
-      "FixtureBindings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
-      }
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "DeviceType": "WLED",
-      "ID": "cb4e62a4-2d02-4e09-a0c1-9acab041f431",
-      "Name": "Bar Center LEDs",
+      "ID": "c4d9aba9-e603-4157-bd11-dea076ceafaf",
+      "Name": "Bar Center LED",
       "IPAddress": "192.168.178.73",
       "Port": 21324,
-      "CreationDate": "2026-02-14T18:09:15.8122843+01:00",
+      "CreationDate": "2026-02-28T20:22:03.7147778+01:00",
       "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 357,
@@ -321,54 +120,243 @@
         }
       ],
       "DeviceEffect": null,
-      "FixtureBindings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
+      "FixtureMappings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
+      "ID": "22557d1e-e717-415d-848a-21383a1bf7a9",
+      "Name": "Shisha LEDs",
+      "IPAddress": "192.168.178.72",
+      "Port": 21324,
+      "CreationDate": "2026-02-28T20:22:04.0489168+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "LEDCount": 10,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 10,
+          "Reverse": false,
+          "Length": 10,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        }
+      ],
+      "DeviceEffect": null,
+      "FixtureMappings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
+      "ID": "f9650a95-08e0-413e-96f5-c83947646eab",
+      "Name": "Bar top LEDs",
+      "IPAddress": "192.168.178.76",
+      "Port": 21324,
+      "CreationDate": "2026-02-28T20:22:04.5101447+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "LEDCount": 157,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 63,
+          "Reverse": false,
+          "Length": 63,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 63,
+          "Stop": 157,
+          "Reverse": true,
+          "Length": 94,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        }
+      ],
+      "DeviceEffect": null,
+      "FixtureMappings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
+      "ID": "eeae0899-6ed3-499f-a9b6-3cd56d8bfde7",
+      "Name": "Bild LEDs",
+      "IPAddress": "192.168.178.67",
+      "Port": 21324,
+      "CreationDate": "2026-02-28T20:22:16.0544448+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "LEDCount": 230,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 50,
+          "Reverse": false,
+          "Length": 50,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 50,
+          "Stop": 100,
+          "Reverse": true,
+          "Length": 50,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 100,
+          "Stop": 164,
+          "Reverse": false,
+          "Length": 64,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        },
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 164,
+          "Stop": 230,
+          "Reverse": false,
+          "Length": 66,
+          "Effect": null,
+          "EffectInstance": {
+            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "EffectConfig": {
+              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+              "Name": "Beatmap",
+              "Description": "Beatmap",
+              "Type": "Beatmap",
+              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Selectable": true,
+              "Visible": true
+            }
+          }
+        }
+      ],
+      "DeviceEffect": null,
+      "FixtureMappings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
         "DefaultEnvironment": [
           {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
-            "beatmapEventType": 2,
-            "StartIndex": 10,
-            "EndIndex": 25,
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 1,
+            "StartIndex": 112,
+            "EndIndex": 156,
+            "Length": 44,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 10,
-              "End": 25,
+              "Start": 112,
+              "End": 156,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 15.0
+                "Delta": 44.0
               }
             }
           },
           {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
             "beatmapEventType": 4,
-            "StartIndex": 30,
-            "EndIndex": 46,
+            "StartIndex": 0,
+            "EndIndex": 0,
+            "Length": 0,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 30,
-              "End": 46,
+              "Start": 0,
+              "End": 0,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 16.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureBinding, BeatLED_Remastered",
-            "beatmapEventType": 0,
-            "StartIndex": 61,
-            "EndIndex": 95,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 61,
-              "End": 95,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 34.0
+                "Delta": 0.0
               }
             }
           }
@@ -378,11 +366,11 @@
   ],
   "General": {
     "$type": "BeatLED_Remastered.Configuration.GeneralConfig, BeatLED_Remastered",
-    "BeatmapDirectory": "C:\\Users\\Irek\\BSManager\\BSInstances\\1.40.8\\Beat Saber_Data\\CustomLevels"
+    "BeatmapDirectory": "C:\\Users\\Irek\\BSManager\\SharedContent\\SharedMaps\\CustomLevels"
   },
   "Audio": {
     "$type": "BeatLED_Remastered.Configuration.AudioConfig, BeatLED_Remastered",
     "BufferSize": 1024,
-    "CaptureDeviceId": "{0.0.0.00000000}.{ae19591a-4d2b-4d3f-ab2f-e6bb876159f4}"
+    "CaptureDeviceId": "{0.0.0.00000000}.{bfe7c8e6-7e59-47f0-8cba-1849b8f7a609}"
   }
 }

@@ -13,6 +13,7 @@ namespace BeatLED_Remastered.Connectivity
         public IEffectConfig DeviceEffect { get; set; }
         public List<Segment> Segments { get; set; }
         public string LogoPath { get; }
+        public int LEDCount { get; set; }
         public Type CreateDeviceForm { get; }
         public Type DeviceManagerItem { get; }
         public bool Connect();

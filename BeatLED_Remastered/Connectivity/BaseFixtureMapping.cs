@@ -5,13 +5,15 @@ using System.Text.Json.Serialization;
 
 namespace BeatLED_Remastered.Connectivity
 {
-    public class FixtureBinding
+    public abstract class BaseFixtureMapping
     {
         public BeatmapEventType beatmapEventType { get; set; }
         public int StartIndex { get; set; }
         public int EndIndex { get; set; }
         public int Length => EndIndex - StartIndex;
         public bool Reverse { get; set; }
+        [JsonIgnore]
+        public virtual string Name { get; }
 
         [JsonIgnore]
         public IRange<int> Range

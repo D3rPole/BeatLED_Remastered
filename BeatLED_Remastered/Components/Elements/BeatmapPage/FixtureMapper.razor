@@ -1,4 +1,5 @@
 ﻿@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.FixtureMappings
 @using BeatLED_Remastered.Connectivity.WLED
 @using BeatLED_Remastered.Lighting
 @using BeatLED_Remastered.Services
@@ -10,6 +11,7 @@
 @using System.Globalization
 @inject BeatmapService beatmapService
 @inject DeviceService deviceService
+@inject IDialogService dialogService
 
 @if (devices is null || devices.Count() == 0)
 {
@@ -36,59 +38,66 @@ else
 
         @if (environment is not null && selectedBaseDevice is not null)
         {
-            @if (fixtureBindings is null || fixtureBindings.Count() == 0)
+            @if (fixtureMappings is null || fixtureMappings.Count() == 0)
             {
                 <MudText>No fixture bindings for this environment</MudText>
             }
             else
             {
-                @foreach (var binding in fixtureBindings)
+                @foreach (var mapping in fixtureMappings)
                 {
                     <MudCard Class="ma-2">
-                        <MudSelect Class="pa-2" T="BeatmapEventType" @bind-Value="@binding.beatmapEventType">
-                            @foreach (var item in environment)
-                            {
-                                <MudSelectItem Value="@((BeatmapEventType)item.id)">@item.name</MudSelectItem>
-                            }
-                        </MudSelect>
-                        <MudExRangeSlider Class="pa-4"
-                                          T="int"
-                                          SizeRange="@(deviceRange)"
-                                          @bind-Value="binding.Range">
-                            <TrackTemplate Context="ctx">
-                                <div style="height: 30px;
-                                            position: relative;
-                                            width: 100%;
-                                            background: var(--mud-palette-background);
-                                            border-radius: 4px;
-                                            overflow: hidden;">
-                                    @{
-                                        var range = deviceRange.End - deviceRange.Start;
-                                        @for (int i = 0; i < range; i++)
-                                        {
-                                            @if (selectedDevice.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
+                        <MudText>@(environment.Where(t => t.id == (int)mapping.beatmapEventType).ToList()[0].name)</MudText>
+                        <MudText>@mapping.Name</MudText>
+                        <div class="d-flex flex-row">
+                            <MudExRangeSlider Class="pa-4"
+                                              T="int"
+                                              SizeRange="@(deviceRange)"
+                                              @bind-Value="mapping.Range">
+                                <TrackTemplate Context="ctx">
+                                    <div class="slider-track">
+                                        @{
+                                            var range = deviceRange.End - deviceRange.Start;
+                                            @for (int i = 0; i < range; i++)
                                             {
-                                                var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
-                                                <div style="position: absolute;
-                                                height: 100%;
-                                                left: @leftPosition%;
-                                                width: 1px;
-                                                background: var(--mud-palette-primary-lighten);" />
+                                                @if (selectedDevice.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
+                                                {
+                                                    var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
+                                                    <div style="position: absolute;
+                                                                                        height: 100%;
+                                                                                        left: @leftPosition%;
+                                                                                        width: 1px;
+                                                                                        background: var(--mud-palette-primary-lighten);" />
+                                                }
                                             }
                                         }
-                                    }
+                                    </div>
+                                </TrackTemplate>
+                                <SelectionTemplate>
+                                    <div class="slider-selection" />
+                                </SelectionTemplate>
+                                <ThumbEndTemplate>
+                                    <div class="slider-button" />
+                                </ThumbEndTemplate>
+                                <ThumbStartTemplate>
+                                    <div class="slider-button" />
+                                </ThumbStartTemplate>
+                            </MudExRangeSlider>
+                            <MudIconButton OnClick="@(() => RemoveMapping(mapping))" Icon="@Icons.Material.Filled.Remove"/>
+                        </div>
+                        @if (mapping is LaserFixtureMapping laserFixtureMapping)
+                        {
+                            <div class="d-flex flex-row">
+                                <div>
+                                    <MudText>Clip edges</MudText>
+                                    <MudSwitch @bind-Value="@laserFixtureMapping.ClipEdges" />
                                 </div>
-                            </TrackTemplate>
-                            <SelectionTemplate>
-                                <div class="slider-selection"/>
-                            </SelectionTemplate>
-                            <ThumbEndTemplate>
-                                <div class="slider-button"/>
-                            </ThumbEndTemplate>
-                            <ThumbStartTemplate>
-                                <div class="slider-button" />
-                            </ThumbStartTemplate>
-                        </MudExRangeSlider>
+                                <div>
+                                    <MudText>Blur</MudText>
+                                    <MudSlider @bind-Value="@laserFixtureMapping.Blur" />
+                                </div>
+                            </div>
+                        }
                     </MudCard>
                 }
             }
@@ -116,7 +125,7 @@ else
     private IRange<int> deviceRange { get; set; }
     private List<EnvironmentItem>? environment { get; set; }
     private BaseDevice? selectedBaseDevice { get; set; }
-    private List<FixtureBinding>? fixtureBindings => selectedBaseDevice?.FixtureBindings.GetValueOrDefault(selectedEnvironment);
+    private List<BaseFixtureMapping>? fixtureMappings => selectedBaseDevice?.FixtureMappings.GetValueOrDefault(selectedEnvironment);
     private List<IDevice> devices { get; set; }
     private List<string> environments { get; set; }
 
@@ -153,18 +162,36 @@ else
         }
     }
 
-    private void NewBinding()
+    private async void NewBinding()
     {
         if (selectedBaseDevice is null)
             return;
 
-        if (fixtureBindings is null)
-            selectedBaseDevice.FixtureBindings = new();
+        if (environment is null)
+            return;
 
-        if (!selectedBaseDevice.FixtureBindings.ContainsKey(selectedEnvironment))
-            selectedBaseDevice.FixtureBindings.Add(selectedEnvironment, new());
+        if (fixtureMappings is null)
+            selectedBaseDevice.FixtureMappings = new();
 
-        fixtureBindings?.Add(new());
+        if (!selectedBaseDevice.FixtureMappings.ContainsKey(selectedEnvironment))
+            selectedBaseDevice.FixtureMappings.Add(selectedEnvironment, new());
+
+        var parameters = new DialogParameters<NewFixtureMappingDialog>
+        {
+            { x => x.Environment, environment }
+        };
+
+        var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
+
+        var dialog = await dialogService.ShowAsync<NewFixtureMappingDialog>("New Mapping", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is null || result.Canceled)
+            return;
+
+        fixtureMappings.Add((BaseFixtureMapping)result.Data);
+
+        InvokeAsync(StateHasChanged);
     }
 
     private void SavePressed()
@@ -172,5 +199,14 @@ else
         if (selectedBaseDevice is null)
             return;
         deviceService.SaveDevice(selectedBaseDevice);
+    }
+
+    private void RemoveMapping(BaseFixtureMapping baseFixtureMapping)
+    {
+        if (fixtureMappings is null)
+            return;
+        if (baseFixtureMapping is null)
+            return;
+        fixtureMappings.Remove(baseFixtureMapping);
     }
 }

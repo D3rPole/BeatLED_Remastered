@@ -1,8 +1,11 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
+using BeatLED_Remastered.Connectivity.FixtureMappings;
 using BeatLED_Remastered.Effects.FFT;
+using BeatLED_Remastered.Lighting;
 using BeatLED_Remastered.Lighting.Fixtures;
 using BeatLED_Remastered.Services;
+using System.Drawing;
 
 
 namespace BeatLED_Remastered.Effects.Beatmap
@@ -70,17 +73,17 @@ namespace BeatLED_Remastered.Effects.Beatmap
             if (beatmapEffect is null || beatmapService is null || beatmapService.Scene is null || beatmapService.Scene.Count() == 0)
                 return;
 
-            List<FixtureBinding> bindings;
-            if (!device.FixtureBindings.TryGetValue(beatmapService.currentEnvironment, out bindings))
+            List<BaseFixtureMapping> bindings;
+            if (!device.FixtureMappings.TryGetValue(beatmapService.currentEnvironment, out bindings))
             {
-                if(!device.FixtureBindings.TryGetValue("DefaultEnvironment", out bindings))
+                if (!device.FixtureMappings.TryGetValue("DefaultEnvironment", out bindings))
                 {
                     return;
                 }
             }
-            foreach(var binding in bindings)
+            foreach (var binding in bindings)
             {
-                if(binding.StartIndex < segment.Start && binding.EndIndex < segment.Start)
+                if (binding.StartIndex < segment.Start && binding.EndIndex < segment.Start)
                     continue;
                 if (binding.StartIndex > segment.Stop && binding.EndIndex > segment.Stop)
                     continue;
@@ -88,23 +91,33 @@ namespace BeatLED_Remastered.Effects.Beatmap
             }
         }
 
-        private void RenderFixture(byte[] buffer, FixtureBinding binding)
+        private void RenderFixture(byte[] buffer, BaseFixtureMapping mapping)
         {
-            beatmapService.Scene.ForEach(e =>
+            foreach (var fixture in beatmapService.Scene)
             {
-                if (e.Type == binding.beatmapEventType)
+                if (fixture.Type == mapping.beatmapEventType)
                 {
-                    switch(e)
+                    switch (mapping)
                     {
-                        case StaticFixture staticFixture:
-                            for(int i = 0; i < binding.Length; i++)
-                            {
-                                SetBufferColor(buffer, binding.StartIndex + i, staticFixture.GetColorAtPosition((i / (float)binding.Length)));
-                            }
+                        case StaticFixtureMapping staticMapping:
+                            RenderStaticMapping(buffer, staticMapping, fixture);
                             break;
+                        
                     }
                 }
-            });
+            }
+        }
+
+        private void RenderStaticMapping(byte[] buffer, StaticFixtureMapping staticFixtureMapping, BaseFixture fixture)
+        {
+            for (int i = segment.Start; i < segment.Stop; i++)
+            {
+                if (i < staticFixtureMapping.StartIndex || i > staticFixtureMapping.EndIndex)
+                    continue;
+                float position = (i - staticFixtureMapping.StartIndex) / staticFixtureMapping.Length;
+                var color = fixture.GetColorAtPosition(position);
+                SetBufferColor(buffer, i, color);
+            }
         }
     }
 }

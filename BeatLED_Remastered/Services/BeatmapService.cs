@@ -28,7 +28,7 @@ public class BeatmapService
     public RGB Color1 => RGB.FromBeatSaberColor(beatmapPlayer.CurrentBeatmap.BeatmapInfo.Color1) ?? new();
     public RGB White => new RGB(255, 255, 255);
 
-    public List<IFixture> Scene { get; set; }
+    public List<BaseFixture> Scene { get; set; }
 
     private const int targetFPS = 60;
     private bool loopActive = false;

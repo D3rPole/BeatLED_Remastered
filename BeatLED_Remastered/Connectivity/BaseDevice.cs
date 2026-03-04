@@ -26,6 +26,8 @@ namespace BeatLED_Remastered.Connectivity
         public abstract void Update();
 
         // List of Mapping for each environment
-        public Dictionary<string, List<FixtureBinding>> FixtureBindings { get; set; } = new();
+        public Dictionary<string, List<BaseFixtureMapping>> FixtureMappings { get; set; } = new();
+
+        public abstract int LEDCount { get; set; }
     }
 }

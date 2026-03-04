@@ -1,0 +1,74 @@
+﻿@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.FixtureMappings
+@using BeatLED_Remastered.Lighting
+@using BeatLED_Remastered.Services
+@using BeatmapPlayer.Beatsaber
+@inject BeatmapService beatmapService
+
+<div class="ma-4">
+    <MudSelect Class="ma-2" T="Type" Placeholder="Mapping type" @bind-Value="@selectedMapping">
+        @foreach (var item in MappingType)
+        {
+            <MudSelectItem Value="@item.Item1">@item.Item2</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect Class="ma-2" Placeholder="Fixture" T="EnvironmentItem" @bind-Value="@selectedFixture">
+        @foreach (var environment in Environment)
+        {
+            <MudSelectItem Value="@environment">@environment.name</MudSelectItem>
+        }
+    </MudSelect>
+    <div class="d-flex flex-row">
+        <MudButton Variant="Variant.Filled"
+                   Class="ma-2"
+                   Color="MudBlazor.Color.Primary"
+                   OnClick="CreateMapping">
+            Create
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="MudBlazor.Color.Error"
+                   Class="ma-2"
+                   OnClick="Cancel">
+            Cancel
+        </MudButton>
+    </div>
+</div>
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public List<EnvironmentItem> Environment { get; set; }
+
+    private EnvironmentItem selectedFixture { get; set; }
+
+    private List<(Type, string)> MappingType = [
+        (typeof(StaticFixtureMapping), "Static mapping"),
+        (typeof(LaserFixtureMapping), "Laser mapping")
+    ];
+    private Type selectedMapping { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+    }
+
+    private void CreateMapping(MouseEventArgs args)
+    {
+        if (selectedMapping == typeof(StaticFixtureMapping))
+        {
+            MudDialog.Close<BaseFixtureMapping>(new StaticFixtureMapping((BeatmapEventType)selectedFixture.id));
+            return;
+        }
+        if (selectedMapping == typeof(LaserFixtureMapping))
+        {
+            MudDialog.Close<BaseFixtureMapping>(new LaserFixtureMapping((BeatmapEventType)selectedFixture.id));
+            return;
+        }
+    }
+
+    private void Cancel(MouseEventArgs args)
+    {
+        MudDialog.Cancel();
+    }
+}

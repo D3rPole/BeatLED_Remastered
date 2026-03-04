@@ -82,7 +82,7 @@ namespace BeatLED_Remastered.Effects
 
         protected void SetBufferColor(byte[] buffer, int index, RGB color)
         {
-            if (index < 0 || index >= segment.Length)
+            if (index < 0 || index >= segment.Stop)
                 return;
             int bufferIndex = index * 3;
             buffer[bufferIndex] = color.R;
@@ -90,15 +90,14 @@ namespace BeatLED_Remastered.Effects
             buffer[bufferIndex + 2] = color.B;
         }
 
-        protected void SetBufferColor(byte[] buffer, int index, byte r, byte g, byte b)
+        protected void AddBufferColor(byte[] buffer, int index, RGB color)
         {
-            if (index < 0 || index >= segment.Length)
+            if (index < 0 || index >= segment.Stop)
                 return;
             int bufferIndex = index * 3;
-            buffer[bufferIndex] = r;
-            buffer[bufferIndex + 1] = g;
-            buffer[bufferIndex + 2] = b;
+            buffer[bufferIndex] = (byte)Math.Min(255, buffer[bufferIndex] + color.R);
+            buffer[bufferIndex + 1] = (byte)Math.Min(255, buffer[bufferIndex + 1] + color.G);
+            buffer[bufferIndex + 2] = (byte)Math.Min(255, buffer[bufferIndex + 2] + color.B);
         }
     }
-
 }

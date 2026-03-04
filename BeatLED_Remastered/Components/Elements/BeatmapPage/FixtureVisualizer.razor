@@ -14,9 +14,9 @@
     }
 </MudCard>
 
-    @code {
+@code {
     [Parameter]
-    public IFixture Fixture { get; set; }
+    public BaseFixture Fixture { get; set; }
 
     private Canvas2DContext _context;
     protected BECanvasComponent _canvasReference { get; set; }

@@ -24,7 +24,7 @@
 
     public class LED
     {
-        public uint total { get; set; }
+        public int total { get; set; }
         public int maxpwr { get; set; }
     }
 

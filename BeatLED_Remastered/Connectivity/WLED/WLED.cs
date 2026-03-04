@@ -20,7 +20,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
         public override DateTime CreationDate { get; set; }
         public override Type CreateDeviceForm => typeof(CreateDevice);
         public override Type DeviceManagerItem => typeof(DeviceManagerItem);
-        public uint LEDCount
+        public override int LEDCount
         {
             get
             {
@@ -32,7 +32,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
                 ledCount = value;
             }
         }
-        private uint ledCount;
+        private int ledCount;
         public override List<Segment> Segments { get; set; }
 
         [JsonIgnore]
@@ -45,7 +45,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
         {
         }
 
-        public WLED(string name, string ipAddress, ushort port, uint ledCount)
+        public WLED(string name, string ipAddress, ushort port, int ledCount)
         {
             ID = Guid.NewGuid().ToString();
             Segments = new();
@@ -102,6 +102,10 @@ namespace BeatLED_Remastered.Connectivity.WLED
                 IEffectInstance? effectInstance = segment.EffectInstance;
                 if (effectInstance is null)
                     continue;
+                for(int i = 0; i < LEDs.Count(); i++)
+                {
+                //    LEDs[i] = 0;
+                }
                 effectInstance.Render(LEDs);
             }
         }

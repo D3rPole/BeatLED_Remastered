@@ -17,7 +17,7 @@ else
 }
 
 @code {
-    List<IFixture> fixtures;
+    List<BaseFixture> fixtures;
     protected override void OnInitialized()
     {
         fixtures = new(beatmapService?.Scene ?? []);
