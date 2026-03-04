@@ -3,7 +3,14 @@
 @inject BeatmapService beatmapService
 
 <div class="flex-1 flex-column" style="max-height: 100vh;">
-    <MudInput T="string" Label="Search" @bind-value="search" AdornmentIcon="@Icons.Material.Filled.Search" />
+    <div class="d-flex flex-row">
+        <MudTextField
+            T="string"
+            Label="Search"
+            @bind-value="search" 
+            AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudIconButton OnClick="FilterMaps" Icon="@Icons.Material.Filled.Search"/>
+    </div>
     @if (beatmapService.Refreshing)
     {
         <MudCard>
@@ -18,7 +25,7 @@
     }
     else
     {
-        <div style="height: 100%; overflow-y: auto;">
+        <div style="height: 75%; overflow-y: auto;">
             <MudList T="IDirectoryItem">
                 @if (beatmapService.CurrentDirectory.ParentDirectory is not null)
                 {
@@ -89,10 +96,7 @@
         set
         {
             field = value;
-            if (beatmapService.CurrentDirectory is null)
-                return;
-            displayedItems = beatmapService.CurrentDirectory.Items.Where(i => i.Name.ToLower().Contains(value.ToLower())).ToList();
-            StateHasChanged();
+            FilterMaps();
         }
     }
     private List<IDirectoryItem> displayedItems;
@@ -107,6 +111,14 @@
         SelectedItem = item;
         SelectedItemChanged.InvokeAsync(SelectedItem);
         beatmapService.NavigateTo(item);
+    }
+
+    private void FilterMaps()
+    {
+        if (beatmapService.CurrentDirectory is null)
+            return;
+        displayedItems = beatmapService.CurrentDirectory.Items.Where(i => i.Name.ToLower().Contains(search.ToLower())).ToList();
+        StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
