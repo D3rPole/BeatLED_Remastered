@@ -44,6 +44,9 @@ else
             }
             else
             {
+                <MudCard>
+                    <MudCheckBox @bind-Value="livePreview" T="bool" Label="Mapping live preview" />
+                </MudCard>
                 @foreach (var mapping in fixtureMappings)
                 {
                     <MudCard Class="ma-2">
@@ -64,10 +67,10 @@ else
                                                 {
                                                     var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
                                                     <div style="position: absolute;
-                                                                                        height: 100%;
-                                                                                        left: @leftPosition%;
-                                                                                        width: 1px;
-                                                                                        background: var(--mud-palette-primary-lighten);" />
+                                                                                                                                                                                                                                    height: 100%;
+                                                                                                                                                                                                                                    left: @leftPosition%;
+                                                                                                                                                                                                                                    width: 1px;
+                                                                                                                                                                                                                                    background: var(--mud-palette-primary-lighten);" />
                                                 }
                                             }
                                         }
@@ -83,7 +86,7 @@ else
                                     <div class="slider-button" />
                                 </ThumbStartTemplate>
                             </MudExRangeSlider>
-                            <MudIconButton OnClick="@(() => RemoveMapping(mapping))" Icon="@Icons.Material.Filled.Remove"/>
+                            <MudIconButton OnClick="@(() => RemoveMapping(mapping))" Icon="@Icons.Material.Filled.Remove" />
                         </div>
                         @if (mapping is LaserFixtureMapping laserFixtureMapping)
                         {
@@ -128,6 +131,19 @@ else
     private List<BaseFixtureMapping>? fixtureMappings => selectedBaseDevice?.FixtureMappings.GetValueOrDefault(selectedEnvironment);
     private List<IDevice> devices { get; set; }
     private List<string> environments { get; set; }
+    private bool livePreview
+    {
+        get
+        {
+            return field;
+        }
+        set
+        {
+            field = value;
+            if (field)
+                InitiatePreview();
+        }
+    }
 
 
     protected async override void OnInitialized()
@@ -208,5 +224,37 @@ else
         if (baseFixtureMapping is null)
             return;
         fixtureMappings.Remove(baseFixtureMapping);
+    }
+
+    private void InitiatePreview()
+    {
+        Task.Run(() =>
+        {
+            if (selectedBaseDevice is null)
+                return;
+            if (fixtureMappings is null)
+                return;
+            while (livePreview)
+            {
+                for (int i = 0; i < selectedBaseDevice.LEDs.Count(); i++)
+                {
+                    selectedBaseDevice.LEDs[i] = 0;
+                }
+                int index = 0;
+                foreach (var mapping in fixtureMappings)
+                {
+                    RGB color = RGB.FromHsv(index * 360.0 / fixtureMappings.Count(), 1, 1);
+                    for (int j = mapping.StartIndex; j < mapping.EndIndex; j++)
+                    {
+                        selectedBaseDevice.LEDs[j * 3] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3] + color.R), (byte)255);
+                        selectedBaseDevice.LEDs[j * 3 + 1] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3 + 1] + color.G), (byte)255);
+                        selectedBaseDevice.LEDs[j * 3 + 2] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3 + 2] + color.B), (byte)255);
+                    }
+                    index++;
+                }
+                selectedBaseDevice.SendData();
+                Thread.Sleep(20);
+            }
+        });
     }
 }

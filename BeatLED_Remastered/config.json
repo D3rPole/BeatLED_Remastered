@@ -21,14 +21,20 @@
           "Length": 126,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -42,14 +48,20 @@
           "Length": 125,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -63,14 +75,20 @@
           "Length": 32,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -84,14 +102,20 @@
           "Length": 32,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -105,14 +129,20 @@
           "Length": 42,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -120,6 +150,10 @@
         }
       ],
       "DeviceEffect": null,
+      "LEDs": {
+        "$type": "System.Byte[], System.Private.CoreLib",
+        "$value": "/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA"
+      },
       "FixtureMappings": {
         "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
       }
@@ -144,14 +178,20 @@
           "Length": 10,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -159,6 +199,10 @@
         }
       ],
       "DeviceEffect": null,
+      "LEDs": {
+        "$type": "System.Byte[], System.Private.CoreLib",
+        "$value": "/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA"
+      },
       "FixtureMappings": {
         "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
       }
@@ -183,14 +227,20 @@
           "Length": 63,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -204,14 +254,20 @@
           "Length": 94,
           "Effect": null,
           "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered",
+            "$type": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered",
             "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
-              "Name": "Beatmap",
-              "Description": "Beatmap",
-              "Type": "Beatmap",
-              "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "$type": "BeatLED_Remastered.Effects.Static.StaticEffect, BeatLED_Remastered",
+              "Name": "Static",
+              "Description": "Static Light",
+              "Type": "Light",
+              "Color": {
+                "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
+                "R": 255,
+                "G": 0,
+                "B": 0
+              },
+              "ConfigComponent": "BeatLED_Remastered.Effects.Static.StaticConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "EffectInstance": "BeatLED_Remastered.Effects.Static.StaticEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
               "Selectable": true,
               "Visible": true
             }
@@ -219,6 +275,10 @@
         }
       ],
       "DeviceEffect": null,
+      "LEDs": {
+        "$type": "System.Byte[], System.Private.CoreLib",
+        "$value": "/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA"
+      },
       "FixtureMappings": {
         "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
       }
@@ -320,7 +380,20 @@
           }
         }
       ],
-      "DeviceEffect": null,
+      "DeviceEffect": {
+        "$type": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffect, BeatLED_Remastered",
+        "Name": "Beatmap",
+        "Description": "Beatmap",
+        "Type": "Beatmap",
+        "ConfigComponent": "BeatLED_Remastered.Effects.Beatmap.BeatmapConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "EffectInstance": "BeatLED_Remastered.Effects.Beatmap.BeatmapEffectInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Selectable": true,
+        "Visible": true
+      },
+      "LEDs": {
+        "$type": "System.Byte[], System.Private.CoreLib",
+        "$value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
       "FixtureMappings": {
         "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
         "DefaultEnvironment": [
@@ -328,17 +401,71 @@
             "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
             "Name": "Static mapping",
             "beatmapEventType": 1,
-            "StartIndex": 112,
-            "EndIndex": 156,
-            "Length": 44,
+            "StartIndex": 114,
+            "EndIndex": 164,
+            "Length": 50,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 112,
-              "End": 156,
+              "Start": 114,
+              "End": 164,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 44.0
+                "Delta": 50.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 1,
+            "StartIndex": 179,
+            "EndIndex": 229,
+            "Length": 50,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 179,
+              "End": 229,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 50.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 2,
+            "StartIndex": 100,
+            "EndIndex": 113,
+            "Length": 13,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 100,
+              "End": 113,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 13.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 3,
+            "StartIndex": 165,
+            "EndIndex": 178,
+            "Length": 13,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 165,
+              "End": 178,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 13.0
               }
             }
           },
@@ -346,17 +473,53 @@
             "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
             "Name": "Static mapping",
             "beatmapEventType": 4,
+            "StartIndex": 31,
+            "EndIndex": 69,
+            "Length": 38,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 31,
+              "End": 69,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 38.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 2,
             "StartIndex": 0,
-            "EndIndex": 0,
-            "Length": 0,
+            "EndIndex": 31,
+            "Length": 31,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
               "Start": 0,
-              "End": 0,
+              "End": 31,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 0.0
+                "Delta": 31.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 3,
+            "StartIndex": 69,
+            "EndIndex": 99,
+            "Length": 30,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 69,
+              "End": 99,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 30.0
               }
             }
           }

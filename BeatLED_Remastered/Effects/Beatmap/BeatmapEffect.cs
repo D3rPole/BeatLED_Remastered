@@ -114,7 +114,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
             {
                 if (i < staticFixtureMapping.StartIndex || i > staticFixtureMapping.EndIndex)
                     continue;
-                float position = (i - staticFixtureMapping.StartIndex) / staticFixtureMapping.Length;
+                float position = (i - staticFixtureMapping.StartIndex) / (float)staticFixtureMapping.Length;
                 var color = fixture.GetColorAtPosition(position);
                 SetBufferColor(buffer, i, color);
             }

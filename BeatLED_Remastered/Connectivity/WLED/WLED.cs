@@ -34,9 +34,6 @@ namespace BeatLED_Remastered.Connectivity.WLED
         }
         private int ledCount;
         public override List<Segment> Segments { get; set; }
-
-        [JsonIgnore]
-        public byte[] LEDs { get; private set; }
         [JsonIgnore]
         public override string LogoPath { get => "WLED_ICON.png"; }
         public override IEffectConfig? DeviceEffect { get; set; }

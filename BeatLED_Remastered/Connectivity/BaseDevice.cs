@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Effects;
+using System.Text.Json.Serialization;
 
 namespace BeatLED_Remastered.Connectivity
 {
@@ -16,6 +17,8 @@ namespace BeatLED_Remastered.Connectivity
         public abstract Type CreateDeviceForm { get; }
 
         public abstract Type DeviceManagerItem { get; }
+        [JsonIgnore]
+        public byte[] LEDs { get; protected set; }
 
         public abstract bool Connect();
 
