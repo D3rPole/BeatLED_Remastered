@@ -4,12 +4,16 @@
 
 <div class="flex-1 flex-column" style="max-height: 100vh;">
     <div class="d-flex flex-row">
-        <MudTextField
-            T="string"
-            Label="Search"
-            @bind-value="search" 
-            AdornmentIcon="@Icons.Material.Filled.Search" />
-        <MudIconButton OnClick="FilterMaps" Icon="@Icons.Material.Filled.Search"/>
+        <MudTextField T="string"
+                      Label="Search"
+                      @bind-value="search"
+                      AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudIconButton OnClick="FilterMaps" Icon="@Icons.Material.Filled.Search" />
+        <MudSelect Label="Sort" @bind-Value="sort" T="string">
+            <MudSelectItem Value="@("name")">Name</MudSelectItem>
+            <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
+            <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
+        </MudSelect>
     </div>
     @if (beatmapService.Refreshing)
     {
@@ -87,6 +91,14 @@
     [Parameter] public IDirectoryItem? SelectedItem { get; set; }
     [Parameter] public EventCallback<IDirectoryItem?> SelectedItemChanged { get; set; }
 
+    private string sort
+    {
+        get => field; set
+        {
+            field = value; FilterMaps();
+        }
+    } = "name";
+
     private string search
     {
         get
@@ -100,6 +112,7 @@
         }
     }
     private List<IDirectoryItem> displayedItems;
+
     private void Back()
     {
         SelectedItem = null;
@@ -117,7 +130,50 @@
     {
         if (beatmapService.CurrentDirectory is null)
             return;
-        displayedItems = beatmapService.CurrentDirectory.Items.Where(i => i.Name.ToLower().Contains(search.ToLower())).ToList();
+        displayedItems = beatmapService.CurrentDirectory.Items.Where(i =>
+        {
+            if (search is null || search == string.Empty)
+                return true;
+            string s = search.ToLower();
+            bool filter = i.Name.ToLower().Contains(s);
+            if (filter)
+                return true;
+
+            switch (i)
+            {
+                case BeatmapDirectoryItem beatmapDirectoryItem:
+                    filter = beatmapDirectoryItem.BeatmapInfo.Artist.ToLower().Contains(s) || beatmapDirectoryItem.BeatmapInfo.Mapper.ToLower().Contains(s);
+                    if (filter)
+                        return true;
+                    break;
+            }
+            return false;
+        })
+        .OrderBy(i =>
+        {
+            switch (sort)
+            {
+                case "artist":
+                    {
+                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
+                            return beatmapDirectoryItem.BeatmapInfo.Artist;
+                        break;
+                    }
+                case "mapper":
+                    {
+                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
+                            return beatmapDirectoryItem.BeatmapInfo.Mapper;
+                        break;
+                    }
+                default:
+                    {
+                        return i.Name;
+                    }
+
+            }
+            return "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ";
+        })
+        .ToList();
         StateHasChanged();
     }
 
@@ -128,8 +184,7 @@
             await beatmapService.RefreshBeatmaps();
             if (beatmapService.CurrentDirectory is null)
                 return;
-            displayedItems = beatmapService.CurrentDirectory.Items;
-            StateHasChanged();
+            FilterMaps();
         }
     }
 

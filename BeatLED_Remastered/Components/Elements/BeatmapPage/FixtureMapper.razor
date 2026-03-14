@@ -34,19 +34,19 @@ else
         </MudSelect>
         <MudIconButton OnClick="SavePressed" Icon="@Icons.Material.Filled.Save" />
     </div>
-    <MudStack>
+    <MudStack Style="height: 65vh; overflow-y: auto;">
 
         @if (environment is not null && selectedBaseDevice is not null)
         {
+            <MudCard>
+                <MudCheckBox @bind-Value="livePreview" T="bool" Label="Mapping live preview" />
+            </MudCard>
             @if (fixtureMappings is null || fixtureMappings.Count() == 0)
             {
                 <MudText>No fixture bindings for this environment</MudText>
             }
             else
             {
-                <MudCard>
-                    <MudCheckBox @bind-Value="livePreview" T="bool" Label="Mapping live preview" />
-                </MudCard>
                 @foreach (var mapping in fixtureMappings)
                 {
                     <MudCard Class="ma-2">
@@ -67,10 +67,10 @@ else
                                                 {
                                                     var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
                                                     <div style="position: absolute;
-                                                                                                                                                                                                                                    height: 100%;
-                                                                                                                                                                                                                                    left: @leftPosition%;
-                                                                                                                                                                                                                                    width: 1px;
-                                                                                                                                                                                                                                    background: var(--mud-palette-primary-lighten);" />
+                                                                                                                                                                                                                                                                                                                                                    height: 100%;
+                                                                                                                                                                                                                                                                                                                                                    left: @leftPosition%;
+                                                                                                                                                                                                                                                                                                                                                    width: 1px;
+                                                                                                                                                                                                                                                                                                                                                    background: var(--mud-palette-primary-lighten);" />
                                                 }
                                             }
                                         }

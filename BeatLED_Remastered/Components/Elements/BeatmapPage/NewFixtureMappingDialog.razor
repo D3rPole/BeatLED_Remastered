@@ -6,18 +6,24 @@
 @inject BeatmapService beatmapService
 
 <div class="ma-4">
-    <MudSelect Class="ma-2" T="Type" Placeholder="Mapping type" @bind-Value="@selectedMapping">
-        @foreach (var item in MappingType)
-        {
-            <MudSelectItem Value="@item.Item1">@item.Item2</MudSelectItem>
-        }
-    </MudSelect>
-    <MudSelect Class="ma-2" Placeholder="Fixture" T="EnvironmentItem" @bind-Value="@selectedFixture">
-        @foreach (var environment in Environment)
-        {
-            <MudSelectItem Value="@environment">@environment.name</MudSelectItem>
-        }
-    </MudSelect>
+    <MudCard>
+        <MudText>Mapping type</MudText>
+        <MudRadioGroup Class="ma-2" T="Type" Placeholder="Mapping type" @bind-Value="@selectedMapping">
+            @foreach (var item in MappingType)
+            {
+                <MudRadio Value="@item.Item1">@item.Item2</MudRadio>
+            }
+        </MudRadioGroup>
+    </MudCard>
+    <MudCard>
+        <MudText>Fixture</MudText>
+        <MudRadioGroup Class="ma-2" Placeholder="Fixture" T="EnvironmentItem" @bind-Value="@selectedFixture">
+            @foreach (var environment in Environment)
+            {
+                <MudRadio Value="@environment">@environment.name</MudRadio>
+            }
+        </MudRadioGroup>
+    </MudCard>
     <div class="d-flex flex-row">
         <MudButton Variant="Variant.Filled"
                    Class="ma-2"
