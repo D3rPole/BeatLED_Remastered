@@ -28,7 +28,8 @@
         <MudButton Variant="Variant.Filled"
                    Class="ma-2"
                    Color="MudBlazor.Color.Primary"
-                   OnClick="CreateMapping">
+                   OnClick="CreateMapping"
+                   Disabled="@(selectedMapping is null || selectedFixture is null)">
             Create
         </MudButton>
         <MudButton Variant="Variant.Filled"

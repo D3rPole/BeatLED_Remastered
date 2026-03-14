@@ -39,9 +39,9 @@ namespace BeatLED_Remastered.Lighting
                 case EnvironmentType.Lights:
                     return new StaticFixture(lightCount, (BeatmapEventType)id);
                 case EnvironmentType.RotatingLightsLeft:
-                    return new StaticFixture(lightCount, (BeatmapEventType)id);
+                    return new LaserFixture(lightCount, (BeatmapEventType)id, BeatmapEventType.LightRotationLeft);
                 case EnvironmentType.RotatingLightsRight:
-                    return new StaticFixture(lightCount, (BeatmapEventType)id);
+                    return new LaserFixture(lightCount, (BeatmapEventType)id, BeatmapEventType.LightRotationRight);
                 default:
                     return new StaticFixture(lightCount, (BeatmapEventType)id); // fallback to regular lights if type is unrecognized
             }

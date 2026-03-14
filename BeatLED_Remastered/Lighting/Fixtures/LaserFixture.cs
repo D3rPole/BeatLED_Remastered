@@ -22,10 +22,7 @@ public class LaserFixture : BaseFixture
         }
         if (speedEvent == beatmapEvent.Type)
         {
-            if (beatmapEvent.LaserSpeed.HasValue)
-            {
-                LaserSpeed = beatmapEvent.LaserSpeed.Value;
-            }
+            LaserSpeed = beatmapEvent.Value;
             return;
         }
     }
