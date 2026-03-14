@@ -5,10 +5,10 @@ namespace BeatLED_Remastered.Lighting
 {
     public class Lamp
     {
-        public const int DefaultFadeDuration = 100;
-        public const int DefaultFlashDuration = 100;
-        public const float DefaultFlashBrightness = 1.3f;
-        public const float DefaultBrightness = 1.0f;
+        public const int DefaultFadeDuration = 500;
+        public const int DefaultFlashDuration = 250;
+        public const float DefaultFlashBrightness = 1.5f;
+        public const float DefaultBrightness = 0.7f;
 
         public RGB Color { get; private set; }
         private RGB targetColor { get; set; }
@@ -83,6 +83,18 @@ namespace BeatLED_Remastered.Lighting
 
         public void Update()
         {
+            if (lightEvent is null)
+                return;
+            if (lightEvent.Gradient is not null)
+            {
+                var gradient = lightEvent.Gradient;
+                long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
+                float gradientProgress = Math.Max(0, 1 - (float)elapsedTime / gradient.Duration);
+                RGB startColor = RGB.FromBeatSaberColor(gradient.StartColor) ?? new();
+                RGB endColor = RGB.FromBeatSaberColor(gradient.EndColor) ?? new();
+                Color = endColor.Interpolate(startColor, gradientProgress);
+                return;
+            }
             if (targetColor is null)
             {
                 Color = new RGB(0, 0, 0);
@@ -97,11 +109,27 @@ namespace BeatLED_Remastered.Lighting
                     Color = targetColor * DefaultBrightness;
                     break;
                 case BeatmapEventAction.FLASH:
-                    Color = targetColor * (DefaultBrightness + (DefaultFlashBrightness - DefaultFlashBrightness) * (lastEventTime - System.Environment.TickCount64) / DefaultFlashDuration);
-                    break;
+                    {
+                        long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
+                        float flashProgress = Math.Max(0, 1 - (float)elapsedTime / DefaultFlashDuration);
+                        float maxFlashBoost = (DefaultFlashBrightness - DefaultBrightness);
+                        Color = targetColor * (DefaultBrightness + maxFlashBoost * flashProgress);
+                        break;
+                    }
                 case BeatmapEventAction.FADE:
-                    Color = targetColor * DefaultBrightness;
-                    break;
+                    {
+                        long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
+                        float fadeProgress = Math.Max(0, 1 - (float)elapsedTime / DefaultFlashDuration);
+                        Color = targetColor * fadeProgress;
+                        break;
+                    }
+                case BeatmapEventAction.TRANSITION:
+                    {
+                        long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
+                        float transitionProgress = Math.Max(0, 1 - (float)elapsedTime / DefaultFlashDuration);
+                        Color = lastColor.Interpolate(targetColor, transitionProgress);
+                        break;
+                    }
             }
         }
     }

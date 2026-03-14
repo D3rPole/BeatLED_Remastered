@@ -192,7 +192,7 @@ namespace BeatLED_Remastered.Services
                     {
                         device.Update();
                         device.SendData();
-                        Thread.Sleep(1);
+                        Thread.Sleep(6);
                         counter++;
                         if (Environment.TickCount - lastTime >= 1000)
                         {

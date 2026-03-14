@@ -15,8 +15,14 @@ namespace BeatLED_Remastered.Lighting
         }
         public Lamp[] Lamps { get; set; }
         public BeatmapEventType Type { get; set; }
-        public abstract void Render();
         public abstract void ApplyEvent(BeatmapLightEvent beatmapEvent);
+        public void Render()
+        {
+            foreach (var lamp in Lamps)
+            {
+                lamp.Update();
+            }
+        }
 
         public RGB GetColorAtPosition(float position)
         {

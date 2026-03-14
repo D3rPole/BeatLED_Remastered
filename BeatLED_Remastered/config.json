@@ -4,105 +4,11 @@
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
       "DeviceType": "WLED",
-      "ID": "22557d1e-e717-415d-848a-21383a1bf7a9",
-      "Name": "Shisha LEDs",
-      "IPAddress": "192.168.178.72",
-      "Port": 21324,
-      "CreationDate": "2026-02-28T20:22:04.0489168+01:00",
-      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-      "LEDCount": 10,
-      "Segments": [
-        {
-          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
-          "Start": 0,
-          "Stop": 10,
-          "Reverse": false,
-          "Length": 10,
-          "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
-        }
-      ],
-      "DeviceEffect": null,
-      "LEDs": {
-        "$type": "System.Byte[], System.Private.CoreLib",
-        "$value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-      },
-      "FixtureMappings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
-        "DefaultEnvironment": [
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 4,
-            "StartIndex": 0,
-            "EndIndex": 9,
-            "Length": 9,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 0,
-              "End": 9,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 9.0
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
-      "DeviceType": "WLED",
-      "ID": "f9650a95-08e0-413e-96f5-c83947646eab",
+      "ID": "cb14d42d-7732-4c77-9ba7-27d6b5d6288f",
       "Name": "Bar top LEDs",
       "IPAddress": "192.168.178.76",
       "Port": 21324,
-      "CreationDate": "2026-02-28T20:22:04.5101447+01:00",
+      "CreationDate": "2026-03-14T12:56:41.0565824+01:00",
       "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 157,
@@ -114,50 +20,7 @@
           "Reverse": false,
           "Length": 63,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -166,50 +29,7 @@
           "Reverse": true,
           "Length": 94,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null,
@@ -218,73 +38,17 @@
         "$value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       },
       "FixtureMappings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
-        "DefaultEnvironment": [
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 4,
-            "StartIndex": 47,
-            "EndIndex": 75,
-            "Length": 28,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 47,
-              "End": 75,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 28.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 2,
-            "StartIndex": 0,
-            "EndIndex": 46,
-            "Length": 46,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 0,
-              "End": 46,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 46.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 3,
-            "StartIndex": 76,
-            "EndIndex": 156,
-            "Length": 80,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 76,
-              "End": 156,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 80.0
-              }
-            }
-          }
-        ]
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
       }
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
       "DeviceType": "WLED",
-      "ID": "eeae0899-6ed3-499f-a9b6-3cd56d8bfde7",
+      "ID": "51197fa2-53ef-45da-a274-14c98f63932b",
       "Name": "Bild LEDs",
       "IPAddress": "192.168.178.67",
       "Port": 21324,
-      "CreationDate": "2026-02-28T20:22:16.0544448+01:00",
+      "CreationDate": "2026-03-14T12:56:41.2985734+01:00",
       "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 230,
@@ -296,50 +60,7 @@
           "Reverse": false,
           "Length": 50,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -348,50 +69,7 @@
           "Reverse": true,
           "Length": 50,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -400,50 +78,7 @@
           "Reverse": false,
           "Length": 64,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -452,50 +87,7 @@
           "Reverse": false,
           "Length": 66,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null,
@@ -504,145 +96,48 @@
         "$value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       },
       "FixtureMappings": {
-        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
-        "DefaultEnvironment": [
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 1,
-            "StartIndex": 114,
-            "EndIndex": 164,
-            "Length": 50,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 114,
-              "End": 164,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 50.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 1,
-            "StartIndex": 179,
-            "EndIndex": 229,
-            "Length": 50,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 179,
-              "End": 229,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 50.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 2,
-            "StartIndex": 100,
-            "EndIndex": 113,
-            "Length": 13,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 100,
-              "End": 113,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 13.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 3,
-            "StartIndex": 165,
-            "EndIndex": 178,
-            "Length": 13,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 165,
-              "End": 178,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 13.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 4,
-            "StartIndex": 31,
-            "EndIndex": 69,
-            "Length": 38,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 31,
-              "End": 69,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 38.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 2,
-            "StartIndex": 0,
-            "EndIndex": 31,
-            "Length": 31,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 0,
-              "End": 31,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 31.0
-              }
-            }
-          },
-          {
-            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
-            "Name": "Static mapping",
-            "beatmapEventType": 3,
-            "StartIndex": 69,
-            "EndIndex": 99,
-            "Length": 30,
-            "Reverse": false,
-            "Range": {
-              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 69,
-              "End": 99,
-              "Length": {
-                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 30.0
-              }
-            }
-          }
-        ]
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
       }
     },
     {
       "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
       "DeviceType": "WLED",
-      "ID": "c4d9aba9-e603-4157-bd11-dea076ceafaf",
-      "Name": "Bar Center LED",
+      "ID": "d26ed5f5-0693-4b62-8610-38598467a7c7",
+      "Name": "Shisha LEDs",
+      "IPAddress": "192.168.178.72",
+      "Port": 21324,
+      "CreationDate": "2026-03-14T12:56:41.9598246+01:00",
+      "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "LEDCount": 10,
+      "Segments": [
+        {
+          "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
+          "Start": 0,
+          "Stop": 10,
+          "Reverse": false,
+          "Length": 10,
+          "Effect": null,
+          "EffectInstance": null
+        }
+      ],
+      "DeviceEffect": null,
+      "LEDs": {
+        "$type": "System.Byte[], System.Private.CoreLib",
+        "$value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "FixtureMappings": {
+        "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib"
+      }
+    },
+    {
+      "$type": "BeatLED_Remastered.Connectivity.WLED.WLED, BeatLED_Remastered",
+      "DeviceType": "WLED",
+      "ID": "d1baada6-f629-45e5-9d0f-f99f257213a9",
+      "Name": "Bar Center LEDs",
       "IPAddress": "192.168.178.73",
       "Port": 21324,
-      "CreationDate": "2026-02-28T20:22:03.7147778+01:00",
+      "CreationDate": "2026-03-14T12:56:41.639609+01:00",
       "CreateDeviceForm": "BeatLED_Remastered.Components.Elements.Devices.WLED.CreateDevice, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "DeviceManagerItem": "BeatLED_Remastered.Components.Elements.Devices.WLED.DeviceManagerItem, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
       "LEDCount": 357,
@@ -654,50 +149,7 @@
           "Reverse": false,
           "Length": 126,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -706,50 +158,7 @@
           "Reverse": true,
           "Length": 125,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -758,50 +167,7 @@
           "Reverse": false,
           "Length": 32,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -810,50 +176,7 @@
           "Reverse": false,
           "Length": 32,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         },
         {
           "$type": "BeatLED_Remastered.Connectivity.Segment, BeatLED_Remastered",
@@ -862,56 +185,13 @@
           "Reverse": false,
           "Length": 42,
           "Effect": null,
-          "EffectInstance": {
-            "$type": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered",
-            "peakValue": 0.0,
-            "EffectConfig": {
-              "$type": "BeatLED_Remastered.Effects.FFT.FFTEffect, BeatLED_Remastered",
-              "Name": "FFT",
-              "Description": "FFT Based Effect",
-              "Type": "Audio reactive",
-              "ConfigComponent": "BeatLED_Remastered.Effects.FFT.FFTConfig, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Power": 1.0,
-              "PeakRecovery": 0.01,
-              "Brightness": 1.0,
-              "ValueMultiplier": 10.0,
-              "EnableLog": true,
-              "Spectrum": {
-                "$type": "BeatLED_Remastered.Lighting.ColorSpectrum, BeatLED_Remastered",
-                "Colors": [
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 0.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 255,
-                      "G": 0,
-                      "B": 0
-                    }
-                  },
-                  {
-                    "$type": "BeatLED_Remastered.Lighting.ColorSpectrumLine, BeatLED_Remastered",
-                    "Position": 1.0,
-                    "Color": {
-                      "$type": "BeatLED_Remastered.Lighting.RGB, BeatLED_Remastered",
-                      "R": 0,
-                      "G": 0,
-                      "B": 255
-                    }
-                  }
-                ]
-              },
-              "EffectInstance": "BeatLED_Remastered.Effects.FFT.FFTInstance, BeatLED_Remastered, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
-              "Selectable": true,
-              "Visible": true
-            }
-          }
+          "EffectInstance": null
         }
       ],
       "DeviceEffect": null,
       "LEDs": {
         "$type": "System.Byte[], System.Private.CoreLib",
-        "$value": "/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAA/wAAAAAAAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAA"
+        "$value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       },
       "FixtureMappings": {
         "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Collections.Generic.List`1[[BeatLED_Remastered.Connectivity.BaseFixtureMapping, BeatLED_Remastered]], System.Private.CoreLib]], System.Private.CoreLib",
@@ -919,18 +199,54 @@
           {
             "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
             "Name": "Static mapping",
-            "beatmapEventType": 2,
+            "beatmapEventType": 1,
             "StartIndex": 0,
-            "EndIndex": 126,
-            "Length": 126,
+            "EndIndex": 44,
+            "Length": 44,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
               "Start": 0,
-              "End": 126,
+              "End": 44,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 126.0
+                "Delta": 44.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 0,
+            "StartIndex": 54,
+            "EndIndex": 87,
+            "Length": 33,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 54,
+              "End": 87,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 33.0
+              }
+            }
+          },
+          {
+            "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
+            "Name": "Static mapping",
+            "beatmapEventType": 2,
+            "StartIndex": 91,
+            "EndIndex": 131,
+            "Length": 40,
+            "Reverse": false,
+            "Range": {
+              "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
+              "Start": 91,
+              "End": 131,
+              "Length": {
+                "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
+                "Delta": 40.0
               }
             }
           },
@@ -938,35 +254,35 @@
             "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
             "Name": "Static mapping",
             "beatmapEventType": 3,
-            "StartIndex": 127,
-            "EndIndex": 250,
-            "Length": 123,
+            "StartIndex": 133,
+            "EndIndex": 173,
+            "Length": 40,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 127,
-              "End": 250,
+              "Start": 133,
+              "End": 173,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 123.0
+                "Delta": 40.0
               }
             }
           },
           {
             "$type": "BeatLED_Remastered.Connectivity.FixtureMappings.StaticFixtureMapping, BeatLED_Remastered",
             "Name": "Static mapping",
-            "beatmapEventType": 1,
-            "StartIndex": 250,
-            "EndIndex": 356,
-            "Length": 106,
+            "beatmapEventType": 4,
+            "StartIndex": 177,
+            "EndIndex": 216,
+            "Length": 39,
             "Reverse": false,
             "Range": {
               "$type": "MudBlazor.Extensions.Helper.MudExRange`1[[System.Int32, System.Private.CoreLib]], MudBlazor.Extensions",
-              "Start": 250,
-              "End": 356,
+              "Start": 177,
+              "End": 216,
               "Length": {
                 "$type": "Nextended.Core.Types.RangeLength`1[[System.Int32, System.Private.CoreLib]], Nextended.Core",
-                "Delta": 106.0
+                "Delta": 39.0
               }
             }
           }
@@ -976,11 +292,11 @@
   ],
   "General": {
     "$type": "BeatLED_Remastered.Configuration.GeneralConfig, BeatLED_Remastered",
-    "BeatmapDirectory": "C:\\Users\\Irek\\BSManager\\SharedContent\\SharedMaps\\CustomLevels"
+    "BeatmapDirectory": "C:\\Users\\Irek\\BSManager\\BSInstances\\1.40.8\\Beat Saber_Data\\CustomLevels"
   },
   "Audio": {
     "$type": "BeatLED_Remastered.Configuration.AudioConfig, BeatLED_Remastered",
     "BufferSize": 1024,
-    "CaptureDeviceId": "{0.0.0.00000000}.{88208dbb-c2c8-43dc-8906-4cde4a5f7408}"
+    "CaptureDeviceId": "{0.0.0.00000000}.{ae19591a-4d2b-4d3f-ab2f-e6bb876159f4}"
   }
 }

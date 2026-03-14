@@ -15,13 +15,5 @@ namespace BeatLED_Remastered.Lighting.Fixtures
                 lamp.ApplyEvent(beatmapEvent);
             }
         }
-
-        public override void Render()
-        {
-            foreach (var lamp in Lamps)
-            {
-                lamp.Update();
-            }
-        }
     }
 }

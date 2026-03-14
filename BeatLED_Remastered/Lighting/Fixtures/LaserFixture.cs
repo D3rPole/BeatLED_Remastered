@@ -29,12 +29,4 @@ public class LaserFixture : BaseFixture
             return;
         }
     }
-
-    public override void Render()
-    {
-        foreach (var lamp in Lamps)
-        {
-            lamp.Update();
-        }
-    }
 }

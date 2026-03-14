@@ -33,10 +33,21 @@ namespace BeatLED_Remastered.Lighting
 
         public static RGB operator *(RGB rgb,float factor)
         {
-            byte r = (byte)(rgb.R * factor);
-            byte g = (byte)(rgb.G * factor);
-            byte b = (byte)(rgb.B * factor);
-            return new RGB(r, g, b);
+            float r = (rgb.R * factor);
+            float g = (rgb.G * factor);
+            float b = (rgb.B * factor);
+
+            // when brightness goes over max values the light turns more whiteish
+            float overflow = Math.Max(0, r - 255) + Math.Max(0, g - 255) + Math.Max(0, b - 255);
+            r += overflow;
+            g += overflow;
+            b += overflow;
+
+            r = Math.Min(r, 255);
+            g = Math.Min(g, 255);
+            b = Math.Min(b, 255);
+
+            return new RGB((byte)r, (byte)g, (byte)b);
         }
 
         public RGB Interpolate(RGB other, float factor)
