@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Effects;
+using BeatLED_Remastered.Services;
 using MudBlazor.Charts;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
@@ -55,14 +56,14 @@ namespace BeatLED_Remastered.Configuration
                 Formatting = Formatting.Indented
             };
             string jsonString = JsonConvert.SerializeObject(Presets, settings);
-            File.WriteAllText("presets.json", jsonString);
+            File.WriteAllText(ConfigService.AppDataFolder + "\\presets.json", jsonString);
         }
         public void Load()
         {
-            if (!File.Exists("presets.json"))
+            if (!File.Exists(ConfigService.AppDataFolder + "\\presets.json"))
                 return;
 
-            string jsonString = File.ReadAllText("presets.json");
+            string jsonString = File.ReadAllText(ConfigService.AppDataFolder + "\\presets.json");
             if (jsonString is null || jsonString == string.Empty)
                 return;
 

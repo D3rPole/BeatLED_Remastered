@@ -10,6 +10,7 @@ namespace BeatLED_Remastered.Services
 {
     public class ConfigService
     {
+        public readonly static string AppDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BeatLED");
         public MMDevice GetMMDevice()
         {
             Config config = GetConfig();
@@ -38,9 +39,9 @@ namespace BeatLED_Remastered.Services
         {
             try
             {
-                if (!File.Exists("config.json"))
+                if (!File.Exists(AppDataFolder + "\\config.json"))
                     return Config.NewConfig();
-                string jsonString = File.ReadAllText("config.json");
+                string jsonString = File.ReadAllText(AppDataFolder + "\\config.json");
                 if (jsonString is null || jsonString == string.Empty)
                     return Config.NewConfig();
 
@@ -81,7 +82,7 @@ namespace BeatLED_Remastered.Services
                     Formatting = Formatting.Indented
                 };
                 string jsonString = JsonConvert.SerializeObject(config, settings);
-                File.WriteAllText("config.json", jsonString);
+                File.WriteAllText(AppDataFolder + "\\config.json", jsonString);
             }
             catch (Exception ex)
             {

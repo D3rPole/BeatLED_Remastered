@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
@@ -14,7 +15,7 @@ using Newtonsoft.Json;
 
 namespace BeatmapPlayer.Beatsaber.Parsing
 {
-    public class BeatmapParser
+    public class BsParser
     {
         public static bool IsValidHex(string input)
         {
@@ -43,12 +44,13 @@ namespace BeatmapPlayer.Beatsaber.Parsing
             {
                 key = "";
             }
-            return version[0] switch
+            IBeatmapParser beatmapParser = null;
+            switch(version[0])
             {
-                '2' => BeatmapV2Parser.GetBeatmapInfoV200(root, path, key, info),
-                '4' => BeatmapV4Parser.GetBeatmapInfoV400(root, path, key, info),
-                _ => BeatmapV2Parser.GetBeatmapInfoV200(root, path, key, info)
+                case '2': beatmapParser = new BeatmapV2Parser(); break;
+                case '4': beatmapParser = new BeatmapV4Parser(); break;
             };
+            return beatmapParser?.ParseInfo(root, path, key, info);
         }
 
         public static BeatmapInfo? GetBeatmapInfo(string path)
@@ -84,13 +86,15 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                 version = ver.GetString();
             }
 
-            return version[0] switch
+            IBeatmapParser beatmapParser = null;
+            switch (version[0])
             {
-                '2' => BeatmapV2Parser.ParseDifficulty(root, path, beatmapInfo),
-                '3' => BeatmapV3Parser.ParseDifficulty(root, path, beatmapInfo),
-                '4' => BeatmapV4Parser.ParseDifficulty(root, path, beatmapInfo),
-                _ => BeatmapV2Parser.ParseDifficulty(root, path, beatmapInfo)
-            };
+                case '2': beatmapParser = new BeatmapV2Parser(); break;
+                case '3': beatmapParser = new BeatmapV3Parser(); break;
+                case '4': beatmapParser = new BeatmapV4Parser(); break;
+            }
+            ;
+            return beatmapParser?.ParseDifficulty(root, path, beatmapInfo);
         }
     }
 }

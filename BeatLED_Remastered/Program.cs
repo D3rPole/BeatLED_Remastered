@@ -11,6 +11,8 @@ namespace BeatLED_Remastered
         public static IServiceProvider Services { get; private set; }
         public static void Main(string[] args)
         {
+            if (!Directory.Exists(ConfigService.AppDataFolder))
+                Directory.CreateDirectory(ConfigService.AppDataFolder);
             var builder = WebApplication.CreateBuilder(args);
 
             // Add MudBlazor services

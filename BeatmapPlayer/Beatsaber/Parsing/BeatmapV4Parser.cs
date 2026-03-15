@@ -7,19 +7,16 @@ using System.Threading.Tasks;
 
 namespace BeatmapPlayer.Beatsaber.Parsing
 {
-    static class BeatmapV4Parser
+    class BeatmapV4Parser : IBeatmapParser
     {
-        public static BeatmapInfo? GetBeatmapInfoV400(JsonElement root, string path, string key, BeatmapInfo info)
+        public Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
         {
-            //DebugHelper.NotImplemented();
-            //throw new NotImplementedException();
-            return null;
+            throw new NotImplementedException();
         }
-        public static Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
+
+        public BeatmapInfo? ParseInfo(JsonElement root, string path, string key, BeatmapInfo info)
         {
-            //DebugHelper.NotImplemented();
-            //throw new NotImplementedException();
-            return null;
+            throw new NotImplementedException();
         }
     }
 }

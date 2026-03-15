@@ -82,7 +82,7 @@ namespace BeatmapPlayer.Beatsaber
                 return;
             if(BeatmapInfo is null)
                 return;
-            Beatmap = BeatmapParser.ParseDifficulty(DifficultyPath, BeatmapInfo);
+            Beatmap = BsParser.ParseDifficulty(DifficultyPath, BeatmapInfo);
         }
 
         public override string ToString()

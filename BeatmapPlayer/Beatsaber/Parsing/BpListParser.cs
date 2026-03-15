@@ -12,11 +12,11 @@ namespace BeatmapPlayer.Beatsaber.Parsing
 {
     internal class BpListParser
     {
-        public static BeatmapPlaylist? ParseBpList(string path, string beatmapDirectoryPath)
+        public static BeatmapPlaylist? ParseBpList(string path)
         {
             if (File.Exists(path) == false) return null;
-            if (!File.Exists(beatmapDirectoryPath)) return null;
-            var beatmapDirectory = new BeatmapDirectory(beatmapDirectoryPath);
+            return null;
+
             string InfoJSON = File.ReadAllText(path);
             JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
             JsonElement root = InfoJsonObject.RootElement;
@@ -41,16 +41,12 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                 {
                     try
                     {
-                        string key = song.GetProperty("key").GetString();
-                        BeatmapInfo? beatmap =
-                            beatmapDirectory.FindBeatmapByKey(key);
-                        if (beatmap == null)
-                        {
-                            beatmap = new BeatmapInfo();
-                            beatmap.Key = key;
-                            beatmap.Title = song.GetProperty("songName").GetString();
-                            beatmap.NotDownloaded = true;
-                        }
+                        var beatmap = new BeatmapInfo();
+                        beatmap.Key = song.GetProperty("key").GetString() ?? "";
+                        beatmap.Title = song.GetProperty("songName").GetString() ?? "";
+                        beatmap.Mapper = song.GetProperty("levelAuthorName").GetString();
+                        beatmap.NotDownloaded = true;
+                        
                         playlist.AddBeatmap(beatmap);
                     }
                     catch (Exception ex)

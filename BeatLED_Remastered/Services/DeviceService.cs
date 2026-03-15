@@ -19,7 +19,7 @@ namespace BeatLED_Remastered.Services
     {
         private List<IDevice> devices;
         private List<Thread> loops = new();
-        private readonly ConfigService config;
+        private readonly ConfigService configService;
         private bool looping;
         public bool IsLooping { get => looping; }
 
@@ -32,7 +32,7 @@ namespace BeatLED_Remastered.Services
                 .SelectMany(s => s.GetTypes())
                 .Where(p => typeof(IDevice).IsAssignableFrom(p) && !p.IsInterface && !p.IsAbstract && p != typeof(AllDevices)) // Exclude AllDevices since its just a placeholder
                 .ToDictionary(t => t.Name.Replace("Effect", ""), t => t, StringComparer.OrdinalIgnoreCase);
-            this.config = config;
+            this.configService = config;
         }
 
         public IDevice? CreateEffect(Type deviceType)
@@ -68,9 +68,9 @@ namespace BeatLED_Remastered.Services
 
         public async void SaveDevices(List<IDevice> devices)
         {
-            var cfg = config.GetConfig();
+            var cfg = configService.GetConfig();
             cfg.Devices = devices;
-            config.Save(cfg);
+            configService.Save(cfg);
             StopLoops();
             LoadDevices();
         }
@@ -221,7 +221,7 @@ namespace BeatLED_Remastered.Services
 
         public void LoadDevices()
         {
-            devices = config.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
+            devices = configService.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
         }
     }
 }

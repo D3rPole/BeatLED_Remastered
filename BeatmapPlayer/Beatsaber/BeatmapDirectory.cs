@@ -6,6 +6,7 @@ namespace BeatmapPlayer.Beatsaber
 {
     public class BeatmapDirectory
     {
+        public static BeatmapDirectory RootDirectory;
         public List<IDirectoryItem> Items { get; private set; }
         public BeatmapDirectory? ParentDirectory { get; private set; }
 
@@ -17,6 +18,7 @@ namespace BeatmapPlayer.Beatsaber
             {
                 throw new DirectoryNotFoundException(directoryPath);
             }
+            RootDirectory = this;
             DirectoryPath = directoryPath;
             ParentDirectory = null;
             Items = new();
@@ -25,6 +27,10 @@ namespace BeatmapPlayer.Beatsaber
 
         private BeatmapDirectory(string directoryPath, BeatmapDirectory? parent)
         {
+            if (!Directory.Exists(directoryPath))
+            {
+                throw new DirectoryNotFoundException(directoryPath);
+            }
             DirectoryPath = directoryPath;
             ParentDirectory = parent;
             Items = new();
@@ -46,7 +52,7 @@ namespace BeatmapPlayer.Beatsaber
                     string infoDatPath = Path.Combine(directory, "Info.dat");
                     if (File.Exists(infoDatPath))
                     {
-                        var beatmapInfo = BeatmapParser.GetBeatmapInfo(directory);
+                        var beatmapInfo = BsParser.GetBeatmapInfo(directory);
                         if (beatmapInfo is not null)
                         {
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
@@ -58,7 +64,7 @@ namespace BeatmapPlayer.Beatsaber
                 var files = Directory.GetFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
                 foreach (string file in files)
                 {
-                    BeatmapPlaylist? playlist = BpListParser.ParseBpList(file, directoryPath);
+                    BeatmapPlaylist? playlist = BpListParser.ParseBpList(file);
                     if (playlist is null)
                         continue;
                     Items.Add(new PlaylistDirectoryItem(playlist.PlaylistTitle, playlist));

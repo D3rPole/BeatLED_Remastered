@@ -9,9 +9,14 @@ using System.Threading.Tasks;
 
 namespace BeatmapPlayer.Beatsaber.Parsing
 {
-    static class BeatmapV3Parser
+    class BeatmapV3Parser : IBeatmapParser
     {
-        public static Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
+        public BeatmapInfo? ParseInfo(JsonElement root, string path, string key, BeatmapInfo info)
+        {
+            throw new NotImplementedException(); // there is no Info v3
+        }
+
+        public Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
         {
             Beatmap beatmap = new Beatmap();
             beatmap.BeatmapInfo = beatmapInfo;

@@ -2,9 +2,9 @@
 
 namespace BeatmapPlayer.Beatsaber.Parsing
 {
-    internal class BeatmapV2Parser
+    internal class BeatmapV2Parser : IBeatmapParser
     {
-        public static BeatmapInfo? GetBeatmapInfoV200(JsonElement root, string path, string key, BeatmapInfo info)
+        public BeatmapInfo? ParseInfo(JsonElement root, string path, string key, BeatmapInfo info)
         {
             try
             {
@@ -75,36 +75,8 @@ namespace BeatmapPlayer.Beatsaber.Parsing
 
             return info;
         }
-        /*public static BeatmapInfo? GetBeatmapInfoV210(JsonElement root, string path)
-        {
-            BeatmapInfo? info = GetBeatmapInfoV200(root, path);
-            if(info == null) { return null; }
-            if (root.TryGetProperty("_colorSchemes", out JsonElement colorSchemes))
-            {
-                if (colorSchemes.GetProperty("useOverride").GetBoolean())
-                {
-                    void AssignColor(string propertyName, Action<Color?> setColorAction)
-                    {
-                        if (colorSchemes.TryGetProperty(propertyName, out JsonElement colorElement))
-                        {
-                            Color? color = Color.ColorFromV2(colorElement);
-                            if (color != null)
-                            {
-                                setColorAction(color);
-                            }
-                        }
-                    }
 
-                    AssignColor("environmentColor0", color => info.Color0 = color);
-                    AssignColor("environmentColor1", color => info.Color1 = color);
-                    AssignColor("environmentColor0Boost", color => info.Color0Boost = color);
-                    AssignColor("environmentColor1Boost", color => info.Color1Boost = color);
-                }
-            }
-            return info;
-        }*/
-
-        public static Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
+        public Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
         {
             Beatmap? beatmap = new Beatmap();
             beatmap.BeatmapInfo = beatmapInfo;
