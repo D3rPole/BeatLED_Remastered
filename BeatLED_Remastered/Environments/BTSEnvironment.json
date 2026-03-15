@@ -15,13 +15,13 @@
     "name": "Left Lasers",
     "type": "lights_rotating_l",
     "id": 2,
-    "lightCount": 5
+    "lightCount": 10
   },
   {
     "name": "Right Lasers",
     "type": "lights_rotating_r",
     "id": 3,
-    "lightCount": 5
+    "lightCount": 10
   },
   {
     "name": "Center lights",

@@ -124,10 +124,10 @@ namespace BeatLED_Remastered.Effects.Beatmap
                 return;
             double angleStep = Math.PI * 2 / laserFixture.Lamps.Count();
             double middlePos = (segment.Start + segment.Stop) / 2;
-            laserRotationPosition += 0.01 * laserFixture.LaserSpeed;
+            laserRotationPosition += 0.001 * laserFixture.LaserSpeed;
             for (int i = segment.Start; i < segment.Stop; i++)
             {
-                if (i < laserFixtureMapping.StartIndex || i > laserFixtureMapping.EndIndex)
+                if (i < laserFixtureMapping.StartIndex || i >= laserFixtureMapping.EndIndex)
                     continue;
                 for(int j = 0; j < laserFixture.Lamps.Count(); j++)
                 {
@@ -147,7 +147,7 @@ namespace BeatLED_Remastered.Effects.Beatmap
         {
             for (int i = segment.Start; i < segment.Stop; i++)
             {
-                if (i < staticFixtureMapping.StartIndex || i > staticFixtureMapping.EndIndex)
+                if (i < staticFixtureMapping.StartIndex || i >= staticFixtureMapping.EndIndex)
                     continue;
                 float position = (i - staticFixtureMapping.StartIndex) / (float)staticFixtureMapping.Length;
                 var color = fixture.GetColorAtPosition(position);

@@ -125,8 +125,15 @@ namespace BeatLED_Remastered.Lighting
                     }
                 case BeatmapEventAction.TRANSITION:
                     {
+                        if (lastColor is null)
+                        {
+                            Color = new RGB();
+                            break;
+                        }
                         long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
                         float transitionProgress = Math.Max(0, 1 - (float)elapsedTime / DefaultFlashDuration);
+
+
                         Color = lastColor.Interpolate(targetColor, transitionProgress);
                         break;
                     }
