@@ -23,11 +23,17 @@
 
 <script>
     function getElementWidth(element) {
-    if (element) {
-        return element.getBoundingClientRect().width;
+        if (element) {
+            return element.getBoundingClientRect().width;
+        }
+        return 0;
     }
-    return 0;
-}
+    document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                console.log("Ctrl+S prevented to keep Blazor alive!");
+            }
+        });
  </script>
 
 </html>

@@ -14,7 +14,7 @@
     }
 </MudCard>
 
-@code {
+    @code {
     [Parameter]
     public BaseFixture Fixture { get; set; }
 
@@ -50,6 +50,8 @@
             }
             try
             {
+                if (_canvasReference is null)
+                    return;
                 _context = await _canvasReference.CreateCanvas2DAsync();
 
                 // Start batching

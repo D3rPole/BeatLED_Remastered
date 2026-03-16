@@ -14,12 +14,15 @@
             <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
             <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
         </MudSelect>
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="RefreshClicked"/>
+        <MudIconButton Icon="@Icons.Material.Filled.Home" OnClick="HomeClicked"/>
     </div>
     @if (beatmapService.Refreshing)
     {
-        <MudCard>
+        <div>
             <MudProgressCircular Indeterminate="true" />
-        </MudCard>
+            <MudText>Loading...</MudText>
+        </div>
     }
     else if (beatmapService.CurrentDirectory is null || displayedItems is null)
     {
@@ -31,7 +34,7 @@
     {
         <div style="height: 75%; overflow-y: auto;">
             <MudList T="IDirectoryItem">
-                @if (beatmapService.CurrentDirectory.ParentDirectory is not null)
+                @if (beatmapService.CurrentDirectory.ParentList is not null)
                 {
                     <MudListItem OnClick="Back">
                         <div class="d-flex flex-row">
@@ -73,9 +76,9 @@
                             else if (item is PlaylistDirectoryItem playlistDirectoryItem)
                             {
                                 <div class="d-flex flex-row">
-                                    @if (string.IsNullOrWhiteSpace(playlistDirectoryItem.Playlist.image))
+                                    @if (string.IsNullOrEmpty(playlistDirectoryItem.Playlist.image))
                                     {
-                                        <MudIcon Icon="@Icons.Material.Filled.MusicNote" Style="max-width:100px;max-height:100px;" />
+                                        <MudIcon Icon="@Icons.Material.Filled.FeaturedPlayList" Style="max-width:100px;max-height:100px;" />
                                     }
                                     else
                                     {
@@ -129,6 +132,19 @@
         SelectedItemChanged.InvokeAsync(SelectedItem);
         beatmapService.NavigateBack();
     }
+
+    private async void RefreshClicked()
+    {
+        SelectedItem = null;
+        await beatmapService.RefreshBeatmaps();
+    }
+
+    private void HomeClicked()
+    {
+        SelectedItem = null;
+        beatmapService.OpenMainDirectory();
+    }
+
     private void OnItemClick(IDirectoryItem item)
     {
         SelectedItem = item;
@@ -191,6 +207,11 @@
     {
         if (firstRender)
         {
+            if (beatmapService.CurrentDirectory is not null)
+            {
+                FilterMaps();
+                return;
+            }
             await beatmapService.RefreshBeatmaps();
             if (beatmapService.CurrentDirectory is null)
                 return;
@@ -207,6 +228,7 @@
             displayedItems = beatmapService.CurrentDirectory.Items;
             InvokeAsync(() => StateHasChanged());
         };
+        beatmapService.OnBeatmapDirectoryLoadingChanged += () => InvokeAsync(() => StateHasChanged());
         base.OnInitialized();
     }
 }

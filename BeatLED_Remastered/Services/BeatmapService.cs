@@ -2,6 +2,7 @@
 using BeatLED_Remastered.Lighting;
 using BeatmapPlayer.Beatsaber;
 using Newtonsoft.Json;
+using Nextended.Core.Extensions;
 
 namespace BeatLED_Remastered.Services;
 
@@ -9,24 +10,46 @@ public class BeatmapService
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
-    public Action OnDirectoryChanged { get; set; }
-    public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
-    public BeatmapDirectory? CurrentDirectory { get; private set; }
-    public BeatmapDirectory? mainDirectory { get; private set; }
-    public string currentEnvironment => beatmapPlayer.CurrentBeatmap?.BeatmapInfo.EnvironmentName ?? "DefaultEnvironment";
-    public List<string> Environments { get; set; }
+
+    #region Events
+
+    public event Action OnDirectoryChanged;
+    public event Action<BeatmapEventArgs> OnBeatmapEvent;
+    public event Action OnBeatmapDirectoryLoadingChanged;
+
+    #endregion // Events
+
+    #region Navigation
+
+    public BeatmapList? CurrentDirectory { get; private set; }
+    public BeatmapList? MainDirectory { get; private set; }
     public bool Refreshing { get; private set; }
 
+    #endregion Navigation
+
+    #region PlayerStatus
+
+    public List<BeatmapInfo>? CurrentPlaylist { get; private set; }
     public bool BeatmapActive => beatmapPlayer.IsActive;
     public bool IsPlaying => beatmapPlayer.IsPlaying;
     public bool IsPaused => beatmapPlayer.IsPaused;
     public double Position => beatmapPlayer.CurrentTime / (double)beatmapPlayer.Duration;
     public long CurrentTime => beatmapPlayer.CurrentTime;
     public long Duration => beatmapPlayer.Duration;
+    // current playlist position
+    private int index;
+
+    #endregion // PlayerStatus
+
+    #region Scene
 
     public RGB Color0 => RGB.FromBeatSaberColor(beatmapPlayer.CurrentBeatmap.BeatmapInfo.Color0) ?? new();
     public RGB Color1 => RGB.FromBeatSaberColor(beatmapPlayer.CurrentBeatmap.BeatmapInfo.Color1) ?? new();
     public RGB White => new RGB(255, 255, 255);
+    public string currentEnvironment => beatmapPlayer.CurrentBeatmap?.BeatmapInfo.EnvironmentName ?? "DefaultEnvironment";
+    public List<string> Environments { get; set; }
+
+    #endregion Colors
 
     public List<BaseFixture> Scene { get; set; }
 
@@ -58,25 +81,33 @@ public class BeatmapService
         }
     }
 
+    public void OpenMainDirectory()
+    {
+        CurrentDirectory = MainDirectory;
+        OnDirectoryChanged?.Invoke();
+    }
+
     public async Task RefreshBeatmaps()
     {
 
         Refreshing = true;
-        CurrentDirectory = mainDirectory;
+        OnBeatmapDirectoryLoadingChanged();
+        CurrentDirectory = MainDirectory;
         try
         {
             var config = this.configService.GetConfig();
             if (!Directory.Exists(config.General.BeatmapDirectory))
                 return;
-            mainDirectory = new BeatmapDirectory(config.General.BeatmapDirectory);
-            if (mainDirectory is null)
+            MainDirectory = new BeatmapList(config.General.BeatmapDirectory);
+            if (MainDirectory is null)
                 return;
-            CurrentDirectory = mainDirectory;
+            CurrentDirectory = MainDirectory;
             OnDirectoryChanged?.Invoke();
         }
         finally
         {
             Refreshing = false;
+            OnBeatmapDirectoryLoadingChanged();
         }
     }
 
@@ -93,7 +124,13 @@ public class BeatmapService
             {
                 Scene.Add(item.ToFixture());
             }
+            beatmapPlayer.OnBeatmapReachedEnd += BeatmapPlayer_OnBeatmapReachedEnd;
         }
+    }
+
+    private void BeatmapPlayer_OnBeatmapReachedEnd()
+    {
+        PlayNextBeatmap();
     }
 
     public void NavigateTo(IDirectoryItem item)
@@ -101,8 +138,13 @@ public class BeatmapService
         if (item is BeatmapDirectoryItem)
             return;
 
-        if (item is PlaylistDirectoryItem)
-            return;
+        if (item is PlaylistDirectoryItem playlistDirectoryItem)
+        {
+            if(CurrentDirectory is null) 
+                return;
+            CurrentDirectory = new BeatmapList(playlistDirectoryItem.Playlist, CurrentDirectory);
+            OnDirectoryChanged?.Invoke();
+        }
 
         if (item is DirectoryDirectoryItem directoryItem)
         {
@@ -113,10 +155,10 @@ public class BeatmapService
 
     public void NavigateBack()
     {
-        if (CurrentDirectory?.ParentDirectory is null)
+        if (CurrentDirectory?.ParentList is null)
             return;
 
-        CurrentDirectory = CurrentDirectory.ParentDirectory;
+        CurrentDirectory = CurrentDirectory.ParentList;
         OnDirectoryChanged?.Invoke();
     }
 
@@ -125,10 +167,68 @@ public class BeatmapService
         beatmapPlayer.Play(beatmap);
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
         loopActive = true;
+        CurrentPlaylist = new();
+        foreach(var item in CurrentDirectory.Items)
+        {
+            if(item is BeatmapDirectoryItem beatmapDirectoryItem)
+            {
+                CurrentPlaylist.Add(beatmapDirectoryItem.BeatmapInfo);
+            }
+        }
+        index = CurrentPlaylist.FindIndex(i => beatmap.BeatmapInfo.Hash == i.Hash);
         Task.Run(() =>
         {
             Loop();
         });
+    }
+
+    public void PlayNextBeatmap()
+    {
+        //beatmapPlayer.Stop();
+        if(CurrentPlaylist is null)
+        {
+            StopBeatmap();
+            return;
+        }
+        index = (index + 1) % CurrentPlaylist.Count();
+        var info = CurrentPlaylist[index];
+        var diff = info.Difficulties?[0].Parse();
+        if(diff is null)
+        {
+            StopBeatmap();
+            return;
+        }    
+        beatmapPlayer.Play(diff);
+        InitializeScene(info.EnvironmentName);
+        //loopActive = true;
+        //Task.Run(() =>
+        //{
+        //    Loop();
+        //});
+    }
+
+    public void PlayPrevBeatmap()
+    {
+        if (CurrentPlaylist is null)
+        {
+            StopBeatmap();
+            return;
+        }
+        index = (index - 1) % CurrentPlaylist.Count();
+        var info = CurrentPlaylist[index];
+        var diff = info.Difficulties?[0].Parse();
+        if (diff is null)
+        {
+            StopBeatmap();
+            return;
+        }
+        beatmapPlayer.Play(diff);
+        InitializeScene(info.EnvironmentName);
+        /*loopActive = true;
+        Task.Run(() =>
+        {
+            Loop();
+        });*/
     }
 
     public void PauseBeatmap()
@@ -148,6 +248,7 @@ public class BeatmapService
     public void StopBeatmap()
     {
         beatmapPlayer.Stop();
+        CurrentPlaylist = null;
         loopActive = false;
     }
 

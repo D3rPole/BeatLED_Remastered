@@ -72,9 +72,16 @@
                 case PlaylistDirectoryItem playlistDirectoryItem:
                 {
                     <MudCard class="ma-2 d-flex flex-row">
-                        <MudImage Style="width:40%;height:40%;"
-                                  Src="@($"data:image/png;base64,{playlistDirectoryItem.Playlist.image}")"
-                                  Class="rounded-lg" />
+                        @if (string.IsNullOrEmpty(playlistDirectoryItem.Playlist.image))
+                        {
+                            <MudIcon Style="width:40%;height:40%;" Icon="@Icons.Material.Filled.FeaturedPlayList" />
+                        }
+                        else
+                        {
+                            <MudImage Style="width:40%;height:40%;"
+                                      Src="@($"data:image/png;base64,{playlistDirectoryItem.Playlist.image}")"
+                                      Class="rounded-lg" />
+                        }
                         <div class="ma-2">
                             <MudText>Playlist by @playlistDirectoryItem.Playlist.playlistAuthor</MudText>
                             <MudText>@playlistDirectoryItem.Playlist.songs.Count() Beatmaps</MudText>

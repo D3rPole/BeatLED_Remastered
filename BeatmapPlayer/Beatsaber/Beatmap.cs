@@ -107,9 +107,9 @@ namespace BeatmapPlayer.Beatsaber
         public bool IsChroma { get; set; }
         public string Version { get; set; }
 
-        public void Parse()
+        public Difficulty Parse()
         {
-            BsParser.ParseDifficulty(DifficultyPath, this);
+            return BsParser.ParseDifficulty(DifficultyPath, this);
         }
 
         public override string ToString()

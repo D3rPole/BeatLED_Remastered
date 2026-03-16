@@ -36,8 +36,8 @@ namespace BeatmapPlayer.Beatsaber
     public class DirectoryDirectoryItem : IDirectoryItem
     {
         public string Name { get; }
-        public BeatmapDirectory Directory { get; }
-        public DirectoryDirectoryItem(string name, BeatmapDirectory directory)
+        public BeatmapList Directory { get; }
+        public DirectoryDirectoryItem(string name, BeatmapList directory)
         {
             Name = name;
             Directory = directory;

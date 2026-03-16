@@ -7,8 +7,8 @@ namespace BeatmapPlayer.Beatsaber
     {
         public Difficulty? CurrentBeatmap = null;
 
-        public Action OnBeatmapReachedEnd { get; set; }
-        public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
+        public event Action OnBeatmapReachedEnd;
+        public event Action<BeatmapEventArgs> OnBeatmapEvent;
 
         private LibVLC libVLC = new();
         private MediaPlayer player;

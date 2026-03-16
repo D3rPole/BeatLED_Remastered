@@ -4,49 +4,52 @@ using System.Diagnostics;
 
 namespace BeatmapPlayer.Beatsaber
 {
-    public class BeatmapDirectory
+    public class BeatmapList
     {
-        public static BeatmapDirectory RootDirectory;
         public List<IDirectoryItem> Items { get; private set; }
-        public BeatmapDirectory? ParentDirectory { get; private set; }
+        public BeatmapList? ParentList { get; private set; }
         public string DirectoryPath { get; private set; }
-        private Dictionary<string, string> beatmaps;
-        public BeatmapDirectory(string directoryPath)
+        public Dictionary<string, BeatmapInfo> Beatmaps { get; private set; }
+
+        public BeatmapList(string directoryPath)
         {
             if (!Directory.Exists(directoryPath))
             {
                 throw new DirectoryNotFoundException(directoryPath);
             }
-            RootDirectory = this;
+            Beatmaps = new();
             DirectoryPath = directoryPath;
-            ParentDirectory = null;
+            ParentList = null;
             Items = new();
-            PopulateDirectory(directoryPath, null);
+            PopulateDirectory(directoryPath);
         }
 
-        public BeatmapDirectory(BeatmapPlaylist beatmapPlaylist, BeatmapDirectory parent)
+        public BeatmapList(BeatmapPlaylist beatmapPlaylist, BeatmapList parent)
         {
             Items = new();
+            ParentList = parent;
+            Beatmaps = parent.Beatmaps;
             foreach (var song in beatmapPlaylist.songs)
             {
-
+                if (Beatmaps.TryGetValue(song.hash, out var beatmapInfo))
+                    Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
             }
         }
 
-        private BeatmapDirectory(string directoryPath, BeatmapDirectory parent)
+        private BeatmapList(string directoryPath, BeatmapList parent)
         {
             if (!Directory.Exists(directoryPath))
             {
                 throw new DirectoryNotFoundException(directoryPath);
             }
-            beatmaps = parent.beatmaps;
+            Beatmaps = parent.Beatmaps;
             DirectoryPath = directoryPath;
-            ParentDirectory = parent;
+            ParentList = parent;
             Items = new();
-            PopulateDirectory(directoryPath, parent);
+            PopulateDirectory(directoryPath);
         }
 
-        private void PopulateDirectory(string directoryPath, BeatmapDirectory? parent)
+        private void PopulateDirectory(string directoryPath)
         {
             if (!Directory.Exists(directoryPath))
             {
@@ -65,11 +68,11 @@ namespace BeatmapPlayer.Beatsaber
                         if (beatmapInfo is not null)
                         {
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
+                            Beatmaps.Add(beatmapInfo.Hash, beatmapInfo);
                             continue;
                         }
-                        beatmaps.Add(beatmapInfo.Hash, beatmapInfo.BeatmapPath);
                     }
-                    Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), new BeatmapDirectory(directory, this)));
+                    Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), new BeatmapList(directory, this)));
 
                 }
                 var files = Directory.GetFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
