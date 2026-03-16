@@ -58,21 +58,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
             return GetBeatmapInfo(path, new BeatmapInfo());
         }
 
-        public static BeatmapPlaylist ScanForBeatmaps(string path)
-        {
-            BeatmapPlaylist playlist = new BeatmapPlaylist();
-            foreach (string directory in Directory.GetDirectories(path))
-            {
-                BeatmapInfo? info = GetBeatmapInfo(directory);
-                if (info != null)
-                {
-                    playlist.AddBeatmap(info);
-                }
-            }
-            return playlist;
-        }
-
-        public static Beatmap? ParseDifficulty(string path, BeatmapInfo beatmapInfo)
+        public static Difficulty ParseDifficulty(string path, Difficulty difficulty)
         {
             if (File.Exists(path) == false) return null;
             string InfoJSON = File.ReadAllText(path);
@@ -94,7 +80,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                 case '4': beatmapParser = new BeatmapV4Parser(); break;
             }
             ;
-            return beatmapParser?.ParseDifficulty(root, path, beatmapInfo);
+            return beatmapParser?.ParseDifficulty(root, path, difficulty);
         }
     }
 }

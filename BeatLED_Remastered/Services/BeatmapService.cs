@@ -120,7 +120,7 @@ public class BeatmapService
         OnDirectoryChanged?.Invoke();
     }
 
-    public void PlayBeatmap(Beatmap beatmap)
+    public void PlayBeatmap(Difficulty beatmap)
     {
         beatmapPlayer.Play(beatmap);
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);

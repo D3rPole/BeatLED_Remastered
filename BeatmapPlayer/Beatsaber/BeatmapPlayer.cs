@@ -5,7 +5,7 @@ namespace BeatmapPlayer.Beatsaber
 {
     public class BeatmapPlayer
     {
-        public Beatmap? CurrentBeatmap = null;
+        public Difficulty? CurrentBeatmap = null;
 
         public Action OnBeatmapReachedEnd { get; set; }
         public Action<BeatmapEventArgs> OnBeatmapEvent { get; set; }
@@ -97,7 +97,7 @@ namespace BeatmapPlayer.Beatsaber
         }
 
         private bool _initialize;
-        public void Play(Beatmap beatmap)
+        public void Play(Difficulty beatmap)
         {
             lock (lockObj)
             {

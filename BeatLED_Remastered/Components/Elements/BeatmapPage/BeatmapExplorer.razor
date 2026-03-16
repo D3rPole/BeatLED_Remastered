@@ -73,8 +73,19 @@
                             else if (item is PlaylistDirectoryItem playlistDirectoryItem)
                             {
                                 <div class="d-flex flex-row">
-                                    <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" />
-                                    <MudText>@item.Name</MudText>
+                                    @if (string.IsNullOrWhiteSpace(playlistDirectoryItem.Playlist.image))
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Filled.MusicNote" Style="max-width:100px;max-height:100px;" />
+                                    }
+                                    else
+                                    {
+                                        <MudImage Style="max-width:100px;max-height:100px;" Src="@($"data:image/png;base64,{playlistDirectoryItem.Playlist.image}")" />
+
+                                    }
+                                    <div class="ml-2">
+                                        <MudText Typo="Typo.h6">@playlistDirectoryItem.Name</MudText>
+                                        <MudText>@playlistDirectoryItem.Playlist.playlistAuthor</MudText>
+                                    </div>
                                 </div>
                             }
                         }

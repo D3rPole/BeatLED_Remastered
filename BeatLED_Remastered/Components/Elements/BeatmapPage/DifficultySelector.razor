@@ -21,7 +21,7 @@
                         </div>
                     </MudCard>
                     <MudCard Class="ma-2 pa-2">
-                        <MudSelect T="DifficultyInfo" Label="Select Difficulty" @bind-Value="SelectedDifficulty">
+                        <MudSelect T="Difficulty" Label="Select Difficulty" @bind-Value="SelectedDifficulty">
                             @foreach (var difficulty in beatmapDirectoryItem.BeatmapInfo.Difficulties)
                             {
                                 <MudSelectItem Value="@difficulty">@difficulty</MudSelectItem>
@@ -30,16 +30,16 @@
                         <div>
                             @if (SelectedDifficulty is not null)
                             {
-                                @if (SelectedDifficulty.Beatmap is null)
+                                @if (SelectedDifficulty.BeatmapLightEvents is null)
                                 {
                                     <MudText Align="Align.Center">Parsing...</MudText>
                                 }
                                 else
                                 {
-                                    <MudText>@SelectedDifficulty.Beatmap.DifficultyName</MudText>
-                                    <MudText>@SelectedDifficulty.Beatmap.Version</MudText>
+                                    <MudText>@SelectedDifficulty.Name</MudText>
+                                    <MudText>@SelectedDifficulty.Version</MudText>
                                     <MudText>@SelectedDifficulty.BeatmapInfo.EnvironmentName</MudText>
-                                    <MudText>@SelectedDifficulty.Beatmap.BeatmapLightEvents.Count()</MudText>
+                                    <MudText>@SelectedDifficulty.BeatmapLightEvents.Count()</MudText>
                                 }
                             }
                             else
@@ -60,13 +60,27 @@
             case DirectoryDirectoryItem directoryDirectoryItem:
                 {
 
-                    <div class="ma-2 d-flex flex-row">
+                    <MudCard class="ma-2 d-flex flex-row">
                         <MudIcon Style="width:40%;height:40%;" Icon="@Icons.Material.Filled.Folder" />
                         <div class="ma-2">
                             <MudText>Path: @directoryDirectoryItem.Directory.DirectoryPath</MudText>
                             <MudText>Beatmaps: @(directoryDirectoryItem.Directory.Items.Count(t => t is BeatmapDirectoryItem))</MudText>
                         </div>
-                    </div>
+                    </MudCard>
+                    break;
+                }
+                case PlaylistDirectoryItem playlistDirectoryItem:
+                {
+                    <MudCard class="ma-2 d-flex flex-row">
+                        <MudImage Style="width:40%;height:40%;"
+                                  Src="@($"data:image/png;base64,{playlistDirectoryItem.Playlist.image}")"
+                                  Class="rounded-lg" />
+                        <div class="ma-2">
+                            <MudText>Playlist by @playlistDirectoryItem.Playlist.playlistAuthor</MudText>
+                            <MudText>@playlistDirectoryItem.Playlist.songs.Count() Beatmaps</MudText>
+                            <MudText>Mapped by @playlistDirectoryItem.Playlist.playlistDescription</MudText>
+                        </div>
+                    </MudCard>
                     break;
                 }
         }
@@ -94,7 +108,7 @@
         }
     }
 
-    private DifficultyInfo? SelectedDifficulty
+    private Difficulty? SelectedDifficulty
     {
         get
         {
@@ -117,8 +131,8 @@
 
     private void PlayBeatmap()
     {
-        if (SelectedDifficulty is null || SelectedDifficulty.Beatmap is null)
+        if (SelectedDifficulty is null || SelectedDifficulty.BeatmapLightEvents is null)
             return;
-        beatmapService.PlayBeatmap(SelectedDifficulty.Beatmap);
+        beatmapService.PlayBeatmap(SelectedDifficulty);
     }
 }

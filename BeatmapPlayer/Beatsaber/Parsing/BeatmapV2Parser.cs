@@ -18,7 +18,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
 
                 JsonElement diffSets = root.GetProperty("_difficultyBeatmapSets");
 
-                List<DifficultyInfo> difficulties = new();
+                List<Difficulty> difficulties = new();
 
                 if (root.TryGetProperty("_coverImageFilename", out JsonElement coverImg))
                 {
@@ -57,7 +57,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                         {
                             foreach (JsonElement diff in diffArr.EnumerateArray())
                             {
-                                DifficultyInfo difficultyInfo = new DifficultyInfo();
+                                Difficulty difficultyInfo = new Difficulty();
                                 difficultyInfo.DifficultyPath = path + "/" + diff.GetProperty("_beatmapFilename").GetString();
                                 difficultyInfo.Name = setName + " " + diff.GetProperty("_difficulty").GetString();
                                 difficultyInfo.BeatmapInfo = info;
@@ -76,17 +76,15 @@ namespace BeatmapPlayer.Beatsaber.Parsing
             return info;
         }
 
-        public Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
+        public Difficulty ParseDifficulty(JsonElement root, string path, Difficulty difficulty)
         {
-            Beatmap? beatmap = new Beatmap();
-            beatmap.BeatmapInfo = beatmapInfo;
             if (root.TryGetProperty("_version", out JsonElement version))
             {
-                beatmap.Version = version.GetString();
+                difficulty.Version = version.GetString();
             }
             else
             {
-                beatmap.Version = "2.0.0";
+                difficulty.Version = "2.0.0";
             }
             try
             {
@@ -94,7 +92,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                 JsonElement events = root.GetProperty("_events");
                 foreach (JsonElement lightEvent in events.EnumerateArray()) { 
                     BeatmapLightEvent beatmapLightEvent = new BeatmapLightEvent();
-                    beatmapLightEvent.Time = (long)(lightEvent.GetProperty("_time").GetSingle() * 1000 / (beatmapInfo.BPM / 60));
+                    beatmapLightEvent.Time = (long)(lightEvent.GetProperty("_time").GetSingle() * 1000 / (difficulty.BeatmapInfo.BPM / 60));
                     beatmapLightEvent.Type = (BeatmapEventType)lightEvent.GetProperty("_type").GetInt32();
                     beatmapLightEvent.Value = lightEvent.GetProperty("_value").GetInt32();
 
@@ -108,16 +106,16 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                         if(customData.TryGetProperty("_color", out JsonElement colorElement))
                         {
                             beatmapLightEvent.Color = Color.ColorFromJsonArray(colorElement);
-                            beatmap.IsChroma = true;
+                            difficulty.IsChroma = true;
                         }
                         if (customData.TryGetProperty("_lightGradient", out JsonElement lightGriadientElement))
                         {
                             Gradient gradient = new Gradient();
-                            gradient.Duration = (long)(lightGriadientElement.GetProperty("_duration").GetSingle() * 1000 / (beatmapInfo.BPM / 60));
+                            gradient.Duration = (long)(lightGriadientElement.GetProperty("_duration").GetSingle() * 1000 / (difficulty.BeatmapInfo.BPM / 60));
                             gradient.StartColor = Color.ColorFromJsonArray(lightGriadientElement.GetProperty("_startColor"));
                             gradient.EndColor = Color.ColorFromJsonArray(lightGriadientElement.GetProperty("_endColor"));
                             beatmapLightEvent.Gradient = gradient;
-                            beatmap.IsChroma = true;
+                            difficulty.IsChroma = true;
                         }
 
                         if (customData.TryGetProperty("_lightID", out JsonElement lightIdsElement))
@@ -139,10 +137,10 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                     
                     beatmapLightEvents.Add(beatmapLightEvent);
                 }
-                beatmap.BeatmapLightEvents = beatmapLightEvents.ToArray();
+                difficulty.BeatmapLightEvents = beatmapLightEvents.ToArray();
 
             }catch (Exception e) { return null; }
-            return beatmap;
+            return difficulty;
         }
     }
 }

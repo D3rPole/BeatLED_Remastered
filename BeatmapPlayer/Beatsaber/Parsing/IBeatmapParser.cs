@@ -11,6 +11,6 @@ namespace BeatmapPlayer.Beatsaber.Parsing
     {
         public BeatmapInfo? ParseInfo(JsonElement root, string path, string key, BeatmapInfo info);
 
-        public Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo);
+        public Difficulty ParseDifficulty(JsonElement root, string path, Difficulty difficulty);
     }
 }

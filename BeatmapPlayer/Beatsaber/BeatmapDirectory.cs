@@ -9,9 +9,8 @@ namespace BeatmapPlayer.Beatsaber
         public static BeatmapDirectory RootDirectory;
         public List<IDirectoryItem> Items { get; private set; }
         public BeatmapDirectory? ParentDirectory { get; private set; }
-
         public string DirectoryPath { get; private set; }
-
+        private Dictionary<string, string> beatmaps;
         public BeatmapDirectory(string directoryPath)
         {
             if (!Directory.Exists(directoryPath))
@@ -25,12 +24,22 @@ namespace BeatmapPlayer.Beatsaber
             PopulateDirectory(directoryPath, null);
         }
 
-        private BeatmapDirectory(string directoryPath, BeatmapDirectory? parent)
+        public BeatmapDirectory(BeatmapPlaylist beatmapPlaylist, BeatmapDirectory parent)
+        {
+            Items = new();
+            foreach (var song in beatmapPlaylist.songs)
+            {
+
+            }
+        }
+
+        private BeatmapDirectory(string directoryPath, BeatmapDirectory parent)
         {
             if (!Directory.Exists(directoryPath))
             {
                 throw new DirectoryNotFoundException(directoryPath);
             }
+            beatmaps = parent.beatmaps;
             DirectoryPath = directoryPath;
             ParentDirectory = parent;
             Items = new();
@@ -58,8 +67,10 @@ namespace BeatmapPlayer.Beatsaber
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
                             continue;
                         }
+                        beatmaps.Add(beatmapInfo.Hash, beatmapInfo.BeatmapPath);
                     }
                     Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), new BeatmapDirectory(directory, this)));
+
                 }
                 var files = Directory.GetFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
                 foreach (string file in files)
@@ -67,7 +78,7 @@ namespace BeatmapPlayer.Beatsaber
                     BeatmapPlaylist? playlist = BpListParser.ParseBpList(file);
                     if (playlist is null)
                         continue;
-                    Items.Add(new PlaylistDirectoryItem(playlist.PlaylistTitle, playlist));
+                    Items.Add(new PlaylistDirectoryItem(playlist.playlistTitle, playlist));
                 }
             }
             catch (UnauthorizedAccessException ex)

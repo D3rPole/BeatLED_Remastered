@@ -1,29 +1,58 @@
-﻿using System;
+﻿using BeatmapPlayer.Beatsaber.Parsing;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using BeatmapPlayer.Beatsaber.Parsing;
+using static System.Net.WebRequestMethods;
 
 namespace BeatmapPlayer.Beatsaber
 {
-    public class Beatmap
-    {
-        public BeatmapLightEvent[] BeatmapLightEvents = Array.Empty<BeatmapLightEvent>();
-        public BeatmapInfo BeatmapInfo = new BeatmapInfo();
-        public string DifficultyName = "";
-        public string Version = "1.0.0";
-        public Boolean IsChroma = false;
-    }
-
     public class BeatmapInfo
     {
         public string Key = "";
         public string Title = "";
         public string? Artist;
         public string? Mapper;
+        public string Hash
+        {
+            get
+            {
+                if(field is null)
+                {
+                    List<byte> bytes = System.IO.File.ReadAllBytes(Path.Combine(BeatmapPath, "Info.dat")).ToList();
+                    foreach(Difficulty diff in Difficulties)
+                    {
+                        bytes.AddRange(System.IO.File.ReadAllBytes(diff.DifficultyPath));
+                    }
+                    using var sha1 = SHA1.Create();
+                    var buffer = new byte[8192];
 
+                    sha1.TransformBlock(bytes.ToArray(), 0, bytes.Count(), null, 0);
+
+                    sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+
+                    return ByteToHexBitFiddle(sha1.Hash);
+                }
+                return field;
+            }
+        }
+
+        private string ByteToHexBitFiddle(byte[] bytes)
+        {
+            char[] c = new char[bytes.Length * 2];
+            int b;
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                b = bytes[i] >> 4;
+                c[i * 2] = (char)(55 + b + (((b - 10) >> 31) & -7));
+                b = bytes[i] & 0xF;
+                c[i * 2 + 1] = (char)(55 + b + (((b - 10) >> 31) & -7));
+            }
+            return new string(c);
+        }
 
         public float BPM;
         public string AudioFilePath = "";
@@ -32,7 +61,7 @@ namespace BeatmapPlayer.Beatsaber
         public string ThumbnailBase64 => field ??= CreateBase64Thumbnail();
         public bool NotDownloaded;
 
-        public List<DifficultyInfo>? Difficulties;
+        public List<Difficulty>? Difficulties;
         public string EnvironmentName = "DefaultEnvironment";
         public long SongTimeOffset = 0;
 
@@ -40,7 +69,7 @@ namespace BeatmapPlayer.Beatsaber
 
         private string CreateBase64Thumbnail()
         {
-            if (!File.Exists(ThumbnailPath))
+            if (!System.IO.File.Exists(ThumbnailPath))
                 return null;
             byte[] imageArray = System.IO.File.ReadAllBytes(ThumbnailPath);
             return Convert.ToBase64String(imageArray);
@@ -69,20 +98,18 @@ namespace BeatmapPlayer.Beatsaber
         }
     }
 
-    public class DifficultyInfo
+    public class Difficulty
     {
+        public BeatmapLightEvent[] BeatmapLightEvents;
         public string Name = "";
         public string DifficultyPath = "";
         public BeatmapInfo? BeatmapInfo;
-        public Beatmap? Beatmap;
+        public bool IsChroma { get; set; }
+        public string Version { get; set; }
 
         public void Parse()
         {
-            if(Beatmap is not null)
-                return;
-            if(BeatmapInfo is null)
-                return;
-            Beatmap = BsParser.ParseDifficulty(DifficultyPath, BeatmapInfo);
+            BsParser.ParseDifficulty(DifficultyPath, this);
         }
 
         public override string ToString()

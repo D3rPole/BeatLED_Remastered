@@ -9,7 +9,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing
 {
     class BeatmapV4Parser : IBeatmapParser
     {
-        public Beatmap? ParseDifficulty(JsonElement root, string path, BeatmapInfo beatmapInfo)
+        public Difficulty ParseDifficulty(JsonElement root, string path, Difficulty difficulty)
         {
             throw new NotImplementedException();
         }
