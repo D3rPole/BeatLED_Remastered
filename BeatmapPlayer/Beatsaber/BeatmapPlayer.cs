@@ -48,7 +48,7 @@ namespace BeatmapPlayer.Beatsaber
                 player.Volume = (int)(value * 100);
             }
         }
-        
+
         public long Duration
         {
             get
@@ -93,19 +93,25 @@ namespace BeatmapPlayer.Beatsaber
 
         private void reachedEnd(object obj, EventArgs args)
         {
+            Stop();
             OnBeatmapReachedEnd?.Invoke();
         }
 
         private bool _initialize;
+
+
         public void Play(Difficulty beatmap)
         {
             lock (lockObj)
             {
-                if (player.IsPlaying)
+                if (player.State != VLCState.Stopped && player.State != VLCState.NothingSpecial)
                 {
-                    Stop();
+                    CurrentBeatmap = null;
+                    timer?.Dispose();
+                    timer = null;
+                    player.Stop();
+                    player.Media = null;
                 }
-
                 CurrentBeatmap = beatmap;
                 var media = new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath);
                 player.Media = media;
@@ -121,13 +127,13 @@ namespace BeatmapPlayer.Beatsaber
         {
             lock (lockObj)
             {
+                if (player.State != VLCState.Stopped)
+                    return;
                 CurrentBeatmap = null;
                 timer?.Dispose();
                 timer = null;
-                if (player.State != VLCState.Ended)
-                {
-                    player.Stop();
-                }
+                player.Stop();
+                player.Media = null;
             }
         }
 
@@ -135,7 +141,8 @@ namespace BeatmapPlayer.Beatsaber
         {
             player.Pause();
             await Task.Delay(TimeSpan.FromMilliseconds(100));
-            if(player.State == VLCState.Paused) {
+            if (player.State == VLCState.Paused)
+            {
 
                 timer?.Dispose();
                 timer = null;
@@ -236,7 +243,7 @@ namespace BeatmapPlayer.Beatsaber
                 _lastTimeUpdate = -1;
             }
 
-            if(_initialize)
+            if (_initialize)
             {
                 TimeChanged();
                 _initialize = false;

@@ -28,13 +28,33 @@ public class BeatmapService
     #endregion Navigation
 
     #region PlayerStatus
-
+    public BeatmapInfo? CurrentBeatmap => beatmapPlayer.CurrentBeatmap?.BeatmapInfo;
     public List<BeatmapInfo>? CurrentPlaylist { get; private set; }
     public bool BeatmapActive => beatmapPlayer.IsActive;
     public bool IsPlaying => beatmapPlayer.IsPlaying;
     public bool IsPaused => beatmapPlayer.IsPaused;
-    public double Position => beatmapPlayer.CurrentTime / (double)beatmapPlayer.Duration;
-    public long CurrentTime => beatmapPlayer.CurrentTime;
+    public double Position
+    {
+        get
+        {
+            return beatmapPlayer.CurrentTime / (double)beatmapPlayer.Duration;
+        }
+        set
+        {
+            CurrentTime = (long)(value * beatmapPlayer.Duration);
+        }
+    }
+    public long CurrentTime
+    {
+        get
+        {
+            return beatmapPlayer.CurrentTime;
+        }
+        set
+        {
+            beatmapPlayer?.CurrentTime = value;
+        }
+    }
     public long Duration => beatmapPlayer.Duration;
     // current playlist position
     private int index;
@@ -140,7 +160,7 @@ public class BeatmapService
 
         if (item is PlaylistDirectoryItem playlistDirectoryItem)
         {
-            if(CurrentDirectory is null) 
+            if (CurrentDirectory is null)
                 return;
             CurrentDirectory = new BeatmapList(playlistDirectoryItem.Playlist, CurrentDirectory);
             OnDirectoryChanged?.Invoke();
@@ -168,9 +188,9 @@ public class BeatmapService
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
         loopActive = true;
         CurrentPlaylist = new();
-        foreach(var item in CurrentDirectory.Items)
+        foreach (var item in CurrentDirectory.Items)
         {
-            if(item is BeatmapDirectoryItem beatmapDirectoryItem)
+            if (item is BeatmapDirectoryItem beatmapDirectoryItem)
             {
                 CurrentPlaylist.Add(beatmapDirectoryItem.BeatmapInfo);
             }
@@ -185,7 +205,7 @@ public class BeatmapService
     public void PlayNextBeatmap()
     {
         //beatmapPlayer.Stop();
-        if(CurrentPlaylist is null)
+        if (CurrentPlaylist is null)
         {
             StopBeatmap();
             return;
@@ -193,11 +213,11 @@ public class BeatmapService
         index = (index + 1) % CurrentPlaylist.Count();
         var info = CurrentPlaylist[index];
         var diff = info.Difficulties?[0].Parse();
-        if(diff is null)
+        if (diff is null)
         {
             StopBeatmap();
             return;
-        }    
+        }
         beatmapPlayer.Play(diff);
         InitializeScene(info.EnvironmentName);
         //loopActive = true;

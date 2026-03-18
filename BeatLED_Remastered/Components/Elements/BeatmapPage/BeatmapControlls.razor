@@ -2,6 +2,12 @@
 @inject BeatmapService beatmapService
 
 <div class="d-flex align-center flex-row">
+    <MudIconButton OnClick="Prev"
+                   Icon="@Icons.Material.Filled.SkipPrevious"
+                   Disabled="@(!beatmapService.BeatmapActive)" />
+    <MudIconButton OnClick="Next"
+                   Icon="@Icons.Material.Filled.SkipNext"
+                   Disabled="@(!beatmapService.BeatmapActive)" />
     <MudIconButton OnClick="Pause"
                    Icon="@((beatmapService.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause))"
                    Disabled="@(!beatmapService.BeatmapActive)" />
@@ -9,24 +15,63 @@
                    Icon="@Icons.Material.Filled.Stop"
                    Disabled="@(!beatmapService.BeatmapActive)" />
     <MudSlider Class="ml-2 mr-2"
-                @ref="slider" T="double"
+               Min="0"
+               Max="1"
+               Step="0.01"
+               @ref="slider"
+               @onpointerdown="() => _isHolding = true"
+               @onpointerup="() => _isHolding = false"
+               @bind-Value="sliderValue"
+               T="double"
                Disabled="@(!beatmapService.BeatmapActive)" />
+              
     @if (beatmapService.BeatmapActive)
     {
-        <MudText Style="width:200px;">
+        <MudText Style="width:300px;">
             @ToTime(beatmapService.CurrentTime) / @ToTime(beatmapService.Duration)
         </MudText>
     }
     else
     {
-        <MudText Style="width:200px;">
+        <MudText Style="width:300px;">
             00:00 / 00:00
         </MudText>
+    }
+    @if (beatmapService.CurrentBeatmap is null)
+    {
+        <MudIcon Style="width:50px;height:50px;" Icon="@Icons.Material.Filled.MusicOff" />
+        <div class="pl-2" style="width: 400px;">
+            <MudText Class="mud-text-nowrap">Nothing is playing</MudText>
+            <MudText Class="mud-text-nowrap" Typo="Typo.caption">Nothing is playing</MudText>
+        </div>
+    }
+    else
+    {
+
+        <MudImage Style="width:50px;height:50px;" Src="@($"data:image/png;base64,{@beatmapService.CurrentBeatmap.ThumbnailBase64}")" />
+        <div class="pl-2" style="width: 400px;">
+            <MudText Class="mud-text-nowrap">@beatmapService.CurrentBeatmap.Title</MudText>
+            <MudText Class="mud-text-nowrap" Typo="Typo.caption">@beatmapService.CurrentBeatmap.Artist</MudText>
+        </div>
     }
 </div>
 
 @code {
-    public MudSlider<double> slider { get; set; }
+    private double sliderValue
+    {
+        get => field; 
+        set
+        {
+            if (value > 1)
+                field = 1;
+            if (value < 0)
+                field = 0;
+            field = value;
+            beatmapService.Position = field;
+        }
+    }
+    private MudSlider<double> slider { get; set; }
+    private bool _isHolding;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -36,7 +81,15 @@
             {
                 while (true)
                 {
-                    slider.Value = beatmapService.Position;
+                    if (_isHolding)
+                    {
+                        Thread.Sleep(100);
+                        continue;
+                    }
+                    if (beatmapService.BeatmapActive)
+                        sliderValue = beatmapService.Position;
+                    else
+                        sliderValue = 0;
                     InvokeAsync(StateHasChanged);
                     Thread.Sleep(100);
                 }
@@ -54,6 +107,16 @@
     public void Stop()
     {
         beatmapService.StopBeatmap();
+    }
+
+    public void Next()
+    {
+        beatmapService.PlayNextBeatmap();
+    }
+
+    public void Prev()
+    {
+        beatmapService.PlayPrevBeatmap();
     }
 
     public string ToTime(long ms)

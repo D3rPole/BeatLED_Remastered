@@ -31,7 +31,7 @@ namespace BeatmapPlayer.Beatsaber
             Beatmaps = parent.Beatmaps;
             foreach (var song in beatmapPlaylist.songs)
             {
-                if (Beatmaps.TryGetValue(song.hash, out var beatmapInfo))
+                if (Beatmaps.TryGetValue(song.hash.ToUpper(), out var beatmapInfo))
                     Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
             }
         }
@@ -68,7 +68,7 @@ namespace BeatmapPlayer.Beatsaber
                         if (beatmapInfo is not null)
                         {
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
-                            Beatmaps.Add(beatmapInfo.Hash, beatmapInfo);
+                            Beatmaps.Add(beatmapInfo.Hash.ToUpper(), beatmapInfo);
                             continue;
                         }
                     }

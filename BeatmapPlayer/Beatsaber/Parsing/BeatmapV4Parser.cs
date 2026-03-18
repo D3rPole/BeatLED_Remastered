@@ -11,12 +11,14 @@ namespace BeatmapPlayer.Beatsaber.Parsing
     {
         public Difficulty ParseDifficulty(JsonElement root, string path, Difficulty difficulty)
         {
-            throw new NotImplementedException();
+            return null;
+            //throw new NotImplementedException();
         }
 
         public BeatmapInfo? ParseInfo(JsonElement root, string path, string key, BeatmapInfo info)
         {
-            throw new NotImplementedException();
+            return null;
+            //throw new NotImplementedException();
         }
     }
 }

@@ -33,8 +33,7 @@ namespace BeatmapPlayer.Beatsaber
                     sha1.TransformBlock(bytes.ToArray(), 0, bytes.Count(), null, 0);
 
                     sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-
-                    return ByteToHexBitFiddle(sha1.Hash);
+                    return ByteToHexBitFiddle(sha1.Hash).ToUpper();
                 }
                 return field;
             }
