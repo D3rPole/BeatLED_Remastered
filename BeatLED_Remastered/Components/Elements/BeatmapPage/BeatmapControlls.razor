@@ -19,8 +19,8 @@
                Max="1"
                Step="0.01"
                @ref="slider"
-               @onpointerdown="() => _isHolding = true"
-               @onpointerup="() => _isHolding = false"
+               @onpointerdown="() => isHolding = true"
+               @onpointerup="() => isHolding = false"
                @bind-Value="sliderValue"
                T="double"
                Disabled="@(!beatmapService.BeatmapActive)" />
@@ -67,11 +67,14 @@
             if (value < 0)
                 field = 0;
             field = value;
-            beatmapService.Position = field;
+            if (isHolding)
+            {
+                beatmapService.Position = field;
+            }
         }
     }
     private MudSlider<double> slider { get; set; }
-    private bool _isHolding;
+    private bool isHolding;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -81,7 +84,7 @@
             {
                 while (true)
                 {
-                    if (_isHolding)
+                    if (isHolding)
                     {
                         Thread.Sleep(100);
                         continue;

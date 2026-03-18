@@ -93,24 +93,36 @@ namespace BeatmapPlayer.Beatsaber
 
         private void reachedEnd(object obj, EventArgs args)
         {
-            Stop();
-            OnBeatmapReachedEnd?.Invoke();
+            Task.Run(() =>
+            {
+                OnBeatmapReachedEnd?.Invoke();
+            });
         }
 
         private bool _initialize;
-
 
         public void Play(Difficulty beatmap)
         {
             lock (lockObj)
             {
-                if (player.State != VLCState.Stopped && player.State != VLCState.NothingSpecial)
+                if (player.IsPlaying || player.State == VLCState.Paused || player.State == VLCState.Buffering)
                 {
-                    CurrentBeatmap = null;
-                    timer?.Dispose();
-                    timer = null;
                     player.Stop();
+                }
+                if(player.Media is not null)
+                {
+                    player.Media.Dispose();
                     player.Media = null;
+                }
+                if (timer is not null)
+                {
+                    timer.Dispose();
+                    timer = null;
+                }
+                if (player.State != VLCState.NothingSpecial)
+                {
+                    player.Position = 0;
+                    player.SetRate(1);
                 }
                 CurrentBeatmap = beatmap;
                 var media = new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath);
@@ -127,13 +139,26 @@ namespace BeatmapPlayer.Beatsaber
         {
             lock (lockObj)
             {
-                if (player.State != VLCState.Stopped)
-                    return;
+                if (player.IsPlaying || player.State == VLCState.Paused || player.State == VLCState.Buffering)
+                {
+                    player.Stop();
+                }
+                if (player.Media is not null)
+                {
+                    player.Media.Dispose();
+                    player.Media = null;
+                }
+                if (timer is not null)
+                {
+                    timer.Dispose();
+                    timer = null;
+                }
+                if (player.State != VLCState.NothingSpecial)
+                {
+                    player.Position = 0;
+                    player.SetRate(1);
+                }
                 CurrentBeatmap = null;
-                timer?.Dispose();
-                timer = null;
-                player.Stop();
-                player.Media = null;
             }
         }
 
