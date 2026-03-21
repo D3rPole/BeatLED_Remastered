@@ -11,7 +11,6 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using BeatLED.Beatsaber;
-using Newtonsoft.Json;
 
 namespace BeatmapPlayer.Beatsaber.Parsing
 {
@@ -27,35 +26,47 @@ namespace BeatmapPlayer.Beatsaber.Parsing
         }
         // for reference: https://bsmg.wiki/mapping/map-format/info.html
 
-        public static BeatmapInfo? GetBeatmapInfo(string path, BeatmapInfo info) {
+        public static async Task<BeatmapInfo?> GetBeatmapInfo(string path)
+        {
             string infoDatPath = Path.Combine(path, "Info.dat");
             if (File.Exists(infoDatPath) == false) return null;
-            string InfoJSON = File.ReadAllText(infoDatPath);
-            JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
 
-            JsonElement root = InfoJsonObject.RootElement;
-            string? version = "2.0.0";
-            if (root.TryGetProperty("_version", out JsonElement ver) || root.TryGetProperty("version", out ver))
+            using (FileStream fs = File.OpenRead(infoDatPath))
             {
-                version = ver.GetString();
-            }
-            string key = Path.GetFileName(path).Split(" ")[0];
-            if (!IsValidHex(key))
-            {
-                key = "";
-            }
-            IBeatmapParser beatmapParser = null;
-            switch(version[0])
-            {
-                case '2': beatmapParser = new BeatmapV2Parser(); break;
-                case '4': beatmapParser = new BeatmapV4Parser(); break;
-            };
-            return beatmapParser?.ParseInfo(root, path, key, info);
-        }
+                byte[] buffer = new byte[4096];
+                int bytesRead = await fs.ReadAsync(buffer);
 
-        public static BeatmapInfo? GetBeatmapInfo(string path)
-        {
-            return GetBeatmapInfo(path, new BeatmapInfo());
+                var reader = new Utf8JsonReader(buffer.AsSpan(0, bytesRead));
+                string? version = null;
+
+                while (reader.Read())
+                {
+                    if (reader.TokenType == JsonTokenType.PropertyName && (reader.GetString() == "_version" || reader.GetString() == "version"))
+                    {
+                        reader.Read(); // Move to the value
+                        version = reader.GetString();
+                        break;
+                    }
+                }
+
+                if (version is null)
+                    return null;
+                fs.Position = 0;
+                if (version[0] == '2')
+                {
+                    var Info = await JsonSerializer.DeserializeAsync<V2.Info>(fs);
+                    if (Info is null) return null;
+                    var beatmapInfo = Info.ToBeatmapInfo(path);
+                    return beatmapInfo;
+                }
+                else if (version[0] == '4')
+                {
+                    var Info = await JsonSerializer.DeserializeAsync<V4.Info>(fs);
+                    if (Info is null) return null;
+                    return Info.ToBeatmapInfo(path);
+                }
+            }
+            return null;
         }
 
         public static Difficulty ParseDifficulty(string path, Difficulty difficulty)

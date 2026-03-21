@@ -1,12 +1,6 @@
 ﻿using BeatmapPlayer.Beatsaber.Parsing;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
 using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
-using static System.Net.WebRequestMethods;
+using BeatmapPlayer.Extentions;
 
 namespace BeatmapPlayer.Beatsaber
 {
@@ -22,22 +16,25 @@ namespace BeatmapPlayer.Beatsaber
             {
                 if(field is null)
                 {
-                    List<byte> bytes = System.IO.File.ReadAllBytes(Path.Combine(BeatmapPath, "Info.dat")).ToList();
-                    foreach(Difficulty diff in Difficulties)
-                    {
-                        bytes.AddRange(System.IO.File.ReadAllBytes(diff.DifficultyPath));
-                    }
                     using var sha1 = SHA1.Create();
-                    var buffer = new byte[8192];
 
-                    sha1.TransformBlock(bytes.ToArray(), 0, bytes.Count(), null, 0);
+                    using (var stream = System.IO.File.OpenRead(Path.Combine(BeatmapPath, "Info.dat")))
+                        sha1.TransformStream(stream);
+
+                    foreach (Difficulty diff in Difficulties)
+                    {
+                        using var stream = System.IO.File.OpenRead(diff.DifficultyPath);
+                        sha1.TransformStream(stream);
+                    }
 
                     sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                    return ByteToHexBitFiddle(sha1.Hash).ToUpper();
+                    field = ByteToHexBitFiddle(sha1.Hash).ToUpper();
                 }
                 return field;
             }
         }
+
+        
 
         private string ByteToHexBitFiddle(byte[] bytes)
         {

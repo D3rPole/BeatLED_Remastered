@@ -119,6 +119,7 @@ public class BeatmapService
             if (!Directory.Exists(config.General.BeatmapDirectory))
                 return;
             MainDirectory = new BeatmapList(config.General.BeatmapDirectory);
+            await MainDirectory.PopulateDirectory();
             if (MainDirectory is null)
                 return;
             CurrentDirectory = MainDirectory;

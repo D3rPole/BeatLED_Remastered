@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BeatmapPlayer.Beatsaber.Parsing.V2
+namespace BeatmapPlayer.Beatsaber.Parsing.V4
 {
     internal class Difficulty
     {

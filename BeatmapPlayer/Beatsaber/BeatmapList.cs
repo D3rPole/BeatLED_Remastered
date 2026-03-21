@@ -21,7 +21,6 @@ namespace BeatmapPlayer.Beatsaber
             DirectoryPath = directoryPath;
             ParentList = null;
             Items = new();
-            PopulateDirectory(directoryPath);
         }
 
         public BeatmapList(BeatmapPlaylist beatmapPlaylist, BeatmapList parent)
@@ -46,11 +45,11 @@ namespace BeatmapPlayer.Beatsaber
             DirectoryPath = directoryPath;
             ParentList = parent;
             Items = new();
-            PopulateDirectory(directoryPath);
         }
 
-        private void PopulateDirectory(string directoryPath)
+        public async Task PopulateDirectory()
         {
+            string directoryPath = this.DirectoryPath;
             if (!Directory.Exists(directoryPath))
             {
                 throw new DirectoryNotFoundException(directoryPath + " doesn't exist!");
@@ -58,13 +57,13 @@ namespace BeatmapPlayer.Beatsaber
             try
             {
                 Items.Clear();
-                var directories = Directory.GetDirectories(directoryPath);
+                var directories = Directory.EnumerateDirectories(directoryPath);
                 foreach (string directory in directories)
                 {
                     string infoDatPath = Path.Combine(directory, "Info.dat");
                     if (File.Exists(infoDatPath))
                     {
-                        var beatmapInfo = BsParser.GetBeatmapInfo(directory);
+                        var beatmapInfo = await BsParser.GetBeatmapInfo(directory);
                         if (beatmapInfo is not null)
                         {
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
@@ -72,7 +71,9 @@ namespace BeatmapPlayer.Beatsaber
                             continue;
                         }
                     }
-                    Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), new BeatmapList(directory, this)));
+                    var newBeatmapList = new BeatmapList(directory, this);
+                    await newBeatmapList.PopulateDirectory();
+                    Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), newBeatmapList));
 
                 }
                 var files = Directory.GetFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
