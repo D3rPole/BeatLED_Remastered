@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BeatmapPlayer.Beatsaber.Parsing.V2;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,7 +20,31 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
 
         public BeatmapInfo? ToBeatmapInfo(string path)
         {
-            return null; 
+            string key = Path.GetFileName(path).Split(" ")[0];
+
+            var info = new BeatmapInfo();
+            info.Key = key;
+            info.Artist = song.author;
+            info.Mapper = string.Join(",", difficultyBeatmaps.Select(d => $"{string.Join(",", d.beatmapAuthors.mappers)},{string.Join(",", d.beatmapAuthors.lighters)}"));
+            info.BPM = audio.bpm;
+            info.AudioFilePath = Path.Combine(path, audio.songFilename);
+            info.BeatmapPath = path;
+            info.ThumbnailPath = Path.Combine(path, coverImageFilename);
+            info.EnvironmentName = environmentNames[0] ?? "";
+            info.SongTimeOffset = 0;
+            info.AudioDataFile = Path.Combine(path, audio.audioDataFilename);
+
+            info.Difficulties = new();
+            foreach (var diff in difficultyBeatmaps)
+            {
+                Beatsaber.Difficulty diffInfo = new();
+                diffInfo.DifficultyPath = Path.Combine(path, diff.beatmapDataFilename);
+                diffInfo.LightShowFilePath = Path.Combine(path, diff.lightshowDataFilename);
+                diffInfo.Name = $"{diff.characteristic} - {diff.difficulty}";
+                diffInfo.BeatmapInfo = info;
+                info.Difficulties.Add(diffInfo);
+            }
+            return info;
         }
     }
 
@@ -31,7 +56,9 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
     }
     public class Audio
     {
-        public string songFileName { get; set; }
+        public string songFilename { get; set; }
+        public string audioDataFilename { get; set; }
+        public float bpm { get; set; }
     }
     public class ColorScheme
     {
@@ -49,6 +76,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
         public string difficulty { get; set; }
         public string beatmapDataFilename { get; set; }
         public string lightshowDataFilename { get; set; }
+        public BeatmapAuthors beatmapAuthors { get; set; }
     }
     public class BeatmapAuthors
     {

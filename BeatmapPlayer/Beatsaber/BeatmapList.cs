@@ -67,7 +67,9 @@ namespace BeatmapPlayer.Beatsaber
                         if (beatmapInfo is not null)
                         {
                             Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
-                            Beatmaps.Add(beatmapInfo.Hash.ToUpper(), beatmapInfo);
+                            string hash = beatmapInfo.Hash;
+                            if (hash is not null)
+                                Beatmaps.Add(hash.ToUpper(), beatmapInfo);
                             continue;
                         }
                     }

@@ -6,35 +6,75 @@ namespace BeatmapPlayer.Beatsaber
 {
     public class BeatmapInfo
     {
+        public string Version = "";
         public string Key = "";
         public string Title = "";
         public string? Artist;
         public string? Mapper;
+        public string? AudioDataFile;
+
         public string Hash
         {
             get
             {
-                if(field is null)
+                if (field is null)
                 {
-                    using var sha1 = SHA1.Create();
-
-                    using (var stream = System.IO.File.OpenRead(Path.Combine(BeatmapPath, "Info.dat")))
-                        sha1.TransformStream(stream);
-
-                    foreach (Difficulty diff in Difficulties)
+                    if (string.IsNullOrEmpty(Version))
+                        return null;
+                    if (Version[0] == '2')
                     {
-                        using var stream = System.IO.File.OpenRead(diff.DifficultyPath);
-                        sha1.TransformStream(stream);
+                        field = GenerateV2Hash();
                     }
-
-                    sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                    field = ByteToHexBitFiddle(sha1.Hash).ToUpper();
+                    else if (Version[0] == '4')
+                    {
+                        field = GenerateV4Hash();
+                    }
                 }
                 return field;
             }
         }
 
-        
+        private string GenerateV4Hash()
+        {
+            if (AudioDataFile is null)
+                return null;
+            using var sha1 = SHA1.Create();
+
+            using (var stream = System.IO.File.OpenRead(Path.Combine(BeatmapPath, "Info.dat")))
+                sha1.TransformStream(stream);
+            using (var stream = System.IO.File.OpenRead(AudioDataFile))
+                sha1.TransformStream(stream);
+
+            foreach (Difficulty diff in Difficulties)
+            {
+                using (var stream = System.IO.File.OpenRead(diff.DifficultyPath))
+                    sha1.TransformStream(stream);
+                if (diff.LightShowFilePath is null)
+                    return null;
+                using (var stream = System.IO.File.OpenRead(diff.LightShowFilePath))
+                    sha1.TransformStream(stream);
+            }
+
+            sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            return ByteToHexBitFiddle(sha1.Hash).ToUpper();
+        }
+
+        private string GenerateV2Hash()
+        {
+            using var sha1 = SHA1.Create();
+
+            using (var stream = System.IO.File.OpenRead(Path.Combine(BeatmapPath, "Info.dat")))
+                sha1.TransformStream(stream);
+
+            foreach (Difficulty diff in Difficulties)
+            {
+                using var stream = System.IO.File.OpenRead(diff.DifficultyPath);
+                sha1.TransformStream(stream);
+            }
+
+            sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            return ByteToHexBitFiddle(sha1.Hash).ToUpper();
+        }
 
         private string ByteToHexBitFiddle(byte[] bytes)
         {
@@ -99,6 +139,7 @@ namespace BeatmapPlayer.Beatsaber
         public BeatmapLightEvent[] BeatmapLightEvents;
         public string Name = "";
         public string DifficultyPath = "";
+        public string? LightShowFilePath = "";
         public BeatmapInfo? BeatmapInfo;
         public bool IsChroma { get; set; }
         public string Version { get; set; }
