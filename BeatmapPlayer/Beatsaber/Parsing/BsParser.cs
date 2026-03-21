@@ -69,29 +69,54 @@ namespace BeatmapPlayer.Beatsaber.Parsing
             return null;
         }
 
-        public static Difficulty ParseDifficulty(string path, Difficulty difficulty)
+        public async static Task<Difficulty> ParseDifficulty(string path, Difficulty difficulty)
         {
             if (File.Exists(path) == false) return null;
-            string InfoJSON = File.ReadAllText(path);
-            JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
-
-            JsonElement root = InfoJsonObject.RootElement;
-            string? version = "2.0.0";
-
-            if (root.TryGetProperty("_version", out JsonElement ver) || root.TryGetProperty("version", out ver))
+            using (FileStream fs = File.OpenRead(path))
             {
-                version = ver.GetString();
-            }
+                byte[] buffer = new byte[4096];
+                int bytesRead = await fs.ReadAsync(buffer);
 
-            IBeatmapParser beatmapParser = null;
-            switch (version[0])
-            {
-                case '2': beatmapParser = new BeatmapV2Parser(); break;
-                case '3': beatmapParser = new BeatmapV3Parser(); break;
-                case '4': beatmapParser = new BeatmapV4Parser(); break;
+                var reader = new Utf8JsonReader(buffer.AsSpan(0, bytesRead));
+                string? version = null;
+
+                while (reader.Read())
+                {
+                    if (reader.TokenType == JsonTokenType.PropertyName && (reader.GetString() == "_version" || reader.GetString() == "version"))
+                    {
+                        reader.Read(); // Move to the value
+                        version = reader.GetString();
+                        break;
+                    }
+                }
+
+                if (version[0] == '2')
+                {
+                    string InfoJSON = File.ReadAllText(path);
+                    JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
+
+                    JsonElement root = InfoJsonObject.RootElement;
+
+                    return new BeatmapV2Parser().ParseDifficulty(root, path, difficulty);
+                }
+                else if (version[0] == '3')
+                {
+                    string InfoJSON = File.ReadAllText(path);
+                    JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
+
+                    JsonElement root = InfoJsonObject.RootElement;
+
+                    return new BeatmapV3Parser().ParseDifficulty(root, path, difficulty);
+                }
+                else if (version[0] == '4')
+                {
+                    using Stream f = File.OpenRead(difficulty.LightShowFilePath);
+                    var lightShow = await JsonSerializer.DeserializeAsync<V4.LightShow>(f);
+                    if (lightShow is null) return null;
+                    return lightShow.ToDifficulty(difficulty);
+                }
             }
-            ;
-            return beatmapParser?.ParseDifficulty(root, path, difficulty);
+            return null;
         }
     }
 }

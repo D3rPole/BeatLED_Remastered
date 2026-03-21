@@ -25,6 +25,8 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
             var info = new BeatmapInfo();
             info.Key = key;
             info.Artist = song.author;
+            info.Title = song.title;
+            info.Version = version;
             info.Mapper = string.Join(",", difficultyBeatmaps.Select(d => $"{string.Join(",", d.beatmapAuthors.mappers)},{string.Join(",", d.beatmapAuthors.lighters)}"));
             info.BPM = audio.bpm;
             info.AudioFilePath = Path.Combine(path, audio.songFilename);
@@ -44,6 +46,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
                 diffInfo.BeatmapInfo = info;
                 info.Difficulties.Add(diffInfo);
             }
+            return null;
             return info;
         }
     }

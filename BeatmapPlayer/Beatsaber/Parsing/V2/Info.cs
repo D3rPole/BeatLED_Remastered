@@ -31,6 +31,8 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
             info.Key = key;
             info.Artist = _songAuthorName;
             info.Mapper = _levelAuthorName;
+            info.Version = _version;
+            info.Title = _songName;
             info.BPM = _beatsPerMinute;
             info.AudioFilePath = Path.Combine(path, _songFilename);
             info.BeatmapPath = path;

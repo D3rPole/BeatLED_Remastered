@@ -128,7 +128,7 @@
             {
                 Task.Run(() =>
                 {
-                    value.Parse();
+                    value.Parse().GetAwaiter().GetResult();
                     InvokeAsync(StateHasChanged);
                 });
             }

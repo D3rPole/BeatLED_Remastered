@@ -112,14 +112,14 @@
         beatmapService.StopBeatmap();
     }
 
-    public void Next()
+    public async Task Next()
     {
-        beatmapService.PlayNextBeatmap();
+        await beatmapService.PlayNextBeatmap();
     }
 
-    public void Prev()
+    public async Task Prev()
     {
-        beatmapService.PlayPrevBeatmap();
+        await beatmapService.PlayPrevBeatmap();
     }
 
     public string ToTime(long ms)

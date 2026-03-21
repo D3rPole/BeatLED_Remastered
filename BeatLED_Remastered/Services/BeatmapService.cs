@@ -149,9 +149,9 @@ public class BeatmapService
         }
     }
 
-    private void BeatmapPlayer_OnBeatmapReachedEnd()
+    private async void BeatmapPlayer_OnBeatmapReachedEnd()
     {
-        PlayNextBeatmap();
+        await PlayNextBeatmap();
     }
 
     public void NavigateTo(IDirectoryItem item)
@@ -203,7 +203,7 @@ public class BeatmapService
         });
     }
 
-    public void PlayNextBeatmap()
+    public async Task PlayNextBeatmap()
     {
         //beatmapPlayer.Stop();
         if (CurrentPlaylist is null)
@@ -213,7 +213,7 @@ public class BeatmapService
         }
         index = (index + 1) % CurrentPlaylist.Count();
         var info = CurrentPlaylist[index];
-        var diff = info.Difficulties?[0].Parse();
+        var diff = await info.Difficulties?[0].Parse();
         if (diff is null)
         {
             StopBeatmap();
@@ -228,7 +228,7 @@ public class BeatmapService
         //});
     }
 
-    public void PlayPrevBeatmap()
+    public async Task PlayPrevBeatmap()
     {
         if (CurrentPlaylist is null)
         {
@@ -237,7 +237,7 @@ public class BeatmapService
         }
         index = (index - 1) % CurrentPlaylist.Count();
         var info = CurrentPlaylist[index];
-        var diff = info.Difficulties?[0].Parse();
+        var diff = await info.Difficulties?[0].Parse();
         if (diff is null)
         {
             StopBeatmap();
