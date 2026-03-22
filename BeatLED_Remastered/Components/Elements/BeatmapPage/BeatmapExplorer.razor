@@ -29,8 +29,8 @@
     </div>
     @if (beatmapService.Refreshing)
     {
-        <div>
-            <MudProgressCircular Indeterminate="true" />
+        <div class="d-flex flex-column align-center justify-center">
+            <MudProgressCircular Class="mt-8 mb-2" Indeterminate="true" />
             <MudText>Loading...</MudText>
         </div>
     }
@@ -55,19 +55,18 @@
                 }
 
                 <Virtualize Items="@beatmapService.DisplayedList.Items" Context="item">
-                    <MudListItem OnClick="@(() => OnItemClick(item))">
+                    <MudListItem OnClick="@(() => OnItemClick(item))" Class="pa-0">
                         @{
                             if (item is DirectoryDirectoryItem directoryDirectoryItem)
                             {
-                                <div class="d-flex flex-row">
+                                <div class="d-flex flex-row pa-2">
                                     <MudIcon Icon="@Icons.Material.Filled.Folder" />
                                     <MudText>@item.Name</MudText>
                                 </div>
-
                             }
                             else if (item is BeatmapDirectoryItem beatmapDirectoryItem)
                             {
-                                <div class="d-flex flex-row">
+                                <div class="d-flex flex-row @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "border-solid border-2 mud-border-primary selection" : "pa-2")">
                                     @if (beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64 != string.Empty)
                                     {
                                         <MudImage Style="max-width:100px;max-height:100px;" Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" />
@@ -85,7 +84,7 @@
                             }
                             else if (item is PlaylistDirectoryItem playlistDirectoryItem)
                             {
-                                <div class="d-flex flex-row">
+                                <div class="d-flex flex-row pa-2">
                                     @if (string.IsNullOrEmpty(playlistDirectoryItem.Playlist.image))
                                     {
                                         <MudIcon Icon="@Icons.Material.Filled.FeaturedPlayList" Style="max-width:100px;max-height:100px;" />
@@ -186,17 +185,13 @@
 
     protected override void OnInitialized()
     {
-        beatmapService.OnDirectoryChanged += () =>
-        {
-            InvokeAsync(() => StateHasChanged());
-        };
+        beatmapService.OnDirectoryChanged += () => InvokeAsync(() => StateHasChanged());
+        beatmapService.OnRefreshStop += () => InvokeAsync(() => StateHasChanged());
+        beatmapService.OnBeatmapStartedPlaying += () => InvokeAsync(() => StateHasChanged());
+        beatmapService.OnBeatmapStoppedPlaying += () => InvokeAsync(() => StateHasChanged());
         beatmapService.OnRefreshStart += () =>
         {
             search = "";
-            InvokeAsync(() => StateHasChanged());
-        };
-        beatmapService.OnRefreshStop += () =>
-        {
             InvokeAsync(() => StateHasChanged());
         };
         base.OnInitialized();

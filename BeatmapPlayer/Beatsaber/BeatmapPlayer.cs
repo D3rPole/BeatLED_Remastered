@@ -9,6 +9,8 @@ namespace BeatmapPlayer.Beatsaber
 
         public event Action OnBeatmapReachedEnd;
         public event Action<BeatmapEventArgs> OnBeatmapEvent;
+        public event Action OnBeatmapStartedPlaying;
+        public event Action OnBeatmapStoppedPlaying;
 
         private LibVLC libVLC = new();
         private MediaPlayer player;
@@ -130,6 +132,7 @@ namespace BeatmapPlayer.Beatsaber
                 player.Play();
                 TimeChanged();
                 _initialize = true;
+                OnBeatmapStartedPlaying?.Invoke();
             }
         }
 
@@ -159,6 +162,7 @@ namespace BeatmapPlayer.Beatsaber
                     player.SetRate(1);
                 }
                 CurrentBeatmap = null;
+                OnBeatmapStoppedPlaying?.Invoke();
             }
         }
 

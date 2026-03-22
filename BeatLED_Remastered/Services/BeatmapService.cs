@@ -18,6 +18,8 @@ public class BeatmapService
     public event Action<BeatmapEventArgs> OnBeatmapEvent;
     public event Action OnRefreshStart;
     public event Action OnRefreshStop;
+    public event Action OnBeatmapStartedPlaying;
+    public event Action OnBeatmapStoppedPlaying;
 
     #endregion // Events
 
@@ -93,6 +95,9 @@ public class BeatmapService
                 fixture.ApplyEvent(args.BeatmapLightEvent);
             }
         };
+        beatmapPlayer.OnBeatmapStartedPlaying += () => OnBeatmapStartedPlaying?.Invoke();
+        beatmapPlayer.OnBeatmapStoppedPlaying += () => OnBeatmapStoppedPlaying?.Invoke();
+
         if (!Directory.Exists("Environments"))
         {
             Console.WriteLine("No existing Environments");
