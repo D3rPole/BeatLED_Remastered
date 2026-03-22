@@ -11,6 +11,11 @@ namespace BeatmapPlayer.Beatsaber
         public string DirectoryPath { get; private set; }
         public Dictionary<string, BeatmapInfo> Beatmaps { get; private set; }
 
+        public BeatmapList(List<IDirectoryItem> items, BeatmapList? parent)
+        {
+            Items = items;
+            ParentList = parent;
+        }
         public BeatmapList(string directoryPath)
         {
             if (!Directory.Exists(directoryPath))

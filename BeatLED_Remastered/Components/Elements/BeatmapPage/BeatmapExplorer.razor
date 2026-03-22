@@ -7,15 +7,25 @@
         <MudTextField T="string"
                       Label="Search"
                       @bind-value="search"
-                      AdornmentIcon="@Icons.Material.Filled.Search" />
-        <MudIconButton OnClick="FilterMaps" Icon="@Icons.Material.Filled.Search" />
-        <MudSelect Label="Sort" @bind-Value="sort" T="string">
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Disabled="beatmapService.Refreshing" />
+        <MudIconButton OnClick="FilterMaps"
+                       Icon="@Icons.Material.Filled.Search"
+                       Disabled="beatmapService.Refreshing" />
+        <MudSelect Label="Sort"
+                   @bind-Value="sort"
+                   T="string"
+                   Disabled="beatmapService.Refreshing">
             <MudSelectItem Value="@("name")">Name</MudSelectItem>
             <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
             <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
         </MudSelect>
-        <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="RefreshClicked"/>
-        <MudIconButton Icon="@Icons.Material.Filled.Home" OnClick="HomeClicked"/>
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                       OnClick="RefreshClicked"
+                       Disabled="beatmapService.Refreshing" />
+        <MudIconButton Icon="@Icons.Material.Filled.Home"
+                       OnClick="HomeClicked"
+                       Disabled="beatmapService.Refreshing" />
     </div>
     @if (beatmapService.Refreshing)
     {
@@ -24,7 +34,7 @@
             <MudText>Loading...</MudText>
         </div>
     }
-    else if (beatmapService.CurrentDirectory is null || displayedItems is null)
+    else if (beatmapService.DisplayedList is null)
     {
         <MudCard>
             <MudAlert Icon="@Icons.Material.Filled.Warning">No Beatmap Directory Set</MudAlert>
@@ -34,7 +44,7 @@
     {
         <div style="height: 75%; overflow-y: auto;">
             <MudList T="IDirectoryItem">
-                @if (beatmapService.CurrentDirectory.ParentList is not null)
+                @if (beatmapService.CurrentList.ParentList is not null)
                 {
                     <MudListItem OnClick="Back">
                         <div class="d-flex flex-row">
@@ -44,7 +54,7 @@
                     </MudListItem>
                 }
 
-                <Virtualize Items="@displayedItems" Context="item">
+                <Virtualize Items="@beatmapService.DisplayedList.Items" Context="item">
                     <MudListItem OnClick="@(() => OnItemClick(item))">
                         @{
                             if (item is DirectoryDirectoryItem directoryDirectoryItem)
@@ -124,7 +134,6 @@
             FilterMaps();
         }
     }
-    private List<IDirectoryItem> displayedItems;
 
     private void Back()
     {
@@ -152,68 +161,24 @@
         beatmapService.NavigateTo(item);
     }
 
-    private void FilterMaps()
+    private async void FilterMaps()
     {
-        if (beatmapService.CurrentDirectory is null)
-            return;
-        displayedItems = beatmapService.CurrentDirectory.Items.Where(i =>
-        {
-            if (search is null || search == string.Empty)
-                return true;
-            string s = search.ToLower();
-            bool filter = i.Name.ToLower().Contains(s);
-            if (filter)
-                return true;
+        beatmapService.FilterMaps(search, sort);
 
-            switch (i)
-            {
-                case BeatmapDirectoryItem beatmapDirectoryItem:
-                    filter = beatmapDirectoryItem.BeatmapInfo.Artist.ToLower().Contains(s) || beatmapDirectoryItem.BeatmapInfo.Mapper.ToLower().Contains(s);
-                    if (filter)
-                        return true;
-                    break;
-            }
-            return false;
-        })
-        .OrderBy(i =>
-        {
-            switch (sort)
-            {
-                case "artist":
-                    {
-                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
-                            return beatmapDirectoryItem.BeatmapInfo.Artist;
-                        break;
-                    }
-                case "mapper":
-                    {
-                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
-                            return beatmapDirectoryItem.BeatmapInfo.Mapper;
-                        break;
-                    }
-                default:
-                    {
-                        return i.Name;
-                    }
-
-            }
-            return "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ";
-        })
-        .ToList();
-        StateHasChanged();
+        await InvokeAsync(StateHasChanged);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            if (beatmapService.CurrentDirectory is not null)
+            if (beatmapService.CurrentList is not null)
             {
                 FilterMaps();
                 return;
             }
             await beatmapService.RefreshBeatmaps();
-            if (beatmapService.CurrentDirectory is null)
+            if (beatmapService.CurrentList is null)
                 return;
             FilterMaps();
         }
@@ -223,12 +188,17 @@
     {
         beatmapService.OnDirectoryChanged += () =>
         {
-            if (beatmapService.CurrentDirectory is null)
-                return;
-            displayedItems = beatmapService.CurrentDirectory.Items;
             InvokeAsync(() => StateHasChanged());
         };
-        beatmapService.OnBeatmapDirectoryLoadingChanged += () => InvokeAsync(() => StateHasChanged());
+        beatmapService.OnRefreshStart += () =>
+        {
+            search = "";
+            InvokeAsync(() => StateHasChanged());
+        };
+        beatmapService.OnRefreshStop += () =>
+        {
+            InvokeAsync(() => StateHasChanged());
+        };
         base.OnInitialized();
     }
 }

@@ -3,6 +3,7 @@ using BeatLED_Remastered.Lighting;
 using BeatmapPlayer.Beatsaber;
 using Newtonsoft.Json;
 using Nextended.Core.Extensions;
+using System.Globalization;
 
 namespace BeatLED_Remastered.Services;
 
@@ -15,14 +16,16 @@ public class BeatmapService
 
     public event Action OnDirectoryChanged;
     public event Action<BeatmapEventArgs> OnBeatmapEvent;
-    public event Action OnBeatmapDirectoryLoadingChanged;
+    public event Action OnRefreshStart;
+    public event Action OnRefreshStop;
 
     #endregion // Events
 
     #region Navigation
 
-    public BeatmapList? CurrentDirectory { get; private set; }
+    public BeatmapList? CurrentList { get; private set; }
     public BeatmapList? MainDirectory { get; private set; }
+    public BeatmapList? DisplayedList { get; private set; }
     public bool Refreshing { get; private set; }
 
     #endregion Navigation
@@ -104,16 +107,16 @@ public class BeatmapService
 
     public void OpenMainDirectory()
     {
-        CurrentDirectory = MainDirectory;
+        CurrentList = MainDirectory;
+        DisplayedList = CurrentList;
         OnDirectoryChanged?.Invoke();
     }
 
     public async Task RefreshBeatmaps()
     {
-
         Refreshing = true;
-        OnBeatmapDirectoryLoadingChanged();
-        CurrentDirectory = MainDirectory;
+        OnRefreshStart?.Invoke();
+        CurrentList = MainDirectory;
         try
         {
             var config = this.configService.GetConfig();
@@ -123,14 +126,68 @@ public class BeatmapService
             await MainDirectory.PopulateDirectory();
             if (MainDirectory is null)
                 return;
-            CurrentDirectory = MainDirectory;
+            CurrentList = MainDirectory;
             OnDirectoryChanged?.Invoke();
         }
         finally
         {
             Refreshing = false;
-            OnBeatmapDirectoryLoadingChanged();
+            OnRefreshStop?.Invoke();
         }
+    }
+
+    public void FilterMaps(string search, string order)
+    {
+        if (CurrentList is null)
+            return;
+        
+        var filteredItems = CurrentList.Items.Where(i =>
+        {
+            if (search is null || search == string.Empty)
+                return true;
+            string s = search.ToLower();
+            bool filter = i.Name.ToLower().Contains(s);
+            if (filter)
+                return true;
+
+            switch (i)
+            {
+                case BeatmapDirectoryItem beatmapDirectoryItem:
+                    filter = beatmapDirectoryItem.BeatmapInfo.Artist.ToLower().Contains(s) || beatmapDirectoryItem.BeatmapInfo.Mapper.ToLower().Contains(s);
+                    if (filter)
+                        return true;
+                    break;
+            }
+            return false;
+        })
+        .OrderBy(i =>
+        {
+            switch (order)
+            {
+                case "artist":
+                    {
+                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
+                            return beatmapDirectoryItem.BeatmapInfo.Artist;
+                        break;
+                    }
+                case "mapper":
+                    {
+                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
+                            return beatmapDirectoryItem.BeatmapInfo.Mapper;
+                        break;
+                    }
+                default:
+                    {
+                        return i.Name;
+                    }
+
+            }
+            return "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ";
+        })
+        .ToList();
+
+        DisplayedList = new BeatmapList(filteredItems, CurrentList.ParentList);
+        OnDirectoryChanged?.Invoke();
     }
 
     public void InitializeScene(string Environment)
@@ -162,25 +219,28 @@ public class BeatmapService
 
         if (item is PlaylistDirectoryItem playlistDirectoryItem)
         {
-            if (CurrentDirectory is null)
+            if (CurrentList is null)
                 return;
-            CurrentDirectory = new BeatmapList(playlistDirectoryItem.Playlist, CurrentDirectory);
+            CurrentList = new BeatmapList(playlistDirectoryItem.Playlist, CurrentList);
+            DisplayedList = CurrentList;
             OnDirectoryChanged?.Invoke();
         }
 
         if (item is DirectoryDirectoryItem directoryItem)
         {
-            CurrentDirectory = directoryItem.Directory;
+            CurrentList = directoryItem.Directory;
+            DisplayedList = CurrentList;
             OnDirectoryChanged?.Invoke();
         }
     }
 
     public void NavigateBack()
     {
-        if (CurrentDirectory?.ParentList is null)
+        if (CurrentList?.ParentList is null)
             return;
 
-        CurrentDirectory = CurrentDirectory.ParentList;
+        CurrentList = CurrentList.ParentList;
+        DisplayedList = CurrentList;
         OnDirectoryChanged?.Invoke();
     }
 
@@ -190,7 +250,7 @@ public class BeatmapService
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
         loopActive = true;
         CurrentPlaylist = new();
-        foreach (var item in CurrentDirectory.Items)
+        foreach (var item in DisplayedList.Items)
         {
             if (item is BeatmapDirectoryItem beatmapDirectoryItem)
             {
@@ -206,7 +266,6 @@ public class BeatmapService
 
     public async Task PlayNextBeatmap()
     {
-        //beatmapPlayer.Stop();
         if (CurrentPlaylist is null)
         {
             StopBeatmap();
@@ -222,11 +281,6 @@ public class BeatmapService
         }
         beatmapPlayer.Play(diff);
         InitializeScene(info.EnvironmentName);
-        //loopActive = true;
-        //Task.Run(() =>
-        //{
-        //    Loop();
-        //});
     }
 
     public async Task PlayPrevBeatmap()
