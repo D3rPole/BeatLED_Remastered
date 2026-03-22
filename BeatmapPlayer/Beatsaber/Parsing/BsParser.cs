@@ -71,52 +71,61 @@ namespace BeatmapPlayer.Beatsaber.Parsing
 
         public async static Task<Difficulty> ParseDifficulty(string path, Difficulty difficulty)
         {
-            if (File.Exists(path) == false) return null;
-            using (FileStream fs = File.OpenRead(path))
+            try
             {
-                byte[] buffer = new byte[4096];
-                int bytesRead = await fs.ReadAsync(buffer);
-
-                var reader = new Utf8JsonReader(buffer.AsSpan(0, bytesRead));
-                string? version = null;
-
-                while (reader.Read())
+                if (File.Exists(path) == false) return null;
+                using (FileStream fs = File.OpenRead(path))
                 {
-                    if (reader.TokenType == JsonTokenType.PropertyName && (reader.GetString() == "_version" || reader.GetString() == "version"))
+                    byte[] buffer = new byte[4096];
+                    int bytesRead = await fs.ReadAsync(buffer);
+
+                    var reader = new Utf8JsonReader(buffer.AsSpan(0, bytesRead));
+                    string? version = null;
+
+                    while (reader.Read())
                     {
-                        reader.Read(); // Move to the value
-                        version = reader.GetString();
-                        break;
+                        if (reader.TokenType == JsonTokenType.PropertyName && (reader.GetString() == "_version" || reader.GetString() == "version"))
+                        {
+                            reader.Read(); // Move to the value
+                            version = reader.GetString();
+                            break;
+                        }
+                    }
+
+                    if (version[0] == '2')
+                    {
+                        string InfoJSON = File.ReadAllText(path);
+                        JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
+
+                        JsonElement root = InfoJsonObject.RootElement;
+
+                        return new BeatmapV2Parser().ParseDifficulty(root, path, difficulty);
+                    }
+                    else if (version[0] == '3')
+                    {
+                        string InfoJSON = File.ReadAllText(path);
+                        JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
+
+                        JsonElement root = InfoJsonObject.RootElement;
+
+                        return new BeatmapV3Parser().ParseDifficulty(root, path, difficulty);
+                    }
+                    else if (version[0] == '4')
+                    {
+                        using Stream f = File.OpenRead(difficulty.LightShowFilePath);
+                        var lightShow = await JsonSerializer.DeserializeAsync<V4.LightShow>(f);
+                        if (lightShow is null) return null;
+                        return lightShow.ToDifficulty(difficulty);
                     }
                 }
-
-                if (version[0] == '2')
-                {
-                    string InfoJSON = File.ReadAllText(path);
-                    JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
-
-                    JsonElement root = InfoJsonObject.RootElement;
-
-                    return new BeatmapV2Parser().ParseDifficulty(root, path, difficulty);
-                }
-                else if (version[0] == '3')
-                {
-                    string InfoJSON = File.ReadAllText(path);
-                    JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
-
-                    JsonElement root = InfoJsonObject.RootElement;
-
-                    return new BeatmapV3Parser().ParseDifficulty(root, path, difficulty);
-                }
-                else if (version[0] == '4')
-                {
-                    using Stream f = File.OpenRead(difficulty.LightShowFilePath);
-                    var lightShow = await JsonSerializer.DeserializeAsync<V4.LightShow>(f);
-                    if (lightShow is null) return null;
-                    return lightShow.ToDifficulty(difficulty);
-                }
+                return null;
             }
-            return null;
+            catch (Exception e)
+            {
+                Console.WriteLine(e.ToString());
+                return null;
+            }
+
         }
     }
 }

@@ -84,6 +84,39 @@ namespace BeatmapPlayer.Beatsaber
             }
             return result;
         }
+
+        public void WriteToConsole()
+        {
+            Console.Write($"BeatmapLightEvent@{Time}ms |");
+            Color color = null;
+            if(Color is null)
+            {
+                switch (EventColor)
+                {
+                    case EventColor.SECONDARY:
+                        color = new Color(1, 0, 0);
+                        break;
+                    case EventColor.PRIMARY:
+                        color = new Color(0, 0, 1);
+                        break;
+                    case EventColor.WHITE:
+                        color = new Color(1, 1, 1);
+                        break;
+                    default:
+                        break;
+                }
+            }
+            else
+            {
+                color = Color;
+            }
+            if(color is not null)
+            {
+                Console.Write($"\u001b[38;2;{(byte)(color.R * 255)};{(byte)(color.G * 255)};{(byte)(color.B * 255)}m");
+            }
+            Console.Write($" ███ \x1b[0m");
+            Console.Write($"| Action: {Action} | Type: {Type}\n");
+        }
     }
 
     public class Gradient

@@ -46,7 +46,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
                 diffInfo.BeatmapInfo = info;
                 info.Difficulties.Add(diffInfo);
             }
-            return null;
+           //return null;
             return info;
         }
     }

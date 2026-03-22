@@ -82,6 +82,7 @@ public class BeatmapService
         this.configService = configService;
         beatmapPlayer.OnBeatmapEvent += (BeatmapEventArgs args) =>
         {
+            args.BeatmapLightEvent.WriteToConsole();
             if (Scene is null)
                 return;
             foreach (var fixture in Scene)

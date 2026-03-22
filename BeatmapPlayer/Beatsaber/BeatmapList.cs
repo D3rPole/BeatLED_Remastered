@@ -78,7 +78,7 @@ namespace BeatmapPlayer.Beatsaber
                     Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), newBeatmapList));
 
                 }
-                var files = Directory.GetFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
+                var files = Directory.EnumerateFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
                 foreach (string file in files)
                 {
                     BeatmapPlaylist? playlist = BpListParser.ParseBpList(file);

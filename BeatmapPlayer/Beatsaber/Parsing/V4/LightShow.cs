@@ -13,27 +13,25 @@ public class LightShow
     public string version { get; set; }
     public BasicEvent[] basicEvents { get; set; }
     public EventData[] basicEventsData { get; set; }
-    //public BoostEvent[] colorBoostEvents { get; set; }
-    //public BoostData[] colorBoostEventsData { get; set; }
 
     public Difficulty ToDifficulty(Difficulty difficulty)
     {
         if (difficulty.BeatmapInfo is null)
             return null;
-        difficulty.BeatmapLightEvents = new BeatmapLightEvent[basicEvents.Length];
 
+        List<BeatmapLightEvent> events = new();
         int i = 0;
         foreach (var e in basicEvents)
         {
             BeatmapLightEvent lightEvent = new BeatmapLightEvent();
-            lightEvent.Time = (long)(e.b * (difficulty.BeatmapInfo.BPM / 60));
-            EventData eventData = basicEventsData.FirstOrDefault(d => d.i == e.i, null);
-            if (eventData is null)
+            lightEvent.Time = (long)(e.b * 1000 / (difficulty.BeatmapInfo.BPM / 60));
+            if (e.i >= basicEventsData.Count())
                 continue;
-            lightEvent.FloatValue = eventData.f;
+            EventData eventData = basicEventsData[e.i];
             lightEvent.Type = (BeatmapEventType)eventData.t;
-            lightEvent.Action = (BeatmapEventAction)eventData.i;
-            /*if (e.customData is not null)
+            lightEvent.Value = eventData.i;
+            lightEvent.FloatValue = eventData.f;
+            if (e.customData is not null)
             {
                 if (e.customData.color is not null)
                 {
@@ -50,11 +48,11 @@ public class LightShow
                 {
                     lightEvent.LightIds = e.customData.lightID;
                 }
-            }*/
-            difficulty.BeatmapLightEvents[i] = lightEvent;
+            }
+            events.Add(lightEvent);
             i++;
         }
-
+        difficulty.BeatmapLightEvents = events.ToArray();
         return difficulty;
     }
 }
