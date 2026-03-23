@@ -40,13 +40,34 @@ public class LightShow
                         R = e.customData.color[0],
                         G = e.customData.color[1],
                         B = e.customData.color[2],
-                        A = e.customData.color[3]
+                        A = e.customData.color.Count() > 3 ? e.customData.color[3] : 1f
                     };
                     difficulty.IsChroma = true;
                 }
-                if(e.customData.lightID is not null)
+                if (e.customData.lightID is not null)
                 {
                     lightEvent.LightIds = e.customData.lightID;
+                }
+                if (e.customData.lightGradient is not null)
+                {
+                    lightEvent.Gradient = new()
+                    {
+                        Duration = (long)(e.customData.lightGradient.duaration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
+                        StartColor = new()
+                        {
+                            G = e.customData.lightGradient.startColor[1],
+                            R = e.customData.lightGradient.startColor[0],
+                            B = e.customData.lightGradient.startColor[2],
+                            A = e.customData.lightGradient.startColor.Length > 3 ? e.customData.lightGradient.startColor[3] : 1f
+                        },
+                        EndColor = new()
+                        {
+                            R = e.customData.lightGradient.endColor[0],
+                            G = e.customData.lightGradient.endColor[1],
+                            B = e.customData.lightGradient.endColor[2],
+                            A = e.customData.lightGradient.endColor.Length > 3 ? e.customData.lightGradient.endColor[3] : 1f
+                        }
+                    };
                 }
             }
             events.Add(lightEvent);
@@ -86,8 +107,16 @@ public class CustomData
     [JsonConverter(typeof(IntArrayConverter))]
     public int[]? lightID { get; set; }
     public float[]? color { get; set; }
+    public Gradient? lightGradient { get; set; }
     public int? easing { get; set; }
     public string? lerpType { get; set; }
+}
+
+public class Gradient
+{
+    public float duaration { get; set; }
+    public float[] startColor { get; set; }
+    public float[] endColor { get; set; }
 }
 
 public class IntArrayConverter : JsonConverter<int[]>

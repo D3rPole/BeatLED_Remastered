@@ -37,13 +37,34 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
                             R = e.customData.color[0],
                             G = e.customData.color[1],
                             B = e.customData.color[2],
-                            A = e.customData.color[3]
+                            A = e.customData.color.Count() > 3 ? e.customData.color[3] : 1f
                         };
                         difficulty.IsChroma = true;
                     }
                     if (e.customData.lightID is not null)
                     {
                         lightEvent.LightIds = e.customData.lightID;
+                    }
+                    if (e.customData.lightGradient is not null)
+                    {
+                        lightEvent.Gradient = new()
+                        {
+                            Duration = (long)(e.customData.lightGradient.duaration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
+                            StartColor = new()
+                            {
+                                G = e.customData.lightGradient.startColor[1],
+                                R = e.customData.lightGradient.startColor[0],
+                                B = e.customData.lightGradient.startColor[2],
+                                A = e.customData.lightGradient.startColor.Length > 3 ? e.customData.lightGradient.startColor[3] : 1f
+                            },
+                            EndColor = new()
+                            {
+                                R = e.customData.lightGradient.endColor[0],
+                                G = e.customData.lightGradient.endColor[1],
+                                B = e.customData.lightGradient.endColor[2],
+                                A = e.customData.lightGradient.endColor.Length > 3 ? e.customData.lightGradient.endColor[3] : 1f
+                            }
+                        };
                     }
                 }
                 events.Add(lightEvent);

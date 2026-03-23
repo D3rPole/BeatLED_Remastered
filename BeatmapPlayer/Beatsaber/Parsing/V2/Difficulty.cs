@@ -36,7 +36,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
                             R = e._customData._color[0],
                             G = e._customData._color[1],
                             B = e._customData._color[2],
-                            A = e._customData._color[3]
+                            A = e._customData._color.Count() > 3 ? e._customData._color[3] : 1f
                         };
                         difficulty.IsChroma = true;
                     }
@@ -48,20 +48,20 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
                     {
                         lightEvent.Gradient = new()
                         {
-                            Duration = (long)(e._customData._lightGradient._duaration * 1000),
+                            Duration = (long)(e._customData._lightGradient._duaration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
                             StartColor = new()
                             {
                                 R = e._customData._lightGradient._startColor[0],
                                 G = e._customData._lightGradient._startColor[1],
                                 B = e._customData._lightGradient._startColor[2],
-                                A = e._customData._lightGradient._startColor[3]
+                                A = e._customData._lightGradient._startColor.Length > 3 ? e._customData._lightGradient._startColor[3] : 1f
                             },
                             EndColor = new()
                             {
                                 R = e._customData._lightGradient._endColor[0],
                                 G = e._customData._lightGradient._endColor[1],
                                 B = e._customData._lightGradient._endColor[2],
-                                A = e._customData._lightGradient._endColor[3]
+                                A = e._customData._lightGradient._endColor.Length > 3 ? e._customData._lightGradient._endColor[3] : 1f
                             }
                         };
                     }
