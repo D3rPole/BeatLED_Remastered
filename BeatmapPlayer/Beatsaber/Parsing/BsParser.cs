@@ -91,31 +91,32 @@ namespace BeatmapPlayer.Beatsaber.Parsing
                             break;
                         }
                     }
+                    fs.Position = 0;
 
-                    if (version[0] == '2')
+                    switch (version[0])
                     {
-                        string InfoJSON = File.ReadAllText(path);
-                        JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
-
-                        JsonElement root = InfoJsonObject.RootElement;
-
-                        return new BeatmapV2Parser().ParseDifficulty(root, path, difficulty);
-                    }
-                    else if (version[0] == '3')
-                    {
-                        string InfoJSON = File.ReadAllText(path);
-                        JsonDocument InfoJsonObject = JsonDocument.Parse(InfoJSON);
-
-                        JsonElement root = InfoJsonObject.RootElement;
-
-                        return new BeatmapV3Parser().ParseDifficulty(root, path, difficulty);
-                    }
-                    else if (version[0] == '4')
-                    {
-                        using Stream f = File.OpenRead(difficulty.LightShowFilePath);
-                        var lightShow = await JsonSerializer.DeserializeAsync<V4.LightShow>(f);
-                        if (lightShow is null) return null;
-                        return lightShow.ToDifficulty(difficulty);
+                        case '2':
+                            {
+                                var diff = await JsonSerializer.DeserializeAsync<V2.Difficulty>(fs);
+                                if (diff is null) return null;
+                                return diff.ToDifficulty(difficulty);
+                                break;
+                            }
+                        case '3':
+                            {
+                                var diff = await JsonSerializer.DeserializeAsync<V3.Difficulty>(fs);
+                                if (diff is null) return null;
+                                return diff.ToDifficulty(difficulty);
+                                break;
+                            }
+                        case '4':
+                            {
+                                using Stream f = File.OpenRead(difficulty.LightShowFilePath);
+                                var lightShow = await JsonSerializer.DeserializeAsync<V4.LightShow>(f);
+                                if (lightShow is null) return null;
+                                return lightShow.ToDifficulty(difficulty);
+                                break;
+                            }
                     }
                 }
                 return null;
