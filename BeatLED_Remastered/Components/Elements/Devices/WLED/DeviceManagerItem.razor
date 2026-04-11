@@ -5,9 +5,12 @@
 @inject IDialogService DialogService
 
 <MudCard>
-    <MudCardHeader R onclick="@HeaderClicked" Class="d-flex align-content-center">
+    <MudCardHeader onclick="@HeaderClicked" Class="d-flex align-content-center">
         <MudImage Class="mr-2" Style="width:50px;" Src="@WLED.LogoPath" />
-        <MudText Typo="Typo.h5" Class="flex-grow-1">@WLED.Name</MudText>
+        <MudText Typo="Typo.h5">@WLED.Name</MudText>
+        <div class="d-flex flex-grow-1">
+            <FPS Device="@WLED" />
+        </div>
         <MudText Align="Align.Center">@WLED.IPAddress:@WLED.Port</MudText>
         <MudIcon Icon="@(collapsed? Icons.Material.Filled.ArrowDropDown: Icons.Material.Filled.ArrowDropUp)" />
     </MudCardHeader>
@@ -21,6 +24,7 @@
                     <MudNumericField @bind-Value="@WLED.Port" Label="Port"></MudNumericField>
                 </div>
                 <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
+                <MudNumericField Class="ma-2" @bind-Value="@WLED.RefreshRate" Label="Refresh rate"></MudNumericField>
                 <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" WledVariant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
                 <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
             </MudContainer>
@@ -66,7 +70,7 @@
         }
         set
         {
-            if(value is not WLED wled)
+            if (value is not WLED wled)
                 throw new ArgumentException("Device must be of type WLED");
             WLED = wled;
             field = value;

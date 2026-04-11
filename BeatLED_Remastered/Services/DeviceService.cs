@@ -20,8 +20,8 @@ namespace BeatLED_Remastered.Services
         private List<IDevice> devices;
         private List<Thread> loops = new();
         private readonly ConfigService configService;
-        private bool looping;
-        public bool IsLooping { get => looping; }
+        private bool running;
+        public bool IsRunning { get => running; }
 
         private readonly Dictionary<string, Type> _deviceRegistry;
 
@@ -183,27 +183,21 @@ namespace BeatLED_Remastered.Services
         {
             foreach (var device in await GetDevices())
             {
-                looping = true;
+                running = true;
+                if (device is BaseDevice baseDevice)
+                    baseDevice.InvokeUpdatedData();
                 var loop = new Thread(new ThreadStart(() =>
                 {
-                    int counter = 0;
-                    int lastTime = Environment.TickCount;
-                    while (looping)
+                    while (running)
                     {
                         long startTime = DateTime.Now.Ticks;
                         device.Update();
                         device.SendData();
-                        counter++;
-                        if (Environment.TickCount - lastTime >= 1000)
-                        {
-                            Console.WriteLine($"Device {device.Name} FPS: {counter}");
-                            counter = 0;
-                            lastTime = Environment.TickCount;
-                        }
                         long duration = DateTime.Now.Ticks - startTime;
                         long ticksToWait = TimeSpan.TicksPerSecond / device.RefreshRate - duration;
                         if (ticksToWait < 0)
                             ticksToWait = 1;
+                        device.CurrentRefreshRate = (int)Math.Min(device.RefreshRate, TimeSpan.TicksPerSecond / duration);
                         Thread.Sleep(TimeSpan.FromTicks(ticksToWait));
                     }
                 }));
@@ -220,7 +214,12 @@ namespace BeatLED_Remastered.Services
 
         public async void StopLoops()
         {
-            looping = false;
+            running = false;
+            foreach (IDevice device in devices)
+            {
+                if (device is BaseDevice baseDevice)
+                    baseDevice.InvokeUpdatedData();
+            }
             loops.Clear();
         }
 

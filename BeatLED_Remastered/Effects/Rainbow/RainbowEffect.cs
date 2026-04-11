@@ -62,6 +62,8 @@ namespace BeatLED_Remastered.Effects.Rainbow
 
         public override void Render(byte[] buffer)
         {
+            if (segment is null)
+                return;
             float size = rainbowEffect?.Size ?? 10.0f;
             float speed = rainbowEffect?.Speed ?? 1.0f;
             for (int i = 0; i < segment.Length; i++)

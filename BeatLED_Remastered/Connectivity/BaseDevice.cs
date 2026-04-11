@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Effects;
+using BeatLED_Remastered.Services;
 using System.Text.Json.Serialization;
 
 namespace BeatLED_Remastered.Connectivity
@@ -11,8 +12,23 @@ namespace BeatLED_Remastered.Connectivity
         public abstract DateTime CreationDate { get; set; }
         public abstract IEffectConfig DeviceEffect { get; set; }
         public abstract List<Segment> Segments { get; set; }
-
+        [JsonIgnore]
+        public int CurrentRefreshRate
+        {
+            get; set
+            {
+                field = value;
+                DataUpdated?.Invoke();
+            }
+        }
+        [JsonIgnore]
+        public bool IsRunning => Program.Services.GetService<DeviceService>()?.IsRunning ?? false;
         public int RefreshRate { get; set; } = 60; // Default 60
+        public event Action DataUpdated;
+        public void InvokeUpdatedData()
+        {
+            DataUpdated?.Invoke();
+        }
 
         public abstract string LogoPath { get; }
 

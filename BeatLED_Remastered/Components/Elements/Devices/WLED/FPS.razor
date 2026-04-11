@@ -1,0 +1,23 @@
+﻿@using BeatLED_Remastered.Connectivity
+@if (Device.IsRunning)
+{
+    <MudIcon Class="ml-4 mr-1" Size="@Size.Large" Icon="@Icons.Material.Filled.PlayArrow" />
+    <MudText Typo="Typo.h6" Align="Align.Center">FPS: @Device.CurrentRefreshRate</MudText>
+}
+
+@code {
+    [Parameter]
+    public BaseDevice Device
+    {
+        get; set
+        {
+            field = value;
+            field.DataUpdated += DataUpdated;
+        }
+    }
+
+    private async void DataUpdated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}
