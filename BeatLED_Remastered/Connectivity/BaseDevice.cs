@@ -12,6 +12,8 @@ namespace BeatLED_Remastered.Connectivity
         public abstract IEffectConfig DeviceEffect { get; set; }
         public abstract List<Segment> Segments { get; set; }
 
+        public int RefreshRate { get; set; } = 60; // Default 60
+
         public abstract string LogoPath { get; }
 
         public abstract Type CreateDeviceForm { get; }

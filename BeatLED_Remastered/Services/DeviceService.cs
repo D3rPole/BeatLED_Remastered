@@ -190,9 +190,9 @@ namespace BeatLED_Remastered.Services
                     int lastTime = Environment.TickCount;
                     while (looping)
                     {
+                        long startTime = DateTime.Now.Ticks;
                         device.Update();
                         device.SendData();
-                        Thread.Sleep(6);
                         counter++;
                         if (Environment.TickCount - lastTime >= 1000)
                         {
@@ -200,6 +200,11 @@ namespace BeatLED_Remastered.Services
                             counter = 0;
                             lastTime = Environment.TickCount;
                         }
+                        long duration = DateTime.Now.Ticks - startTime;
+                        long ticksToWait = TimeSpan.TicksPerSecond / device.RefreshRate - duration;
+                        if (ticksToWait < 0)
+                            ticksToWait = 1;
+                        Thread.Sleep(TimeSpan.FromTicks(ticksToWait));
                     }
                 }));
 

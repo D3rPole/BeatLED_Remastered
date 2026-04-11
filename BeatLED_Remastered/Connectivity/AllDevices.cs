@@ -41,7 +41,7 @@ namespace BeatLED_Remastered.Connectivity
         public override Type DeviceManagerItem => throw new NotImplementedException();
 
         public override int LEDCount { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-
+        
         public override bool Connect()
         {
             throw new NotImplementedException();
