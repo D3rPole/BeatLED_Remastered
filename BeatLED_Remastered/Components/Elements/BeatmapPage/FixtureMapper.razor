@@ -1,4 +1,5 @@
-﻿@using BeatLED_Remastered.Connectivity
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.FixtureMappings
 @using BeatLED_Remastered.Connectivity.WLED
 @using BeatLED_Remastered.Lighting
@@ -67,10 +68,10 @@ else
                                                 {
                                                     var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
                                                     <div style="position: absolute;
-                                                                                                                                                                                                                                                                                                                                                    height: 100%;
-                                                                                                                                                                                                                                                                                                                                                    left: @leftPosition%;
-                                                                                                                                                                                                                                                                                                                                                    width: 1px;
-                                                                                                                                                                                                                                                                                                                                                    background: var(--mud-palette-primary-lighten);" />
+                                                                height: 100%;
+                                                                left: @leftPosition%;
+                                                                width: 1px;
+                                                                background: var(--mud-palette-primary-lighten);" />
                                                 }
                                             }
                                         }
@@ -91,13 +92,8 @@ else
                         @if (mapping is LaserFixtureMapping laserFixtureMapping)
                         {
                             <div class="d-flex flex-row">
-                                <div>
-                                    <MudText>Clip edges</MudText>
-                                    <MudSwitch @bind-Value="@laserFixtureMapping.ClipEdges" />
-                                </div>
-                                <div>
-                                    <MudText>Blur</MudText>
-                                    <MudSlider @bind-Value="@laserFixtureMapping.Blur" />
+                                <div class="ma-2">
+                                    <LabeledSlider Label="Blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="@laserFixtureMapping.Blur" />
                                 </div>
                             </div>
                         }
