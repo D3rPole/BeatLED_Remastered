@@ -145,7 +145,7 @@ public class BeatmapService
     {
         if (CurrentList is null)
             return;
-        
+
         var filteredItems = CurrentList.Items.Where(i =>
         {
             if (search is null || search == string.Empty)
