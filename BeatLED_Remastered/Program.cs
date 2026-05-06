@@ -3,11 +3,21 @@ using BeatLED_Remastered.Services;
 using BeatmapPlayer.Beatsaber;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
+using System.Reflection;
 
 namespace BeatLED_Remastered
 {
     public class Program
     {
+        public static Version Version
+        {
+            get
+            {
+                if (field is null)
+                    field = Assembly.GetExecutingAssembly().GetName().Version;
+                return field;
+            }
+        }
         public static IServiceProvider Services { get; private set; }
         public static void Main(string[] args)
         {
@@ -26,6 +36,7 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<DeviceService>();
             builder.Services.AddSingleton<ConfigService>();
             builder.Services.AddSingleton<EffectService>();
+            builder.Services.AddSingleton<BeatSaverService>();
             builder.Services.AddSingleton<AudioCaptureService>();
             builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapService>();

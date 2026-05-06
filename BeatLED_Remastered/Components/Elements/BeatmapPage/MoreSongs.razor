@@ -1,0 +1,40 @@
+﻿@using BeatLED_Remastered.Services
+@inject BeatSaverService beatSaverService;
+
+<div class="flex-1 flex-column">
+    @if (currentPage is null)
+    {
+        <div class="d-flex flex-column align-center justify-center">
+            <MudProgressCircular Class="mt-8 mb-2" Indeterminate="true" />
+            <MudText>Loading...</MudText>
+        </div>
+    }
+    else
+    {
+        <div style="height: 80vh; overflow-y: auto;">
+            <MudList T="BeatSaverSharp.Models.Beatmap">
+                @foreach (var beatmap in currentPage.Beatmaps)
+                {
+                    <MudListItem Value=beatmap Class="mb-2">
+                        <div class="d-flex flex-row">
+                            <MudImage Src="@($"data:image/png;base64,{beatmap}")" Style="width:100px;height:100px;" />
+                            <div class="pl-2 d-flex flex-column justify-center">
+                                <MudText>@beatmap.Name</MudText>
+                                <MudText Typo="Typo.caption">@beatmap.Uploader</MudText>
+                            </div>
+                        </div>
+                    </MudListItem>
+                }
+            </MudList>
+        </div>
+    }
+</div>
+
+@code {
+    private BeatSaverSharp.Models.Pages.Page? currentPage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentPage = await beatSaverService.GetLatest();
+    }
+}

@@ -24,7 +24,7 @@
                @bind-Value="sliderValue"
                T="double"
                Disabled="@(!beatmapService.BeatmapActive)" />
-              
+
     @if (beatmapService.BeatmapActive)
     {
         <MudText Style="width:300px;">
@@ -59,7 +59,7 @@
 @code {
     private double sliderValue
     {
-        get => field; 
+        get => field;
         set
         {
             if (value > 1)
