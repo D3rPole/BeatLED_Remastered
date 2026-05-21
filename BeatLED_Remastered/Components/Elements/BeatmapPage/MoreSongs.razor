@@ -1,37 +1,65 @@
 ﻿@using BeatLED_Remastered.Services
 @inject BeatSaverService beatSaverService;
-
-<div class="flex-1 flex-column">
-    @if (currentPage is null)
-    {
-        <div class="d-flex flex-column align-center justify-center">
-            <MudProgressCircular Class="mt-8 mb-2" Indeterminate="true" />
-            <MudText>Loading...</MudText>
-        </div>
-    }
-    else
-    {
-        <div style="height: 80vh; overflow-y: auto;">
-            <MudList T="BeatSaverSharp.Models.Beatmap">
-                @foreach (var beatmap in currentPage.Beatmaps)
-                {
-                    <MudListItem Value=beatmap Class="mb-2">
-                        <div class="d-flex flex-row">
-                            <MudImage Src="@($"data:image/png;base64,{beatmap}")" Style="width:100px;height:100px;" />
-                            <div class="pl-2 d-flex flex-column justify-center">
-                                <MudText>@beatmap.Name</MudText>
-                                <MudText Typo="Typo.caption">@beatmap.Uploader</MudText>
+<div class="d-flex flex-row">
+    <div class="flex-1 flex-column">
+        @if (currentPage is null)
+        {
+            <div class="d-flex flex-column align-center justify-center">
+                <MudProgressCircular Class="mt-8 mb-2" Indeterminate="true" />
+                <MudText>Loading...</MudText>
+            </div>
+        }
+        else
+        {
+            <div style="height: 80vh; overflow-y: auto;">
+                <MudList T="BeatSaverSharp.Models.Beatmap" @bind-SelectedValue="@selection">
+                    @foreach (var beatmap in currentPage.Beatmaps)
+                    {
+                        <MudListItem Value=beatmap Class="mb-2">
+                            <div class="d-flex flex-row">
+                                <MudImage Src="@beatmap.LatestVersion.CoverURL" Style="width:100px;height:100px;" />
+                                <div class="pl-2 d-flex flex-column justify-center">
+                                    <MudText>@beatmap.Name</MudText>
+                                    <MudText Typo="Typo.caption">@beatmap.Metadata.LevelAuthorName</MudText>
+                                </div>
                             </div>
-                        </div>
-                    </MudListItem>
-                }
-            </MudList>
-        </div>
-    }
+                        </MudListItem>
+                    }
+                </MudList>
+            </div>
+        }
+    </div>
+    <div class="flex-1 flex-column">
+        @if (selection is null)
+        {
+
+        }
+        else
+        {
+            <MudCard class="ma-2 d-flex flex-row">
+                <MudImage Style="width:40%;height:40%;"
+                          Src="@selection.LatestVersion.CoverURL"
+                          Class="rounded-lg" />
+                <div class="ma-2">
+                    <div>
+                        <MudText Typo="Typo.h5">@selection.Metadata.SongName</MudText>
+                        <MudText Typo="Typo.subtitle2">@selection.Metadata.SongSubName</MudText>
+                    </div>
+                    <MudText>Song by @selection.Metadata.SongAuthorName</MudText>
+                    <MudText>Mapped by @selection.Metadata.LevelAuthorName</MudText>
+                    <MudText>Speed: @selection.Metadata.BPM</MudText>
+                </div>
+            </MudCard>
+            <MudCard Class="ma-2 pa-2">
+                <MudText>@selection.Description</MudText>
+            </MudCard>
+        }
+    </div>
 </div>
 
 @code {
     private BeatSaverSharp.Models.Pages.Page? currentPage;
+    private BeatSaverSharp.Models.Beatmap selection { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

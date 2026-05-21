@@ -14,6 +14,7 @@ public class BeatSaverService
 
     public async Task<BeatSaverSharp.Models.Pages.Page?> GetLatest()
     {
+        BeatSaverSharp.Models.Beatmap beatmap;
         return await beatSaver.LatestBeatmaps();
     }
 }
