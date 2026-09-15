@@ -109,18 +109,50 @@ namespace BeatmapPlayer.Beatsaber
 
         public BeatmapInfo? FindBeatmapByKey(string key)
         {
-            foreach (var item in Items)
+            BeatmapInfo? beatmapInfo = (Items.FirstOrDefault(item => item is BeatmapDirectoryItem beatmapItem && beatmapItem.BeatmapInfo?.Key == key) as BeatmapDirectoryItem)?.BeatmapInfo;
+            if (beatmapInfo is not null)
+                return beatmapInfo;
+            foreach (var item in Items.Where(item => item is DirectoryDirectoryItem))
             {
-                if (item is BeatmapDirectoryItem beatmapItem)
-                {
-                    return beatmapItem.BeatmapInfo;
-                }
-                else if (item is DirectoryDirectoryItem directoryItem)
-                {
-                    return directoryItem.Directory.FindBeatmapByKey(key);
-                }
+                var directoryItem = item as DirectoryDirectoryItem;
+                if (directoryItem?.Directory.FindBeatmapByKey(key) is not null and BeatmapInfo beatmap)
+                    return beatmap;
             }
             return null;
+        }
+
+        public async Task<bool> LoadMap(string mapDirectory)
+        {
+            string? directory = Directory.GetParent(mapDirectory)?.FullName;
+            if (directory is null)
+                return false;
+
+            if (DirectoryPath == directory)
+            {
+                string infoDatPath = Path.Combine(mapDirectory, "Info.dat");
+                if (File.Exists(infoDatPath))
+                {
+                    var beatmapInfo = await BsParser.GetBeatmapInfo(mapDirectory);
+                    if (beatmapInfo is not null)
+                    {
+                        Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
+                        string hash = beatmapInfo.Hash;
+                        if (hash is not null)
+                            Beatmaps.Add(hash.ToUpper(), beatmapInfo);
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                foreach (var item in Items.Where(i => i is DirectoryDirectoryItem))
+                {
+                    DirectoryDirectoryItem? directoryItem = item as DirectoryDirectoryItem;
+                    if (directoryItem is not null && await directoryItem.Directory.LoadMap(mapDirectory))
+                        return true;
+                }
+            }
+            return false;
         }
     }
 }

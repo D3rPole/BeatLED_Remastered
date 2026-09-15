@@ -1,13 +1,20 @@
-﻿using BeatSaverSharp;
+﻿using BeatLED_Remastered.Configuration;
+using BeatSaverSharp;
+using System.IO.Compression;
 using System.Reflection;
 
 namespace BeatLED_Remastered.Services;
 
 public class BeatSaverService
 {
+    private readonly Config config;
     private readonly BeatSaver beatSaver;
-    public BeatSaverService()
+    private readonly BeatmapService beatmapService;
+    public BeatSaverService(ConfigService configService, BeatmapService beatmapService)
     {
+        this.config = configService.GetConfig();
+        this.beatmapService = beatmapService;
+
         var beatsaveroptions = new BeatSaverOptions("BeatLED_Remastered", Program.Version);
         beatSaver = new BeatSaver(beatsaveroptions);
     }
@@ -16,5 +23,48 @@ public class BeatSaverService
     {
         BeatSaverSharp.Models.Beatmap beatmap;
         return await beatSaver.LatestBeatmaps();
+    }
+
+    public async Task DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap, Func<float, BeatSaverSharp.Models.Beatmap, Task>? progress = null, CancellationToken ct = default)
+    {
+        string downloadLink = $"https://r2cdn.beatsaver.com/{beatmap.LatestVersion.Hash}.zip";
+        string destinationDir = Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}");
+        string tempZipPath = Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}.zip");
+        try
+        {
+
+            HttpClient httpClient = new();
+            using (var response = await httpClient.GetAsync(downloadLink, HttpCompletionOption.ResponseHeadersRead))
+            {
+                response.EnsureSuccessStatusCode();
+                long? totalBytes = response.Content.Headers.ContentLength;
+                await using var sourceStream = await response.Content.ReadAsStreamAsync();
+                await using var fileStream = new FileStream(tempZipPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+
+                byte[] buffer = new byte[81920]; // 80 KB chunk
+                long totalRead = 0;
+                int bytesRead;
+
+                while ((bytesRead = await sourceStream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+                {
+                    await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+                    totalRead += bytesRead;
+
+                    if (totalBytes.HasValue && totalBytes.Value > 0)
+                    {
+                        progress?.Invoke((float)totalRead / totalBytes.Value, beatmap);
+                    }
+                }
+            }
+            Directory.CreateDirectory(destinationDir);
+            ZipFile.ExtractToDirectory(tempZipPath, destinationDir, overwriteFiles: true);
+            await beatmapService.LoadMap(destinationDir);
+            progress?.Invoke(1.0f, beatmap);
+        }
+        finally
+        {
+            if (File.Exists(tempZipPath))
+                File.Delete(tempZipPath);
+        }
     }
 }

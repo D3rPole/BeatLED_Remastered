@@ -3,6 +3,7 @@ using BeatLED_Remastered.Lighting;
 using BeatmapPlayer.Beatsaber;
 using Newtonsoft.Json;
 using Nextended.Core.Extensions;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace BeatLED_Remastered.Services;
@@ -11,6 +12,7 @@ public class BeatmapService
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
+    private readonly ILogger<BeatmapService> logger;
 
     #region Events
 
@@ -81,8 +83,9 @@ public class BeatmapService
     private const int targetFPS = 60;
     private bool loopActive = false;
 
-    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService)
+    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, ILogger<BeatmapService> logger)
     {
+        this.logger = logger;
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
         beatmapPlayer.OnBeatmapEvent += (BeatmapEventArgs args) =>
@@ -117,8 +120,18 @@ public class BeatmapService
         OnDirectoryChanged?.Invoke();
     }
 
+    public async Task<bool> LoadMap(string mapDirectory)
+    {
+        if (MainDirectory is null)
+            return false;
+
+        return await MainDirectory.LoadMap(mapDirectory);
+    }
+
     public async Task RefreshBeatmaps()
     {
+        Stopwatch sw = new();
+        sw.Start();
         Refreshing = true;
         OnRefreshStart?.Invoke();
         CurrentList = MainDirectory;
@@ -136,7 +149,9 @@ public class BeatmapService
         }
         finally
         {
+            logger.LogInformation($"{nameof(RefreshBeatmaps)} took {sw.ElapsedMilliseconds:F2} ms");
             Refreshing = false;
+            sw.Stop();
             OnRefreshStop?.Invoke();
         }
     }
