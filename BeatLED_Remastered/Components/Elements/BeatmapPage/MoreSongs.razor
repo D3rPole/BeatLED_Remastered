@@ -1,9 +1,18 @@
 ﻿@using BeatLED_Remastered.Services
+@using BeatSaverSharp
 @inject BeatSaverService beatSaverService;
 @inject BeatmapService beatmapService;
 <div class="d-flex flex-row">
     <div class="flex-1 flex-column">
-        @if (currentPage is null)
+        <div>
+            <MudSelect T="SortingOptions" ValueChanged="SortingOptionChanged">
+                <MudSelectItem Value="SortingOptions.Latest" />
+                <MudSelectItem Value="SortingOptions.Relevance" />
+                <MudSelectItem Value="SortingOptions.Rating" />
+                <MudSelectItem Value="SortingOptions.Curated" />
+            </MudSelect>
+        </div>
+        @if (beatmapList is null || !beatmapList.Any())
         {
             <div class="d-flex flex-column align-center justify-center">
                 <MudProgressCircular Class="mt-8 mb-2" Indeterminate="true" />
@@ -13,8 +22,8 @@
         else
         {
             <div style="height: 80vh; overflow-y: auto;">
-                <MudList T="BeatSaverSharp.Models.Beatmap" @bind-SelectedValue="@selection">
-                    @foreach (var beatmap in currentPage.Beatmaps)
+                <MudList T="BeatSaverSharp.Models.Beatmap" @bind-SelectedValue="@selection" >
+                    @foreach (var beatmap in beatmapList)
                     {
                         <MudListItem Value=beatmap Class="mb-2">
                             <div class="d-flex flex-row">
@@ -78,13 +87,16 @@
 
 @code {
     private BeatSaverSharp.Models.Pages.Page? currentPage;
+    private List<BeatSaverSharp.Models.Beatmap> beatmapList;
     private BeatSaverSharp.Models.Beatmap selection { get; set; }
     private Dictionary<string, float> downloadProgress = [];
+    private int page;
+    private SearchTextFilterOption searchTextFilterOption = new();
 
 
     protected override async Task OnInitializedAsync()
     {
-        currentPage = await beatSaverService.GetLatest();
+        await ReloadList();
     }
 
     private async void DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap)
@@ -107,5 +119,36 @@
                 downloadProgress.Add(beatmap.LatestVersion.Hash, progress);
         }
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ReloadList()
+    {
+        beatmapList = null;
+        currentPage = await beatSaverService.GetPageAsync(searchTextFilterOption, 0);
+        if (currentPage is null)
+            return;
+
+        beatmapList = currentPage.Beatmaps.ToList();
+        StateHasChanged();
+    }
+
+    private async Task LoadMore()
+    {
+        if (currentPage is null)
+            return;
+
+        currentPage = await currentPage.Next();
+
+        if (currentPage is null)
+            return;
+
+        beatmapList.Union(currentPage.Beatmaps.ToList());
+        StateHasChanged();
+    }
+
+    private async void SortingOptionChanged(SortingOptions sortingOptions)
+    {
+        searchTextFilterOption.SortOrder = sortingOptions;
+        await ReloadList();
     }
 }

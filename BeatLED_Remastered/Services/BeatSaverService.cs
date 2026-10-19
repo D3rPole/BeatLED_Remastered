@@ -1,7 +1,6 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatSaverSharp;
 using System.IO.Compression;
-using System.Reflection;
 
 namespace BeatLED_Remastered.Services;
 
@@ -19,17 +18,15 @@ public class BeatSaverService
         beatSaver = new BeatSaver(beatsaveroptions);
     }
 
-    public async Task<BeatSaverSharp.Models.Pages.Page?> GetLatest()
-    {
-        BeatSaverSharp.Models.Beatmap beatmap;
-        return await beatSaver.LatestBeatmaps();
-    }
+    public async Task<BeatSaverSharp.Models.Pages.Page?> GetLatest() => await beatSaver.LatestBeatmaps();
+
+    public async Task<BeatSaverSharp.Models.Pages.Page?> GetPageAsync(SearchTextFilterOption filter, int page = 0) => await beatSaver.SearchBeatmaps(filter, page);
 
     public async Task DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap, Func<float, BeatSaverSharp.Models.Beatmap, Task>? progress = null, CancellationToken ct = default)
     {
         string downloadLink = $"https://r2cdn.beatsaver.com/{beatmap.LatestVersion.Hash}.zip";
-        string destinationDir = Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}");
-        string tempZipPath = Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}.zip");
+        string destinationDir = CleanPathName(Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}"));
+        string tempZipPath = CleanPathName(Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}.zip"));
         try
         {
 
@@ -66,5 +63,15 @@ public class BeatSaverService
             if (File.Exists(tempZipPath))
                 File.Delete(tempZipPath);
         }
+    }
+
+    public string CleanPathName(string fileName)
+    {
+        if (string.IsNullOrEmpty(fileName))
+            return fileName;
+
+        char[] invalidChars = Path.GetInvalidPathChars();
+
+        return string.Concat(fileName.Where(c => !invalidChars.Contains(c)));
     }
 }
