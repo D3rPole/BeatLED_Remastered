@@ -42,7 +42,7 @@ namespace BeatLED_Remastered.Connectivity
 
         public abstract void Disconnect();
 
-        public abstract void SendData();
+        public abstract Task SendData();
 
         public abstract void Update();
 

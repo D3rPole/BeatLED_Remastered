@@ -179,20 +179,20 @@ namespace BeatLED_Remastered.Services
             SaveDevices(list.Result);
         }
 
-        public async void StartLoops()
+        public async Task StartLoops()
         {
             foreach (var device in await GetDevices())
             {
                 running = true;
                 if (device is BaseDevice baseDevice)
                     baseDevice.InvokeUpdatedData();
-                var loop = new Thread(new ThreadStart(() =>
+                var loop = new Thread(new ThreadStart(async () =>
                 {
                     while (running)
                     {
                         long startTime = DateTime.Now.Ticks;
                         device.Update();
-                        device.SendData();
+                        await device.SendData();
                         long duration = DateTime.Now.Ticks - startTime;
                         long ticksToWait = TimeSpan.TicksPerSecond / device.RefreshRate - duration;
                         if (ticksToWait < 0)

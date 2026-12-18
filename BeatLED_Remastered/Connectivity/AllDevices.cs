@@ -52,7 +52,7 @@ namespace BeatLED_Remastered.Connectivity
             throw new NotImplementedException();
         }
 
-        public override void SendData()
+        public override async Task SendData()
         {
             throw new NotImplementedException();
         }

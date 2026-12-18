@@ -22,6 +22,6 @@ namespace BeatLED_Remastered.Connectivity
         public bool Connect();
         public void Update();
         public void Disconnect();
-        public void SendData();
+        public Task SendData();
     }
 }

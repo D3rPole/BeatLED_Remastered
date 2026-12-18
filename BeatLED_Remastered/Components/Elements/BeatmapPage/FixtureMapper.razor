@@ -68,10 +68,10 @@ else
                                                 {
                                                     var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
                                                     <div style="position: absolute;
-                                                                height: 100%;
-                                                                left: @leftPosition%;
-                                                                width: 1px;
-                                                                background: var(--mud-palette-primary-lighten);" />
+                                                    height: 100%;
+                                                    left: @leftPosition%;
+                                                    width: 1px;
+                                                    background: var(--mud-palette-primary-lighten);" />
                                                 }
                                             }
                                         }
@@ -222,7 +222,7 @@ else
 
     private void InitiatePreview()
     {
-        Task.Run(() =>
+        Task.Run(async () =>
         {
             if (selectedBaseDevice is null)
                 return;
@@ -246,7 +246,7 @@ else
                     }
                     index++;
                 }
-                selectedBaseDevice.SendData();
+                await selectedBaseDevice.SendData();
                 Thread.Sleep(20);
             }
         });

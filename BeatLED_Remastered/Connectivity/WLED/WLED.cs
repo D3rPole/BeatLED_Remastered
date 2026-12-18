@@ -12,6 +12,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
 {
     public class WLED : BaseDevice
     {
+        public const int ChunkSize = 490;
         public override string DeviceType => "WLED";
         public override string ID { get; set; }
         public override string Name { get; set; }
@@ -62,18 +63,41 @@ namespace BeatLED_Remastered.Connectivity.WLED
 
         }
 
-        public override void SendData()
+        public override async Task SendData()
         {
             using (UdpClient udpClient = new UdpClient(AddressFamily.InterNetwork))
             {
                 try
                 {
-                    byte[] bytes = new byte[LEDs.Length + 2];
-                    bytes[0] = 0x02;
-                    bytes[1] = 0x01;
-                    Array.Copy(LEDs, 0, bytes, 2, LEDs.Length);
+                    if (LEDs.Length == 0)
+                        return;
 
-                    udpClient.Send(bytes, bytes.Length, IPAddress, Port);
+                    if (LEDs.Length <= ChunkSize)
+                    {
+                        byte[] bytes = new byte[LEDs.Length + 2];
+                        bytes[0] = 0x02;
+                        bytes[1] = 0x01;
+                        Array.Copy(LEDs, 0, bytes, 2, LEDs.Length);
+
+                        await udpClient.SendAsync(bytes, bytes.Length, IPAddress, Port);
+                    }
+                    else
+                    {
+                        int chunks = (int)Math.Ceiling((double)LEDs.Length / ChunkSize);
+                        for (int i = 0; i < chunks; i++)
+                        {
+                            int startIndex = i * ChunkSize;
+                            int length = Math.Min(ChunkSize, LEDs.Length - startIndex);
+                            byte[] chunk = new byte[length + 4];
+                            ushort startIndexUInt16 = (ushort)startIndex;
+                            chunk[0] = 4;                          // DNRGB
+                            chunk[1] = 2;                          // Timeout 2 s
+                            chunk[2] = (byte)(startIndex >> 8);    // High Byte
+                            chunk[3] = (byte)(startIndex & 0xFF);  // Low Byte
+                            Array.Copy(LEDs, startIndex, chunk, 4, length);
+                            await udpClient.SendAsync(chunk, chunk.Length, IPAddress, Port);
+                        }
+                    }
                 }
                 catch (Exception e)
                 {
@@ -99,9 +123,9 @@ namespace BeatLED_Remastered.Connectivity.WLED
                 IEffectInstance? effectInstance = segment.EffectInstance;
                 if (effectInstance is null)
                     continue;
-                for(int i = 0; i < LEDs.Count(); i++)
+                for (int i = 0; i < LEDs.Count(); i++)
                 {
-                //    LEDs[i] = 0;
+                    //    LEDs[i] = 0;
                 }
                 effectInstance.Render(LEDs);
             }
