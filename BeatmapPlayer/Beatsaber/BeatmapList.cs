@@ -10,6 +10,8 @@ namespace BeatmapPlayer.Beatsaber
         public BeatmapList? ParentList { get; private set; }
         public string DirectoryPath { get; private set; }
         public Dictionary<string, BeatmapInfo> Beatmaps { get; private set; }
+        private bool beatmapHashesIndexed;
+        private static readonly SemaphoreSlim MetadataReadThrottle = new(4);
 
         public BeatmapList(List<IDirectoryItem> items, BeatmapList? parent)
         {
@@ -22,7 +24,7 @@ namespace BeatmapPlayer.Beatsaber
             {
                 throw new DirectoryNotFoundException(directoryPath);
             }
-            Beatmaps = new();
+            Beatmaps = new(StringComparer.OrdinalIgnoreCase);
             DirectoryPath = directoryPath;
             ParentList = null;
             Items = new();
@@ -33,9 +35,10 @@ namespace BeatmapPlayer.Beatsaber
             Items = new();
             ParentList = parent;
             Beatmaps = parent.Beatmaps;
+            parent.EnsureBeatmapHashIndex();
             foreach (var song in beatmapPlaylist.songs)
             {
-                if (Beatmaps.TryGetValue(song.hash.ToUpper(), out var beatmapInfo))
+                if (Beatmaps.TryGetValue(song.hash, out var beatmapInfo))
                     Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
             }
         }
@@ -52,7 +55,38 @@ namespace BeatmapPlayer.Beatsaber
             Items = new();
         }
 
-        public async Task PopulateDirectory()
+        public int CountBeatmaps()
+        {
+            int CountInDirectory(string directoryPath)
+            {
+                int count = 0;
+                try
+                {
+                    foreach (string directory in Directory.EnumerateDirectories(directoryPath))
+                    {
+                        if (File.Exists(Path.Combine(directory, "Info.dat")))
+                            count++;
+                        else
+                            count += CountInDirectory(directory);
+                    }
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    Console.WriteLine($"Access to the directory {directoryPath} is denied. Skipping this directory.");
+                    Console.WriteLine($"Exception message: {ex.Message}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"An error occurred while accessing the directory {directoryPath}: {ex.Message}");
+                }
+
+                return count;
+            }
+
+            return CountInDirectory(DirectoryPath);
+        }
+
+        public async Task PopulateDirectory(Action? onBeatmapProcessed = null)
         {
             string directoryPath = this.DirectoryPath;
             if (!Directory.Exists(directoryPath))
@@ -62,27 +96,43 @@ namespace BeatmapPlayer.Beatsaber
             try
             {
                 Items.Clear();
-                var directories = Directory.EnumerateDirectories(directoryPath);
-                foreach (string directory in directories)
-                {
-                    string infoDatPath = Path.Combine(directory, "Info.dat");
-                    if (File.Exists(infoDatPath))
+                var directories = Directory.EnumerateDirectories(directoryPath).ToArray();
+                var directoryItems = new IDirectoryItem?[directories.Length];
+                await Parallel.ForEachAsync(
+                    Enumerable.Range(0, directories.Length),
+                    new ParallelOptions { MaxDegreeOfParallelism = 4 },
+                    async (index, _) =>
                     {
-                        var beatmapInfo = await BsParser.GetBeatmapInfo(directory);
+                        string directory = directories[index];
+                        await MetadataReadThrottle.WaitAsync();
+                        BeatmapInfo? beatmapInfo;
+                        try
+                        {
+                            beatmapInfo = await BsParser.GetBeatmapInfo(directory);
+                        }
+                        finally
+                        {
+                            MetadataReadThrottle.Release();
+                        }
+                        onBeatmapProcessed?.Invoke();
+
                         if (beatmapInfo is not null)
                         {
-                            Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
-                            string hash = beatmapInfo.Hash;
-                            if (hash is not null)
-                                Beatmaps.Add(hash.ToUpper(), beatmapInfo);
-                            continue;
+                            directoryItems[index] = new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo);
+                            return;
                         }
-                    }
-                    var newBeatmapList = new BeatmapList(directory, this);
-                    await newBeatmapList.PopulateDirectory();
-                    Items.Add(new DirectoryDirectoryItem(Path.GetFileName(directory), newBeatmapList));
 
+                        var newBeatmapList = new BeatmapList(directory, this);
+                        await newBeatmapList.PopulateDirectory(onBeatmapProcessed);
+                        directoryItems[index] = new DirectoryDirectoryItem(Path.GetFileName(directory), newBeatmapList);
+                    });
+
+                foreach (var item in directoryItems)
+                {
+                    if (item is not null)
+                        Items.Add(item);
                 }
+
                 var files = Directory.EnumerateFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
                 foreach (string file in files)
                 {
@@ -121,6 +171,50 @@ namespace BeatmapPlayer.Beatsaber
             return null;
         }
 
+        private void EnsureBeatmapHashIndex()
+        {
+            BeatmapList root = this;
+            while (root.ParentList is not null)
+                root = root.ParentList;
+
+            if (root.beatmapHashesIndexed)
+                return;
+
+            root.IndexBeatmapHashesInSubtree();
+            root.beatmapHashesIndexed = true;
+        }
+
+        private void IndexBeatmapHashesInSubtree()
+        {
+            foreach (var item in Items)
+            {
+                if (item is BeatmapDirectoryItem beatmapItem)
+                {
+                    string? hash = beatmapItem.BeatmapInfo.Hash;
+                    if (!string.IsNullOrEmpty(hash))
+                        Beatmaps.TryAdd(hash, beatmapItem.BeatmapInfo);
+                }
+                else if (item is DirectoryDirectoryItem directoryItem)
+                {
+                    directoryItem.Directory.IndexBeatmapHashesInSubtree();
+                }
+            }
+        }
+
+        private void AddBeatmapToIndexIfInitialized(BeatmapInfo beatmapInfo)
+        {
+            BeatmapList root = this;
+            while (root.ParentList is not null)
+                root = root.ParentList;
+
+            if (!root.beatmapHashesIndexed)
+                return;
+
+            string? hash = beatmapInfo.Hash;
+            if (!string.IsNullOrEmpty(hash))
+                Beatmaps.TryAdd(hash, beatmapInfo);
+        }
+
         public async Task<bool> LoadMap(string mapDirectory)
         {
             string? directory = Directory.GetParent(mapDirectory)?.FullName;
@@ -129,17 +223,11 @@ namespace BeatmapPlayer.Beatsaber
 
             if (DirectoryPath == directory)
             {
-                string infoDatPath = Path.Combine(mapDirectory, "Info.dat");
-                if (File.Exists(infoDatPath))
+                var beatmapInfo = await BsParser.GetBeatmapInfo(mapDirectory);
+                if (beatmapInfo is not null)
                 {
-                    var beatmapInfo = await BsParser.GetBeatmapInfo(mapDirectory);
-                    if (beatmapInfo is not null)
-                    {
-                        Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
-                        string hash = beatmapInfo.Hash;
-                        if (hash is not null)
-                            Beatmaps.Add(hash.ToUpper(), beatmapInfo);
-                    }
+                    Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
+                    AddBeatmapToIndexIfInitialized(beatmapInfo);
                 }
                 return true;
             }

@@ -31,41 +31,39 @@ namespace BeatmapPlayer.Beatsaber.Parsing
             string infoDatPath = Path.Combine(path, "Info.dat");
             if (File.Exists(infoDatPath) == false) return null;
 
-            using (FileStream fs = File.OpenRead(infoDatPath))
+            byte[] json = await File.ReadAllBytesAsync(infoDatPath);
+            string? version = ReadVersion(json);
+            if (string.IsNullOrEmpty(version))
+                return null;
+
+            if (version[0] == '2')
             {
-                byte[] buffer = new byte[4096];
-                int bytesRead = await fs.ReadAsync(buffer);
+                var info = JsonSerializer.Deserialize<V2.Info>(json);
+                return info?.ToBeatmapInfo(path);
+            }
+            if (version[0] == '4')
+            {
+                var info = JsonSerializer.Deserialize<V4.Info>(json);
+                return info?.ToBeatmapInfo(path);
+            }
 
-                var reader = new Utf8JsonReader(buffer.AsSpan(0, bytesRead));
-                string? version = null;
+            return null;
+        }
 
-                while (reader.Read())
+        private static string? ReadVersion(ReadOnlySpan<byte> json)
+        {
+            var reader = new Utf8JsonReader(json);
+            while (reader.Read())
+            {
+                if (reader.TokenType == JsonTokenType.PropertyName &&
+                    (reader.ValueTextEquals("_version") || reader.ValueTextEquals("version")))
                 {
-                    if (reader.TokenType == JsonTokenType.PropertyName && (reader.GetString() == "_version" || reader.GetString() == "version"))
-                    {
-                        reader.Read(); // Move to the value
-                        version = reader.GetString();
-                        break;
-                    }
-                }
-
-                if (version is null)
-                    return null;
-                fs.Position = 0;
-                if (version[0] == '2')
-                {
-                    var Info = await JsonSerializer.DeserializeAsync<V2.Info>(fs);
-                    if (Info is null) return null;
-                    var beatmapInfo = Info.ToBeatmapInfo(path);
-                    return beatmapInfo;
-                }
-                else if (version[0] == '4')
-                {
-                    var Info = await JsonSerializer.DeserializeAsync<V4.Info>(fs);
-                    if (Info is null) return null;
-                    return Info.ToBeatmapInfo(path);
+                    return reader.Read() && reader.TokenType == JsonTokenType.String
+                        ? reader.GetString()
+                        : null;
                 }
             }
+
             return null;
         }
 

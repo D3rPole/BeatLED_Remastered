@@ -30,9 +30,9 @@
     </div>
     @if (beatmapService.Refreshing)
     {
-        <div class="d-flex flex-column align-center justify-center">
-            <MudProgressCircular Class="mt-8 mb-2" Indeterminate="true" />
-            <MudText>Loading...</MudText>
+        <div class="d-flex flex-column align-center justify-center mt-8">
+            <MudProgressLinear Value="@ProgressValue" Class="mb-2" />
+            <MudText>Loaded @beatmapService.LoadedBeatmaps / @beatmapService.TotalBeatmaps Beatmaps</MudText>
         </div>
     }
     else if (beatmapService.DisplayedList is null)
@@ -114,6 +114,10 @@
     [Parameter] public IDirectoryItem? SelectedItem { get; set; }
     [Parameter] public EventCallback<IDirectoryItem?> SelectedItemChanged { get; set; }
 
+    private double ProgressValue => beatmapService.TotalBeatmaps == 0
+        ? 0
+        : (double)beatmapService.LoadedBeatmaps / beatmapService.TotalBeatmaps * 100;
+
     private string sort
     {
         get => field; set
@@ -191,6 +195,7 @@
         beatmapService.OnBeatmapStartedPlaying += BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying += BeatmapService_OnChanged;
         beatmapService.OnRefreshStart += BeatmapService_OnRefreshStart;
+        beatmapService.OnRefreshProgress += BeatmapService_OnChanged;
         base.OnInitialized();
     }
 
@@ -212,5 +217,6 @@
         beatmapService.OnBeatmapStartedPlaying -= BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying -= BeatmapService_OnChanged;
         beatmapService.OnRefreshStart -= BeatmapService_OnRefreshStart;
+        beatmapService.OnRefreshProgress -= BeatmapService_OnChanged;
     }
 }

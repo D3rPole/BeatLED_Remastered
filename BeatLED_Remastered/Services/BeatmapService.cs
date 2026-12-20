@@ -19,6 +19,7 @@ public class BeatmapService : IDisposable
     public event Action OnDirectoryChanged;
     public event Action<BeatmapEventArgs> OnBeatmapEvent;
     public event Action OnRefreshStart;
+    public event Action OnRefreshProgress;
     public event Action OnRefreshStop;
     public event Action OnBeatmapStartedPlaying;
     public event Action OnBeatmapStoppedPlaying;
@@ -31,6 +32,9 @@ public class BeatmapService : IDisposable
     public BeatmapList? MainDirectory { get; private set; }
     public BeatmapList? DisplayedList { get; private set; }
     public bool Refreshing { get; private set; }
+    private int loadedBeatmaps;
+    public int LoadedBeatmaps => Volatile.Read(ref loadedBeatmaps);
+    public int TotalBeatmaps { get; private set; }
 
     #endregion Navigation
 
@@ -153,6 +157,8 @@ public class BeatmapService : IDisposable
         Stopwatch sw = new();
         sw.Start();
         Refreshing = true;
+        Interlocked.Exchange(ref loadedBeatmaps, 0);
+        TotalBeatmaps = 0;
         OnRefreshStart?.Invoke();
         CurrentList = MainDirectory;
         try
@@ -161,7 +167,9 @@ public class BeatmapService : IDisposable
             if (!Directory.Exists(config.General.BeatmapDirectory))
                 return;
             MainDirectory = new BeatmapList(config.General.BeatmapDirectory);
-            await MainDirectory.PopulateDirectory();
+            TotalBeatmaps = MainDirectory.CountBeatmaps();
+            OnRefreshProgress?.Invoke();
+            await MainDirectory.PopulateDirectory(ReportBeatmapProcessed);
             if (MainDirectory is null)
                 return;
             CurrentList = MainDirectory;
@@ -174,6 +182,13 @@ public class BeatmapService : IDisposable
             sw.Stop();
             OnRefreshStop?.Invoke();
         }
+    }
+
+    private void ReportBeatmapProcessed()
+    {
+        int loaded = Interlocked.Increment(ref loadedBeatmaps);
+        if (loaded % 10 == 0 || loaded == TotalBeatmaps)
+            OnRefreshProgress?.Invoke();
     }
 
     public void FilterMaps(string search, string order)
