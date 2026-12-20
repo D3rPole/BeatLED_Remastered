@@ -12,6 +12,7 @@ namespace BeatLED_Remastered.Connectivity
         public int EndIndex { get; set; }
         public int Length => EndIndex - StartIndex;
         public bool Reverse { get; set; }
+        public bool Mirror { get; set; }
         [JsonIgnore]
         public virtual string Name { get; }
 

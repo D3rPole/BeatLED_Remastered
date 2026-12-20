@@ -46,6 +46,10 @@
         </MudExRangeSlider>
         <MudIconButton OnClick="@(() => OnRemoveMapping.InvokeAsync(Mapping))" Icon="@Icons.Material.Filled.Remove" />
     </div>
+    <div class="d-flex flex-row">
+        <MudCheckBox @bind-Value="Mapping.Reverse" T="bool" Label="Reverse" />
+        <MudCheckBox @bind-Value="Mapping.Mirror" T="bool" Label="Mirror" />
+    </div>
     @if (Mapping is LaserFixtureMapping laserFixtureMapping)
     {
         <div class="d-flex flex-row">

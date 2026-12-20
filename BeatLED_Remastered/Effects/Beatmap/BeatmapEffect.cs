@@ -135,7 +135,10 @@ namespace BeatLED_Remastered.Effects.Beatmap
                 for(int j = 0; j < laserFixture.Lamps.Count(); j++)
                 {
                     double pos = middlePos + (Math.Sin(j * angleStep + laserRotationPosition) * segment.Length / 2);
-                    double distance = Math.Abs(i - pos);
+                    double mappingPosition = (i - laserFixtureMapping.StartIndex) / (double)Math.Max(laserFixtureMapping.Length - 1, 1);
+                    double sourcePosition = TransformMappingPosition(laserFixtureMapping, mappingPosition);
+                    double sourceIndex = laserFixtureMapping.StartIndex + sourcePosition * Math.Max(laserFixtureMapping.Length - 1, 0);
+                    double distance = Math.Abs(sourceIndex - pos);
                     if(distance < laserFixtureMapping.Blur)
                     {
                         RGB color = laserFixture.Lamps[j].Color;
@@ -153,9 +156,19 @@ namespace BeatLED_Remastered.Effects.Beatmap
                 if (i < staticFixtureMapping.StartIndex || i >= staticFixtureMapping.EndIndex)
                     continue;
                 float position = (i - staticFixtureMapping.StartIndex) / (float)staticFixtureMapping.Length;
+                position = (float)TransformMappingPosition(staticFixtureMapping, position);
                 var color = fixture.GetColorAtPosition(position);
                 AddBufferColor(buffer, i, color);
             }
+        }
+
+        private static double TransformMappingPosition(BaseFixtureMapping mapping, double position)
+        {
+            if (mapping.Reverse)
+                position = 1 - position;
+            if (mapping.Mirror)
+                position = 1 - Math.Abs(2 * position - 1);
+            return position;
         }
     }
 }
