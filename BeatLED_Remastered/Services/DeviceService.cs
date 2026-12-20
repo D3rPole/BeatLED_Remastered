@@ -2,8 +2,6 @@
 using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Connectivity.WLED;
 using Newtonsoft.Json.Linq;
-using System.Diagnostics;
-using System.Net;
 using Zeroconf;
 
 namespace BeatLED_Remastered.Services
@@ -17,11 +15,21 @@ namespace BeatLED_Remastered.Services
     }
     public class DeviceService
     {
+        public EventHandler<bool> OnRunning;
+        public EventHandler OnState;
+
         private List<IDevice> devices;
         private List<Thread> loops = new();
         private readonly ConfigService configService;
-        private bool running;
-        public bool IsRunning { get => running; }
+        public bool IsRunning
+        {
+            get => field; private set
+            {
+                field = value;
+                OnRunning?.Invoke(this, field);
+                StateChanged();
+            }
+        }
 
         private readonly Dictionary<string, Type> _deviceRegistry;
 
@@ -105,21 +113,21 @@ namespace BeatLED_Remastered.Services
             foreach (var host in results)
             {
                 string jsonResponse = await FetchJsonAsync($"http://{host.IPAddress}/cfg.json");
-                CFG wledConfig = Newtonsoft.Json.JsonConvert.DeserializeObject<CFG>(jsonResponse);
-                if (wledConfig == null)
+                CFG? wledConfig = Newtonsoft.Json.JsonConvert.DeserializeObject<CFG>(jsonResponse);
+                if (wledConfig is null)
                     continue;
                 jsonResponse = await FetchJsonAsync($"http://{host.IPAddress}/presets.json");
-                Preset preset = null;
+                Preset? preset = null;
                 var obj = Newtonsoft.Json.Linq.JObject.Parse(jsonResponse);
                 foreach (KeyValuePair<string, JToken> property in obj)
                 {
                     string key = property.Key;
                     preset = property.Value.ToObject<Preset>();
-                    if (preset != null && preset.seg != null && preset.seg.Count > 0)
+                    if (preset is not null && preset.seg is not null && preset.seg.Count > 0)
                         break;
                 }
                 WLED device = new WLED(wledConfig.id.name, host.IPAddress, wledConfig.@if.sync.port0, wledConfig.hw.led.total);
-                if (preset == null || preset.seg == null)
+                if (preset is null || preset.seg is null)
                 {
                     device.Segments.Add(new Segment
                     {
@@ -134,12 +142,18 @@ namespace BeatLED_Remastered.Services
                 {
                     if (segment.stop == 0)
                         continue;
-                    device.Segments.Add(new Segment
+
+                    var s = new Segment
                     {
-                        Start = segment.start,
-                        Stop = segment.stop,
+                        Start = Math.Min(segment.start, device.LEDCount),
+                        Stop = Math.Min(segment.stop, device.LEDCount),
                         Reverse = segment.rev
-                    });
+                    };
+
+                    if (s.Start >= s.Stop)
+                        continue;
+
+                    device.Segments.Add(s);
                 }
 
                 discoveredDevices.Add(device);
@@ -183,12 +197,12 @@ namespace BeatLED_Remastered.Services
         {
             foreach (var device in await GetDevices())
             {
-                running = true;
+                IsRunning = true;
                 if (device is BaseDevice baseDevice)
                     baseDevice.InvokeUpdatedData();
                 var loop = new Thread(new ThreadStart(async () =>
                 {
-                    while (running)
+                    while (IsRunning)
                     {
                         long startTime = DateTime.Now.Ticks;
                         device.Update();
@@ -214,7 +228,7 @@ namespace BeatLED_Remastered.Services
 
         public async void StopLoops()
         {
-            running = false;
+            IsRunning = false;
             foreach (IDevice device in devices)
             {
                 if (device is BaseDevice baseDevice)
@@ -226,6 +240,11 @@ namespace BeatLED_Remastered.Services
         public void LoadDevices()
         {
             devices = configService.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
+        }
+
+        private void StateChanged()
+        {
+            OnState?.Invoke(this, new());
         }
     }
 }

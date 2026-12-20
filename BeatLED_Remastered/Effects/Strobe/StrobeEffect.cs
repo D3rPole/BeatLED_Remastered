@@ -74,18 +74,25 @@ namespace BeatLED_Remastered.Effects.Strobe
             byte[] color = strobeEffect?.color ?? [255, 255, 255]; 
             for (int i = 0; i < segment.Length; i++)
             {
-                float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
-                if (duty > dutyCycle)
+                try
                 {
-                    buffer[segment.Start * 3 + i * 3] = 0;
-                    buffer[segment.Start * 3 + i * 3 + 1] = 0;
-                    buffer[segment.Start * 3 + i * 3 + 2] = 0;
+                    float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
+                    if (duty > dutyCycle)
+                    {
+                        buffer[segment.Start * 3 + i * 3] = 0;
+                        buffer[segment.Start * 3 + i * 3 + 1] = 0;
+                        buffer[segment.Start * 3 + i * 3 + 2] = 0;
+                    }
+                    else
+                    {
+                        buffer[segment.Start * 3 + i * 3] = color[0];
+                        buffer[segment.Start * 3 + i * 3 + 1] = color[1];
+                        buffer[segment.Start * 3 + i * 3 + 2] = color[2];
+                    }
                 }
-                else
+                catch
                 {
-                    buffer[segment.Start * 3 + i * 3] = color[0];
-                    buffer[segment.Start * 3 + i * 3 + 1] = color[1];
-                    buffer[segment.Start * 3 + i * 3 + 2] = color[2];
+                    return;
                 }
             }
         }

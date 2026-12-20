@@ -73,6 +73,9 @@ namespace BeatLED_Remastered.Effects.Beatmap
 
         public override void Render(byte[] buffer)
         {
+            if (segment is null)
+                return;
+
             for(int i = segment.Start * 3; i < segment.Stop * 3; i++)
             {
                 buffer[i] = 0;

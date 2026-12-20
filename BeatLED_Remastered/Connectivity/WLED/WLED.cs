@@ -45,7 +45,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
 
         public WLED(string name, string ipAddress, ushort port, int ledCount)
         {
-            ID = Guid.NewGuid().ToString();
+            ID = ipAddress; // so duplicates are not allowed
             Segments = new();
             CreationDate = DateTime.Now;
             Name = name;
