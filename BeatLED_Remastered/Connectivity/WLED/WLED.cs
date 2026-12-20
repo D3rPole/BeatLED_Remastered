@@ -69,10 +69,10 @@ namespace BeatLED_Remastered.Connectivity.WLED
             {
                 try
                 {
-                    if (LEDs.Length == 0)
+                    if (LEDCount == 0)
                         return;
 
-                    if (LEDs.Length <= ChunkSize)
+                    if (LEDCount <= ChunkSize)
                     {
                         byte[] bytes = new byte[LEDs.Length + 2];
                         bytes[0] = 0x02;
