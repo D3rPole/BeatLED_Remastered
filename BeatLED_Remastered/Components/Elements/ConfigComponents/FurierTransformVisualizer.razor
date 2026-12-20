@@ -6,6 +6,8 @@
 @using MudBlazor
 @using MudBlazor.Utilities
 @using NAudio.Dsp
+@inject AudioCaptureService audioCaptureService
+@implements IDisposable
 
 <div class="pa-2" tabindex="0">
     <MudText>Furier Transform</MudText>
@@ -25,24 +27,7 @@
 
     private readonly object _arrayLock = new object();
 
-    Action<float[][], double> handler = null;
-    float[] audio;
-
-    AudioCaptureService? audioCaptureService
-    {
-        get
-        {
-            var service = Program.Services.GetService(typeof(AudioCaptureService));
-            if (service is not null && service is AudioCaptureService captureService)
-                field = captureService;
-            return field;
-        }
-    }
-
-    ~FurierTransformVisualizer()
-    {
-        audioCaptureService?.AudioDataAvailable -= handler;
-    }
+    private float[] audio;
 
     protected override void OnInitialized()
     {
@@ -98,41 +83,44 @@
 
     private void StartAudioCapture()
     {
-        if (audioCaptureService == null)
-            return;
+        audioCaptureService.AudioDataAvailable += AudioDataAvailable;
+    }
 
-        handler = ((e, dt) =>
+    private void AudioDataAvailable(float[][] audioData, double deltaTime)
+    {
+        lock (_arrayLock)
         {
-            lock (_arrayLock)
+            var arr = audioData[0];
+            if (audio == null || audio.Length != arr.Length)
             {
-                var arr = e[0];
-                if (audio == null || audio.Length != arr.Length)
-                {
-                    audio = new float[arr.Length];
-                }
-                
-                Array.Copy(arr, audio, audio.Length);
-                int fftLength = 1024;
-                int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
-                Complex[] fftBuffer = new Complex[fftLength];
-                if (audio.Length < fftLength)
-                {
-                    return;
-                }
-                for (int i = 0; i < fftLength; i++)
-                {
-                    double p = (double)i / fftLength;
-                    double mul = 0.5 * (1 - Math.Cos(p * Math.PI));
-                    // Real part = audio sample, Imaginary part = 0
-                    fftBuffer[i].X = (float)(audio[i] * mul);
-                    fftBuffer[i].Y = 0;
-                }
-
-                FastFourierTransform.FFT(true, m, fftBuffer);
-                InvokeAsync(() => RenderFurierTransform(fftBuffer));
+                audio = new float[arr.Length];
             }
-        });
-        audioCaptureService.AudioDataAvailable += handler;
+
+            Array.Copy(arr, audio, audio.Length);
+            int fftLength = 1024;
+            int m = (int)Math.Log(fftLength, 2); // Exponent (2^10 = 1024)
+            Complex[] fftBuffer = new Complex[fftLength];
+            if (audio.Length < fftLength)
+            {
+                return;
+            }
+            for (int i = 0; i < fftLength; i++)
+            {
+                double p = (double)i / fftLength;
+                double mul = 0.5 * (1 - Math.Cos(p * Math.PI));
+                // Real part = audio sample, Imaginary part = 0
+                fftBuffer[i].X = (float)(audio[i] * mul);
+                fftBuffer[i].Y = 0;
+            }
+
+            FastFourierTransform.FFT(true, m, fftBuffer);
+            _ = InvokeAsync(() => RenderFurierTransform(fftBuffer));
+        }
+    }
+
+    public void Dispose()
+    {
+        audioCaptureService.AudioDataAvailable -= AudioDataAvailable;
     }
 
     protected override void OnAfterRender(bool firstRender)

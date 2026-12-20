@@ -1,6 +1,7 @@
 ﻿@using BeatLED_Remastered.Services
 @using global::BeatmapPlayer.Beatsaber
 @inject BeatmapService beatmapService
+@implements IDisposable
 
 <div class="flex-1 flex-column" style="max-height: 100vh;">
     <div class="d-flex flex-row">
@@ -185,15 +186,31 @@
 
     protected override void OnInitialized()
     {
-        beatmapService.OnDirectoryChanged += () => InvokeAsync(() => StateHasChanged());
-        beatmapService.OnRefreshStop += () => InvokeAsync(() => StateHasChanged());
-        beatmapService.OnBeatmapStartedPlaying += () => InvokeAsync(() => StateHasChanged());
-        beatmapService.OnBeatmapStoppedPlaying += () => InvokeAsync(() => StateHasChanged());
-        beatmapService.OnRefreshStart += () =>
-        {
-            search = "";
-            InvokeAsync(() => StateHasChanged());
-        };
+        beatmapService.OnDirectoryChanged += BeatmapService_OnChanged;
+        beatmapService.OnRefreshStop += BeatmapService_OnChanged;
+        beatmapService.OnBeatmapStartedPlaying += BeatmapService_OnChanged;
+        beatmapService.OnBeatmapStoppedPlaying += BeatmapService_OnChanged;
+        beatmapService.OnRefreshStart += BeatmapService_OnRefreshStart;
         base.OnInitialized();
+    }
+
+    private void BeatmapService_OnChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void BeatmapService_OnRefreshStart()
+    {
+        search = "";
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        beatmapService.OnDirectoryChanged -= BeatmapService_OnChanged;
+        beatmapService.OnRefreshStop -= BeatmapService_OnChanged;
+        beatmapService.OnBeatmapStartedPlaying -= BeatmapService_OnChanged;
+        beatmapService.OnBeatmapStoppedPlaying -= BeatmapService_OnChanged;
+        beatmapService.OnRefreshStart -= BeatmapService_OnRefreshStart;
     }
 }

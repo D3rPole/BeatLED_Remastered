@@ -3,7 +3,7 @@ using Timer = System.Threading.Timer;
 
 namespace BeatmapPlayer.Beatsaber
 {
-    public class BeatmapPlayer
+    public class BeatmapPlayer : IDisposable
     {
         public Difficulty? CurrentBeatmap = null;
 
@@ -282,6 +282,18 @@ namespace BeatmapPlayer.Beatsaber
         private double getTimeMS()
         {
             return (DateTime.Now - DateTime.Now.Date).TotalMilliseconds;
+        }
+
+        public void Dispose()
+        {
+            timer?.Dispose();
+            timer = null;
+            player.TimeChanged -= MediaPlayerTimeChanged;
+            player.EndReached -= reachedEnd;
+            player.Media?.Dispose();
+            player.Media = null;
+            player.Dispose();
+            libVLC.Dispose();
         }
     }
 

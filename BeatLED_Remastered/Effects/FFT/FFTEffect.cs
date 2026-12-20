@@ -36,7 +36,22 @@ namespace BeatLED_Remastered.Effects.FFT
         [EffectParameter]
         public bool EnableLog { get { return field; } set { field = SetProperty(nameof(EnableLog), value); } }
         [EffectParameter]
-        public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(nameof(Spectrum), value); } }
+        public Lighting.ColorSpectrum Spectrum
+        {
+            get { return field; }
+            set
+            {
+                if (ReferenceEquals(field, value))
+                    return;
+
+                if (field is not null)
+                    field.OnColorsChanged -= Spectrum_OnColorsChanged;
+
+                field = SetProperty(nameof(Spectrum), value);
+                if (field is not null)
+                    field.OnColorsChanged += Spectrum_OnColorsChanged;
+            }
+        }
 
         public override Type EffectInstance => typeof(FFTInstance);
 
@@ -53,7 +68,11 @@ namespace BeatLED_Remastered.Effects.FFT
                 Spectrum.Colors.Add(new(0, new(255, 0, 0)));
                 Spectrum.Colors.Add(new(1, new(0, 0, 255)));
             }
-            Spectrum.OnColorsChanged += (object? sender, EventArgs e) => { TriggerChange(); };
+        }
+
+        private void Spectrum_OnColorsChanged(object? sender, EventArgs args)
+        {
+            TriggerChange();
         }
 
         public override IEffectConfig Clone()
@@ -68,18 +87,11 @@ namespace BeatLED_Remastered.Effects.FFT
     public class FFTInstance : BaseEffectInstance
     {
         public double peakValue = 0;
-        EventHandler<double[]> handler = null;
         private double[] fftData;
-        private Services.FFT fft;
+        private Services.FFT? fft;
 
         public FFTInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
-        }
-
-        ~FFTInstance()
-        {
-            if(fft?.OnFFTUpdate is not null && handler is not null)
-                fft.OnFFTUpdate -= handler;
         }
 
         FFTEffect? fftEffect
@@ -98,16 +110,14 @@ namespace BeatLED_Remastered.Effects.FFT
         public override void Initialize()
         {
             fft = new Services.FFT().EnableHammingWindow(true).EnableLog(true).SetLength(1024).SetPower(1);
-
-            handler = ((o, e) =>
-            {
-                fftData = e;
-            });
-
-            fft.OnFFTUpdate += handler;
+            fft.OnFFTUpdate += FFT_OnFFTUpdate;
             fft.Start();
-
             fftEffect?.OnChanged += FftEffect_OnChanged;
+        }
+
+        private void FFT_OnFFTUpdate(object? sender, double[] data)
+        {
+            fftData = data;
         }
 
         private void FftEffect_OnChanged(EffectParameterChangedEventArgs args)
@@ -115,15 +125,27 @@ namespace BeatLED_Remastered.Effects.FFT
             switch(args.Field)
             {
                 case nameof(FFTEffect.Power):
-                    fft.SetPower((double)args.Value);
+                    fft?.SetPower((double)args.Value);
                     break;
                 case nameof(FFTEffect.PeakRecovery):
-                    fft.SetPeakRecovery((double)args.Value);
+                    fft?.SetPeakRecovery((double)args.Value);
                     break;
                 case nameof(FFTEffect.EnableLog):
-                    fft.EnableLog((bool)args.Value);
+                    fft?.EnableLog((bool)args.Value);
                     break;
             }
+        }
+
+        public override void Dispose()
+        {
+            if (fft is null)
+                return;
+
+            fft.OnFFTUpdate -= FFT_OnFFTUpdate;
+            if (fftEffect is not null)
+                fftEffect.OnChanged -= FftEffect_OnChanged;
+            fft.Dispose();
+            fft = null;
         }
 
         public override void Render(byte[] buffer)

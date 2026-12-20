@@ -8,6 +8,7 @@
 @using static BeatLED_Remastered.Connectivity.WLED.WLED
 @inject DeviceService DeviceService
 @inject EffectService EffectServive
+@implements IDisposable
 
 <PageTitle>Home</PageTitle>
 
@@ -203,6 +204,7 @@
         }
     }
     private EffectMetadata? _selectedEffectMetadata;
+    private IEffectConfig? _deviceSelectedEffect;
 
     private IEffectConfig? selectedEffect
     {
@@ -212,6 +214,10 @@
         }
         set
         {
+            if (field is not null)
+                field.OnChanged -= SelectedEffect_OnChanged;
+            DetachDeviceSelectedEffectHandler();
+
             effectChanged = false;
             editingName = false;
             selectedPreset = null;
@@ -223,14 +229,7 @@
                 Presets = new();
 
             Presets = presets;
-
-            field.OnChanged += (EffectParameterChangedEventArgs args) =>
-            {
-                effectChanged = true;
-                if (selectedPreset is null)
-                    editingName = true;
-                InvokeAsync(() => StateHasChanged());
-            };
+            field.OnChanged += SelectedEffect_OnChanged;
         }
     }
     public static IEffectConfig? globalEffect { get; set; }
@@ -254,36 +253,60 @@
         }
     }
 
+    private void SelectedEffect_OnChanged(EffectParameterChangedEventArgs args)
+    {
+        effectChanged = true;
+        if (selectedPreset is null)
+            editingName = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
     private void DeviceSelectedEffectChanged()
     {
         selectedEffect = GetCurrentEffect();
-        if (selectedEffect != null)
+        if (selectedEffect is not null)
         {
-            Action<EffectParameterChangedEventArgs> handler = null;
-            // In case effect is a clone, we need to update the device/segment effect when it changes
-            handler = (EffectParameterChangedEventArgs args) =>
-            {
-                selectedEffect.OnChanged -= handler;
-
-                if (selectedDevice == null || selectedDevice is AllDevices)
-                    return;
-
-                if (selectedSegment != null)
-                {
-                    selectedSegment.Effect = selectedEffect;
-                    selectedSegment.EffectInstance = selectedEffect.CreateInstance(selectedSegment, selectedDevice);
-                }
-                else
-                {
-                    selectedDevice.DeviceEffect = selectedEffect;
-                    foreach (var segment in ((WLED)selectedDevice).Segments)
-                        segment.EffectInstance = selectedDevice.DeviceEffect.CreateInstance(segment, selectedDevice);
-                }
-            };
-
-            selectedEffect.OnChanged += handler;
+            _deviceSelectedEffect = selectedEffect;
+            _deviceSelectedEffect.OnChanged += DeviceSelectedEffect_OnChanged;
         }
         StateHasChanged();
+    }
+
+    private void DeviceSelectedEffect_OnChanged(EffectParameterChangedEventArgs args)
+    {
+        var effect = _deviceSelectedEffect;
+        DetachDeviceSelectedEffectHandler();
+
+        if (effect is null || selectedDevice is null || selectedDevice is AllDevices)
+            return;
+
+        if (selectedSegment is not null)
+        {
+            selectedSegment.Effect = effect;
+            selectedSegment.EffectInstance = effect.CreateInstance(selectedSegment, selectedDevice);
+        }
+        else
+        {
+            selectedDevice.DeviceEffect = effect;
+            foreach (var segment in ((WLED)selectedDevice).Segments)
+                segment.EffectInstance = effect.CreateInstance(segment, selectedDevice);
+        }
+    }
+
+    private void DetachDeviceSelectedEffectHandler()
+    {
+        if (_deviceSelectedEffect is null)
+            return;
+
+        _deviceSelectedEffect.OnChanged -= DeviceSelectedEffect_OnChanged;
+        _deviceSelectedEffect = null;
+    }
+
+    public void Dispose()
+    {
+        if (selectedEffect is not null)
+            selectedEffect.OnChanged -= SelectedEffect_OnChanged;
+        DetachDeviceSelectedEffectHandler();
     }
 
     protected override async Task OnInitializedAsync()

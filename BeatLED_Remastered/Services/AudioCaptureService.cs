@@ -5,17 +5,20 @@ using NAudio.Wave;
 
 namespace BeatLED_Remastered.Services
 {
-    public class AudioCaptureService
+    public class AudioCaptureService : IDisposable
     {
         public bool IsCapturing => captureCount > 0;
 
         public int captureCount;
         public int SampleRate { get; private set; }
-        public Action<float[][], double> AudioDataAvailable { get; set; }
+        public event Action<float[][], double>? AudioDataAvailable;
 
         private readonly ConfigService _configService;
-        private WasapiCapture capture;
-        public static AudioCaptureService Instance { get; private set; }
+        private WasapiCapture? capture;
+        private BufferedWaveProvider? waveProvider;
+        private ISampleProvider? sampleProvider;
+        private bool disposed;
+        public static AudioCaptureService? Instance { get; private set; }
 
         public AudioCaptureService(ConfigService configService)
         {
@@ -26,67 +29,82 @@ namespace BeatLED_Remastered.Services
 
         private void StartCapture()
         {
-
             var device = _configService.GetMMDevice();
             capture = new WasapiLoopbackCapture(device);
-            var waveProvider = new BufferedWaveProvider(capture.WaveFormat);
-            var sampleProvider = waveProvider.ToSampleProvider();
-
-            capture.DataAvailable += (s, e) =>
-            {
-                // Add raw bytes to the buffer
-                waveProvider.AddSamples(e.Buffer, 0, e.BytesRecorded);
-                if (e.BytesRecorded == 0)
-                    return;
-
-                // Calculate sample counts
-                int channels = capture.WaveFormat.Channels;
-                int samplesAvailable = waveProvider.BufferedBytes / (capture.WaveFormat.BitsPerSample / 8);
-                int samplesPerChannel = samplesAvailable / channels;
-
-                // Create a temporary interleaved float buffer
-                float[] interleavedBuffer = new float[samplesAvailable];
-                int samplesRead = sampleProvider.Read(interleavedBuffer.AsSpan(0, samplesAvailable));
-
-                // 3. De-interleave into your per-channel arrays
-                float[][] channelData = new float[channels][];
-                for (int ch = 0; ch < channels; ch++)
-                    channelData[ch] = new float[samplesRead / channels];
-
-                for (int i = 0; i < samplesRead / channels; i++)
-                {
-                    for (int ch = 0; ch < channels; ch++)
-                    {
-                        channelData[ch][i] = interleavedBuffer[i * channels + ch];
-                    }
-                }
-
-                // The amount of time this specific buffer represents in seconds
-                double deltaTime = (double)e.BytesRecorded / capture.WaveFormat.AverageBytesPerSecond;
-
-                // If you need it in milliseconds:
-                double deltaTimeMs = deltaTime * 1000.0;
-                AudioDataAvailable?.Invoke(channelData, deltaTime);
-            };
-
+            waveProvider = new BufferedWaveProvider(capture.WaveFormat);
+            sampleProvider = waveProvider.ToSampleProvider();
+            capture.DataAvailable += Capture_DataAvailable;
             capture.StartRecording();
+        }
+
+        private void Capture_DataAvailable(object? sender, WaveInEventArgs e)
+        {
+            var activeCapture = capture;
+            var activeWaveProvider = waveProvider;
+            var activeSampleProvider = sampleProvider;
+            if (activeCapture is null || !ReferenceEquals(sender, activeCapture) || activeWaveProvider is null || activeSampleProvider is null)
+                return;
+
+            activeWaveProvider.AddSamples(e.Buffer, 0, e.BytesRecorded);
+            if (e.BytesRecorded == 0)
+                return;
+
+            int channels = activeCapture.WaveFormat.Channels;
+            int samplesAvailable = activeWaveProvider.BufferedBytes / (activeCapture.WaveFormat.BitsPerSample / 8);
+            int samplesPerChannel = samplesAvailable / channels;
+            float[] interleavedBuffer = new float[samplesAvailable];
+            int samplesRead = activeSampleProvider.Read(interleavedBuffer.AsSpan(0, samplesAvailable));
+
+            float[][] channelData = new float[channels][];
+            for (int ch = 0; ch < channels; ch++)
+                channelData[ch] = new float[samplesRead / channels];
+
+            for (int i = 0; i < samplesRead / channels; i++)
+            {
+                for (int ch = 0; ch < channels; ch++)
+                    channelData[ch][i] = interleavedBuffer[i * channels + ch];
+            }
+
+            double deltaTime = (double)e.BytesRecorded / activeCapture.WaveFormat.AverageBytesPerSecond;
+            double deltaTimeMs = deltaTime * 1000.0;
+            AudioDataAvailable?.Invoke(channelData, deltaTime);
         }
 
         public void RestartAudioCapture()
         {
-            capture.StopRecording();
-            capture.Dispose();
+            ObjectDisposedException.ThrowIf(disposed, this);
+            StopCapture();
             StartCapture();
         }
 
-        ~AudioCaptureService()
+        private void StopCapture()
         {
-            capture.StopRecording();
-            capture.Dispose();
+            var activeCapture = capture;
+            if (activeCapture is null)
+                return;
+
+            activeCapture.DataAvailable -= Capture_DataAvailable;
+            capture = null;
+            waveProvider = null;
+            sampleProvider = null;
+            activeCapture.StopRecording();
+            activeCapture.Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (disposed)
+                return;
+
+            disposed = true;
+            StopCapture();
+            AudioDataAvailable = null;
+            if (ReferenceEquals(Instance, this))
+                Instance = null;
         }
     }
 
-    public class FFT
+    public class FFT : IDisposable
     {
         private AudioCaptureService capture;
         public int FFTLength { get; private set; }
@@ -96,7 +114,7 @@ namespace BeatLED_Remastered.Services
         public bool UseLog { get; private set; }
         public bool UseHammingWindow { get; private set; }
         public double FallRate { get; private set; }
-        public EventHandler<double[]> OnFFTUpdate { get; set; }
+        public event EventHandler<double[]>? OnFFTUpdate;
 
         private double peak;
         private bool isRunning = false;
@@ -109,11 +127,6 @@ namespace BeatLED_Remastered.Services
                 ?? (AudioCaptureService)Program.Services.GetService<AudioCaptureService>();
             if (capture == null)
                 throw new Exception("Could not load AudioCaptureService");
-        }
-
-        ~FFT()
-        {
-            Stop();
         }
 
         public FFT SetLength(int fftLength)
@@ -169,8 +182,11 @@ namespace BeatLED_Remastered.Services
             {
                 throw new NullReferenceException("Audio capture service missing");
             }
+            if (isRunning)
+                return this;
 
-            capture?.AudioDataAvailable += AudioCaptureHandler;
+            capture.AudioDataAvailable += AudioCaptureHandler;
+            isRunning = true;
             return this;
         }
 
@@ -256,10 +272,17 @@ namespace BeatLED_Remastered.Services
 
         public FFT Stop()
         {
-            if (isRunning)
+            if (!isRunning)
                 return this;
-            capture?.AudioDataAvailable -= AudioCaptureHandler;
+
+            capture.AudioDataAvailable -= AudioCaptureHandler;
+            isRunning = false;
             return this;
+        }
+
+        public void Dispose()
+        {
+            Stop();
         }
     }
 }

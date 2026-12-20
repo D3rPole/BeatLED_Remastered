@@ -8,7 +8,7 @@ using System.Globalization;
 
 namespace BeatLED_Remastered.Services;
 
-public class BeatmapService
+public class BeatmapService : IDisposable
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
@@ -88,18 +88,9 @@ public class BeatmapService
         this.logger = logger;
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
-        beatmapPlayer.OnBeatmapEvent += (BeatmapEventArgs args) =>
-        {
-            args.BeatmapLightEvent.WriteToConsole();
-            if (Scene is null)
-                return;
-            foreach (var fixture in Scene)
-            {
-                fixture.ApplyEvent(args.BeatmapLightEvent);
-            }
-        };
-        beatmapPlayer.OnBeatmapStartedPlaying += () => OnBeatmapStartedPlaying?.Invoke();
-        beatmapPlayer.OnBeatmapStoppedPlaying += () => OnBeatmapStoppedPlaying?.Invoke();
+        beatmapPlayer.OnBeatmapEvent += BeatmapPlayer_OnBeatmapEvent;
+        beatmapPlayer.OnBeatmapStartedPlaying += BeatmapPlayer_OnBeatmapStartedPlaying;
+        beatmapPlayer.OnBeatmapStoppedPlaying += BeatmapPlayer_OnBeatmapStoppedPlaying;
 
         if (!Directory.Exists("Environments"))
         {
@@ -111,6 +102,35 @@ public class BeatmapService
         {
             Environments.Add(Path.GetFileNameWithoutExtension(file));
         }
+    }
+
+    private void BeatmapPlayer_OnBeatmapEvent(BeatmapEventArgs args)
+    {
+        args.BeatmapLightEvent.WriteToConsole();
+        if (Scene is null)
+            return;
+        foreach (var fixture in Scene)
+        {
+            fixture.ApplyEvent(args.BeatmapLightEvent);
+        }
+    }
+
+    private void BeatmapPlayer_OnBeatmapStartedPlaying()
+    {
+        OnBeatmapStartedPlaying?.Invoke();
+    }
+
+    private void BeatmapPlayer_OnBeatmapStoppedPlaying()
+    {
+        OnBeatmapStoppedPlaying?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        beatmapPlayer.OnBeatmapEvent -= BeatmapPlayer_OnBeatmapEvent;
+        beatmapPlayer.OnBeatmapStartedPlaying -= BeatmapPlayer_OnBeatmapStartedPlaying;
+        beatmapPlayer.OnBeatmapStoppedPlaying -= BeatmapPlayer_OnBeatmapStoppedPlaying;
+        beatmapPlayer.OnBeatmapReachedEnd -= BeatmapPlayer_OnBeatmapReachedEnd;
     }
 
     public void OpenMainDirectory()
@@ -223,6 +243,7 @@ public class BeatmapService
             {
                 Scene.Add(item.ToFixture());
             }
+            beatmapPlayer.OnBeatmapReachedEnd -= BeatmapPlayer_OnBeatmapReachedEnd;
             beatmapPlayer.OnBeatmapReachedEnd += BeatmapPlayer_OnBeatmapReachedEnd;
         }
     }

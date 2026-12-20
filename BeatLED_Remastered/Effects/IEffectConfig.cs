@@ -44,7 +44,7 @@ namespace BeatLED_Remastered.Effects
     /// Effect instance class
     /// Each segments gets their own unique instance allowing data for each segment to act on its own
     /// </summary>
-    public interface IEffectInstance
+    public interface IEffectInstance : IDisposable
     {
         // Render method
         public IEffectConfig EffectConfig { get; }

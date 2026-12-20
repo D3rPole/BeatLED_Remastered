@@ -4,6 +4,7 @@
 @using Blazor.Extensions.Canvas.Canvas2D
 @using MudBlazor
 @using MudBlazor.Utilities
+@implements IDisposable
 <div class="pa-2" tabindex="0">
     <MudText>@Label</MudText>
     <div class="canvas-container mt-2">
@@ -63,11 +64,14 @@
         }
         set
         {
+            if (ReferenceEquals(field, value))
+                return;
+
+            if (field is not null)
+                field.OnColorsChanged -= Spectrum_OnColorsChanged;
+
             field = value;
-            field.OnColorsChanged += async (sender, args) =>
-            {
-                await RenderSpectrum();
-            };
+            field.OnColorsChanged += Spectrum_OnColorsChanged;
         }
     }
     [Parameter]
@@ -80,13 +84,28 @@
 
     protected override void OnInitialized()
     {
-        Layout.MainLayout.OnClicked += async (args) =>
-        {
-            selectedColor = null;
-            draggingColor = null;
-            InvokeAsync(() => StateHasChanged());
-        };
+        Layout.MainLayout.OnClicked += MainLayout_OnClicked;
         base.OnInitialized();
+    }
+
+    private async void Spectrum_OnColorsChanged(object? sender, EventArgs args)
+    {
+        await RenderSpectrum();
+    }
+
+    private void MainLayout_OnClicked(MouseEventArgs args)
+    {
+        selectedColor = null;
+        draggingColor = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (Spectrum is not null)
+            Spectrum.OnColorsChanged -= Spectrum_OnColorsChanged;
+
+        Layout.MainLayout.OnClicked -= MainLayout_OnClicked;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

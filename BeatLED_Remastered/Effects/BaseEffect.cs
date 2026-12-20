@@ -81,6 +81,10 @@ namespace BeatLED_Remastered.Effects
 
         public abstract void Initialize();
 
+        public virtual void Dispose()
+        {
+        }
+
         protected void SetBufferColor(byte[] buffer, int index, RGB color)
         {
             if (index < 0 || index >= segment.Stop)

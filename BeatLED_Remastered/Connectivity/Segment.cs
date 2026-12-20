@@ -17,6 +17,17 @@ namespace BeatLED_Remastered.Connectivity
             set;
         }
         [JsonIgnore]
-        public IEffectInstance? EffectInstance { get; set; }
+        public IEffectInstance? EffectInstance
+        {
+            get;
+            set
+            {
+                if (ReferenceEquals(field, value))
+                    return;
+
+                field?.Dispose();
+                field = value;
+            }
+        }
     }
 }

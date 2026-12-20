@@ -13,7 +13,7 @@ namespace BeatLED_Remastered.Services
         public Type CreateDeviceForm { get; init; } = CreateDeviceForm;
         public Type DeviceManagerItem { get; init; } = DeviceManagerItem;
     }
-    public class DeviceService
+    public class DeviceService : IDisposable
     {
         public EventHandler<bool> OnRunning;
         public EventHandler OnState;
@@ -229,17 +229,40 @@ namespace BeatLED_Remastered.Services
         public async void StopLoops()
         {
             IsRunning = false;
-            foreach (IDevice device in devices)
+            if (devices is not null)
             {
-                if (device is BaseDevice baseDevice)
-                    baseDevice.InvokeUpdatedData();
+                foreach (IDevice device in devices)
+                {
+                    if (device is BaseDevice baseDevice)
+                        baseDevice.InvokeUpdatedData();
+                }
             }
             loops.Clear();
         }
 
         public void LoadDevices()
         {
-            devices = configService.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
+            var loadedDevices = configService.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
+            DisposeEffectInstances(devices);
+            devices = loadedDevices;
+        }
+
+        public void Dispose()
+        {
+            StopLoops();
+            DisposeEffectInstances(devices);
+        }
+
+        private static void DisposeEffectInstances(IEnumerable<IDevice>? deviceList)
+        {
+            if (deviceList is null)
+                return;
+
+            foreach (var device in deviceList)
+            {
+                foreach (var segment in device.Segments)
+                    segment.EffectInstance = null;
+            }
         }
 
         private void StateChanged()

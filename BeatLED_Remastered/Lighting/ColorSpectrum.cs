@@ -25,12 +25,26 @@ namespace BeatLED_Remastered.Lighting
 
         [EffectParameter]
         [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-        public ObservableCollection<ColorSpectrumLine> Colors { get { return field; } set { field = value; OnColorsChanged?.Invoke(this, EventArgs.Empty); } }
-        
+        public ObservableCollection<ColorSpectrumLine> Colors
+        {
+            get { return field; }
+            set
+            {
+                if (ReferenceEquals(field, value))
+                    return;
+
+                if (field is not null)
+                    field.CollectionChanged -= Colors_CollectionChanged;
+
+                field = value;
+                field.CollectionChanged += Colors_CollectionChanged;
+                OnColorsChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
         public ColorSpectrum()
         {
             Colors = new();
-            Colors.CollectionChanged += Colors_CollectionChanged;
         }
 
         private void Colors_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)

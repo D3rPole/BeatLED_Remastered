@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Services
 @inherits LayoutComponentBase
 @inject DeviceService DeviceService
+@implements IDisposable
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
@@ -86,6 +87,11 @@
     private async void StateChanged(object? sender, EventArgs e)
     {
         await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        DeviceService.OnState -= StateChanged;
     }
 
     private void DrawerToggle()
