@@ -15,9 +15,9 @@ namespace BeatLED_Remastered.Effects.Rainbow
         public override string Type => "Light";
 
         [EffectParameter]
-        public float Size { get { return field; } set { field = SetProperty(value); } }
+        public float Size { get { return field; } set { field = SetProperty(nameof(Size), value); } }
         [EffectParameter]
-        public float Speed { get { return field; } set { field = SetProperty(value); } }
+        public float Speed { get { return field; } set { field = SetProperty(nameof(Speed), value); } }
 
         public override Type ConfigComponent => typeof(RainbowConfig);
 

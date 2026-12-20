@@ -1,0 +1,84 @@
+﻿@using System.Globalization
+@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using BeatLED_Remastered.Connectivity
+@using BeatLED_Remastered.Connectivity.FixtureMappings
+@using BeatLED_Remastered.Connectivity.WLED
+@using MudBlazor.Extensions.Components
+@using MudBlazor.Extensions.Helper
+@using Nextended.Core.Contracts
+<MudCard Class="ma-2">
+    <MudText>@Mapping.Name</MudText>
+    <div class="d-flex flex-row">
+        <MudExRangeSlider Class="pa-4"
+                          T="int"
+                          SizeRange="@(deviceRange)"
+                          Immediate="true"
+                          OnInput="(range) => OnInput(Mapping, range)"
+                          Value="Mapping.Range">
+            <TrackTemplate Context="ctx">
+                <div class="slider-track">
+                    @{
+                        var range = deviceRange.End - deviceRange.Start;
+                        @for (int i = 0; i < range; i++)
+                        {
+                            @if (Device.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
+                            {
+                                var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
+                                <div style="position: absolute;
+                                height: 100%;
+                                left: @leftPosition%;
+                                width: 1px;
+                                background: var(--mud-palette-primary-lighten);" />
+                            }
+                        }
+                    }
+                </div>
+            </TrackTemplate>
+            <SelectionTemplate>
+                <div class="slider-selection" />
+            </SelectionTemplate>
+            <ThumbEndTemplate>
+                <div class="slider-button" />
+            </ThumbEndTemplate>
+            <ThumbStartTemplate>
+                <div class="slider-button" />
+            </ThumbStartTemplate>
+        </MudExRangeSlider>
+        <MudIconButton OnClick="@(() => OnRemoveMapping.InvokeAsync(Mapping))" Icon="@Icons.Material.Filled.Remove" />
+    </div>
+    @if (Mapping is LaserFixtureMapping laserFixtureMapping)
+    {
+        <div class="d-flex flex-row">
+            <div class="ma-2">
+                <LabeledSlider Label="Blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="@laserFixtureMapping.Blur" />
+            </div>
+        </div>
+    }
+</MudCard>
+
+    @code {
+    [Parameter] public BaseFixtureMapping Mapping { get; set; }
+    [Parameter] public IDevice Device { get; set; }
+    [Parameter] public EventCallback<BaseFixtureMapping> OnRemoveMapping { get; set; }
+
+    private IRange<int> deviceRange
+    {
+        get
+        {
+            if (Device is null)
+                return new MudExRange<int>(0, 0);
+
+            if (Device is WLED wledDevice)
+                return new MudExRange<int>(0, wledDevice.LEDCount);
+
+            return new MudExRange<int>(0, 0);
+        }
+    }
+
+    private void OnInput(BaseFixtureMapping mapping, IRange<int> range)
+    {
+        if (mapping is null || range is null)
+            return;
+        mapping.Range = range;
+    }
+}

@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Services
 @inherits LayoutComponentBase
 @inject DeviceService DeviceService
+
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
@@ -37,7 +38,6 @@
             display: flex;
             flex-direction: column;
         }
-
 </style>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -47,7 +47,6 @@
 </div>
 
 @code {
-    private bool playing { get; set; }
     private bool _drawerOpen = true;
     private bool _isDarkMode = true;
     private MudTheme? _theme = null;
@@ -60,14 +59,13 @@
 
     private async Task PlayToggle()
     {
-        playing = !playing;
-        if (playing)
+        if (DeviceService.IsRunning)
         {
-            await DeviceService.StartLoops();
+            DeviceService.StopLoops();
         }
         else
         {
-            DeviceService.StopLoops();
+            await DeviceService.StartLoops();
         }
     }
 
@@ -81,6 +79,13 @@
             PaletteDark = _darkPalette,
             LayoutProperties = new LayoutProperties()
         };
+
+        DeviceService.OnState += StateChanged;
+    }
+
+    private async void StateChanged(object? sender, EventArgs e)
+    {
+        await InvokeAsync(StateHasChanged);
     }
 
     private void DrawerToggle()

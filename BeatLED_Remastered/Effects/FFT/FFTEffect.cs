@@ -26,17 +26,17 @@ namespace BeatLED_Remastered.Effects.FFT
         public override Type ConfigComponent => typeof(FFTConfig);
 
         [EffectParameter]
-        public double Power { get { return field; } set { field = SetProperty(value); } }
+        public double Power { get { return field; } set { field = SetProperty(nameof(Power), value); } }
         [EffectParameter]
-        public double PeakRecovery { get { return field; } set { field = SetProperty(value);} }
+        public double PeakRecovery { get { return field; } set { field = SetProperty(nameof(PeakRecovery), value); } }
         [EffectParameter]
-        public double Brightness { get { return field; } set { field = SetProperty(value); } }
+        public double Brightness { get { return field; } set { field = SetProperty(nameof(Brightness), value); } }
         [EffectParameter]
-        public double ValueMultiplier { get { return field; } set { field = SetProperty(value); } }
+        public double ValueMultiplier { get { return field; } set { field = SetProperty(nameof(ValueMultiplier), value); } }
         [EffectParameter]
-        public bool EnableLog { get { return field; } set { field = SetProperty(value); } }
+        public bool EnableLog { get { return field; } set { field = SetProperty(nameof(EnableLog), value); } }
         [EffectParameter]
-        public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(value); } }
+        public Lighting.ColorSpectrum Spectrum { get { return field; } set { field = SetProperty(nameof(Spectrum), value); } }
 
         public override Type EffectInstance => typeof(FFTInstance);
 
@@ -92,7 +92,6 @@ namespace BeatLED_Remastered.Effects.FFT
                         field = effect;
                 }
                 return field;
-
             }
         }
 
@@ -107,6 +106,24 @@ namespace BeatLED_Remastered.Effects.FFT
 
             fft.OnFFTUpdate += handler;
             fft.Start();
+
+            fftEffect?.OnChanged += FftEffect_OnChanged;
+        }
+
+        private void FftEffect_OnChanged(EffectParameterChangedEventArgs args)
+        {
+            switch(args.Field)
+            {
+                case nameof(FFTEffect.Power):
+                    fft.SetPower((double)args.Value);
+                    break;
+                case nameof(FFTEffect.PeakRecovery):
+                    fft.SetPeakRecovery((double)args.Value);
+                    break;
+                case nameof(FFTEffect.EnableLog):
+                    fft.EnableLog((bool)args.Value);
+                    break;
+            }
         }
 
         public override void Render(byte[] buffer)

@@ -4,6 +4,7 @@ using static BeatLED_Remastered.Connectivity.WLED.WLED;
 
 namespace BeatLED_Remastered.Effects
 {
+
     public abstract class BaseEffect : IEffectConfig
     {
         public virtual bool Selectable => true;
@@ -34,18 +35,18 @@ namespace BeatLED_Remastered.Effects
 
         public abstract void Initialize();
 
-        public event Action OnChanged;
-        protected T SetProperty<T>(T newValue)
+        public event Action<EffectParameterChangedEventArgs> OnChanged;
+        protected T SetProperty<T>(string field,T newValue)
         {
             // Trigger the change notification
-            OnChanged?.Invoke();
+            OnChanged?.Invoke(new EffectParameterChangedEventArgs(field, newValue));
 
             return newValue;
         }
 
         public void TriggerChange()
         {
-            OnChanged?.Invoke();
+            OnChanged?.Invoke(new EffectParameterChangedEventArgs(string.Empty, null));
         }
 
         public IEffectInstance CreateInstance(Segment segment, IDevice device)

@@ -16,13 +16,13 @@ namespace BeatLED_Remastered.Effects.Strobe
         public override string Type => "Light";
 
         [EffectParameter]
-        public float DutyCycle { get { return field; } set { field = SetProperty(value); } }
+        public float DutyCycle { get { return field; } set { field = SetProperty(nameof(DutyCycle), value); } }
 
         [EffectParameter]
-        public float Speed { get { return field; } set { field = SetProperty(value); } }
+        public float Speed { get { return field; } set { field = SetProperty(nameof(Speed), value); } }
 
         [EffectParameter]
-        public byte[] color { get { return field; } set { field = SetProperty(value); } }
+        public byte[] color { get { return field; } set { field = SetProperty(nameof(color), value); } }
 
         public override Type ConfigComponent => typeof(StrobeConfig);
 
@@ -74,18 +74,25 @@ namespace BeatLED_Remastered.Effects.Strobe
             byte[] color = strobeEffect?.color ?? [255, 255, 255]; 
             for (int i = 0; i < segment.Length; i++)
             {
-                float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
-                if (duty > dutyCycle)
+                try
                 {
-                    buffer[segment.Start * 3 + i * 3] = 0;
-                    buffer[segment.Start * 3 + i * 3 + 1] = 0;
-                    buffer[segment.Start * 3 + i * 3 + 2] = 0;
+                    float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
+                    if (duty > dutyCycle)
+                    {
+                        buffer[segment.Start * 3 + i * 3] = 0;
+                        buffer[segment.Start * 3 + i * 3 + 1] = 0;
+                        buffer[segment.Start * 3 + i * 3 + 2] = 0;
+                    }
+                    else
+                    {
+                        buffer[segment.Start * 3 + i * 3] = color[0];
+                        buffer[segment.Start * 3 + i * 3 + 1] = color[1];
+                        buffer[segment.Start * 3 + i * 3 + 2] = color[2];
+                    }
                 }
-                else
+                catch
                 {
-                    buffer[segment.Start * 3 + i * 3] = color[0];
-                    buffer[segment.Start * 3 + i * 3 + 1] = color[1];
-                    buffer[segment.Start * 3 + i * 3 + 2] = color[2];
+                    return;
                 }
             }
         }

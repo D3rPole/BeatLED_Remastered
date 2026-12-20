@@ -15,8 +15,11 @@ namespace BeatLED_Remastered.Services
 
         private readonly ConfigService _configService;
         private WasapiCapture capture;
+        public static AudioCaptureService Instance { get; private set; }
+
         public AudioCaptureService(ConfigService configService)
         {
+            Instance = this;
             _configService = configService;
             StartCapture();
         }
@@ -43,7 +46,7 @@ namespace BeatLED_Remastered.Services
 
                 // Create a temporary interleaved float buffer
                 float[] interleavedBuffer = new float[samplesAvailable];
-                int samplesRead = sampleProvider.Read(interleavedBuffer, 0, samplesAvailable);
+                int samplesRead = sampleProvider.Read(interleavedBuffer.AsSpan(0, samplesAvailable));
 
                 // 3. De-interleave into your per-channel arrays
                 float[][] channelData = new float[channels][];
@@ -67,7 +70,6 @@ namespace BeatLED_Remastered.Services
             };
 
             capture.StartRecording();
-
         }
 
         public void RestartAudioCapture()
@@ -98,13 +100,13 @@ namespace BeatLED_Remastered.Services
 
         private double peak;
         private bool isRunning = false;
-        Action<float[][], double> handler = null;
         object _arrayLock = new object();
-        float[] audio;
-        double[] fft;
+        float[] audio = [];
+        double[] fft = [];
         public FFT()
         {
-            capture = (AudioCaptureService)Program.Services.GetService<AudioCaptureService>();
+            capture = AudioCaptureService.Instance
+                ?? (AudioCaptureService)Program.Services.GetService<AudioCaptureService>();
             if (capture == null)
                 throw new Exception("Could not load AudioCaptureService");
         }
@@ -168,27 +170,43 @@ namespace BeatLED_Remastered.Services
                 throw new NullReferenceException("Audio capture service missing");
             }
 
-            handler = ((e, dt) =>
-            {
-                AudioCaptureHandler(e, dt);
-            });
-            capture?.AudioDataAvailable += handler;
+            capture?.AudioDataAvailable += AudioCaptureHandler;
             return this;
         }
 
         public void AudioCaptureHandler(float[][] audioData, double deltaTime)
         {
-            if (audioData[0].Length < FFTLength)
-                return;
+            // Keep up to FFTLength samples rather than returning
             lock (_arrayLock)
             {
                 var arr = audioData[0];
-                if (audio == null || audio.Length != arr.Length)
+                float[] combined = new float[
+                    Math.Min(audio.Length + arr.Length, FFTLength)];
+
+                if (arr.Length >= FFTLength)
                 {
-                    audio = new float[arr.Length];
+                    Array.Copy(arr, arr.Length - FFTLength, combined, 0, FFTLength);
                 }
-                Array.Copy(arr, audio, audio.Length);
+                else
+                {
+                    int previousToKeep = combined.Length - arr.Length;
+                    previousToKeep = Math.Min(previousToKeep, audio.Length);
+
+                    Array.Copy(
+                        audio,
+                        audio.Length - previousToKeep,
+                        combined,
+                        0,
+                        previousToKeep);
+
+                    Array.Copy(arr, 0, combined, previousToKeep, arr.Length);
+                }
+
+                audio = combined;
             }
+
+            if (audio.Length < FFTLength)
+                return;
             int m = (int)Math.Log(FFTLength, 2); // Exponent (2^10 = 1024)
             Complex[] fftBuffer = new Complex[FFTLength];
 
@@ -240,7 +258,7 @@ namespace BeatLED_Remastered.Services
         {
             if (isRunning)
                 return this;
-            capture?.AudioDataAvailable -= handler;
+            capture?.AudioDataAvailable -= AudioCaptureHandler;
             return this;
         }
     }

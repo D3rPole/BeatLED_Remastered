@@ -4,6 +4,17 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace BeatLED_Remastered.Effects
 {
+    public class EffectParameterChangedEventArgs : EventArgs
+    {
+        public string Field { get; }
+        public object? Value { get; }
+        public EffectParameterChangedEventArgs(string field, object? value)
+        {
+            Field = field;
+            Value = value;
+        }
+    }
+
     /// <summary>
     /// Effect metadata class
     /// One instance can apply to multiple segments
@@ -23,7 +34,7 @@ namespace BeatLED_Remastered.Effects
         // Instance type
         public Type EffectInstance { get; }
 
-        public event Action OnChanged;
+        public event Action<EffectParameterChangedEventArgs> OnChanged;
         public IEffectConfig Clone();
         public void Initialize();
         public IEffectInstance CreateInstance(Segment segment, IDevice device);
