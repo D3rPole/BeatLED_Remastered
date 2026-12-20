@@ -1,3 +1,113 @@
-.selection{
-    padding: 6px !important;
+.beatmap-explorer {
+    display: flex;
+    flex: 1.05 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px;
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 12px;
+    background: var(--mud-palette-surface);
+}
+
+.beatmap-explorer-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(228px, 308px);
+    align-items: center;
+    gap: 12px;
+    padding: 4px 4px 8px;
+}
+
+.beatmap-explorer-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.beatmap-explorer-actions ::deep .mud-icon-button {
+    flex: 0 0 auto;
+}
+
+.beatmap-explorer-actions ::deep .mud-select {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.beatmap-explorer > div:last-child {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.beatmap-explorer ::deep .mud-list {
+    padding: 0;
+}
+
+.browser-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 72px;
+    min-height: 72px;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+.browser-entry-thumbnail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    flex: 0 0 56px;
+    border-radius: 8px;
+}
+
+.browser-entry-image {
+    object-fit: cover;
+}
+
+.browser-entry-placeholder {
+    color: var(--mud-palette-primary);
+    background: var(--mud-palette-background-gray);
+}
+
+.browser-entry-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.browser-entry-title ::deep .mud-typography {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.browser-entry.selection {
+    border-color: var(--mud-palette-primary);
+}
+
+@media (max-width: 900px) {
+    .beatmap-explorer {
+        flex: 0 0 auto;
+        min-height: 260px;
+    }
+}
+
+@media (max-width: 700px) {
+    .beatmap-explorer-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .beatmap-explorer-actions {
+        width: 100%;
+    }
 }

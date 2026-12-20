@@ -12,101 +12,119 @@
 
 <PageTitle>Home</PageTitle>
 
-<div Class="d-flex" style="height:100%">
-    <MudPaper Class="flex-1 pa-2" style="height:100%">
-        <MudText Class="ma-2" Typo="Typo.h5">Effect settings</MudText>
-        @if (selectedEffect == null)
-        {
-            <MudText>No effect selected</MudText>
-        }
-        else
-        {
-            <div class="d-flex flex-row flex-nowrap">
-
-                @if (!editingName)
-                {
-                    <MudSelect Class="flex-grow-1"
-                               @bind-Value="selectedPreset"
-                               Placeholder="Select a preset..."
-                               Style="margin: 1px 0px !important;"
-                               Disabled="false"
-                               T="EffectPresets.Preset">
-                        @if (Presets is not null)
-                        {
-                            @foreach (var preset in Presets)
-                            {
-                                <MudSelectItem Value="@preset">@preset.Name</MudSelectItem>
-                            }
-                        }
-                    </MudSelect>
-                }
-                else
-                {
-                    <MudTextField @bind-Value="presetName"
-                                  Class="flex-grow-1"
-                                  Placeholder="Preset name"
-                                  Variant="Variant.Text"
-                                  Margin="Margin.Dense"
-                                  Style="margin-top: 0;" />
-                }
-
-                <MudIconButton OnClick="@((MouseEventArgs args) => { editingName = !editingName; InvokeAsync(() => StateHasChanged()); })"
-                               Icon="@(editingName ? Icons.Material.Filled.EditOff : Icons.Material.Filled.Edit)" />
-                <MudIconButton OnClick="SavePreset"
-                               Disabled="@(!effectChanged && selectedPreset is not null)"
-                               Icon="@Icons.Material.Filled.Save" />
-                <MudIconButton OnClick="ClearPreset"
-                               Disabled="@(selectedPreset is null)"
-                               Icon="@Icons.Material.Filled.Close" />
-            </div>
-
-            <DynamicComponent @key="selectedEffect" Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
-        }
-    </MudPaper>
-    <MudPaper Class="flex-1 pa-2 ml-2 mr-2" style="height:100%">
-        <MudText Class="ma-2" Typo="Typo.h5">Effects</MudText>
-        <MudList T="EffectMetadata" @bind-SelectedValue="selectedEffectMetadata">
-            @if (availableEffects == null)
+<div class="home-dashboard">
+    <MudPaper Class="home-panel" Elevation="1">
+        <div class="home-panel-heading">
+            <MudText Typo="Typo.h6">Effect settings</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Presets and selected effect options</MudText>
+        </div>
+        <div class="home-panel-scroll">
+            @if (selectedEffect == null)
             {
-                <MudText>No effects</MudText>
+                <div class="home-empty-state">
+                    <MudIcon Icon="@Icons.Material.Filled.Tune" Color="Color.Primary" Size="Size.Large" />
+                    <MudText>No effect selected</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">Choose an effect to configure its settings.</MudText>
+                </div>
             }
             else
             {
-                @foreach (EffectMetadata effect in availableEffects)
-                {
-                    if (effect.Visible)
+                <div class="home-preset-controls">
+                    @if (!editingName)
                     {
-                        <MudListItem Class="pa-2 mb-2" Value="effect" Disabled="!effect.Selectable">
-                            <div class="d-flex align-center">
-                                <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Lightbulb" />
-                                <MudText>@effect.Name</MudText>
-                            </div>
-                        </MudListItem>
+                        <MudSelect Class="flex-grow-1"
+                                   @bind-Value="selectedPreset"
+                                   Placeholder="Select a preset..."
+                                   Disabled="false"
+                                   T="EffectPresets.Preset">
+                            @if (Presets is not null)
+                            {
+                                @foreach (var preset in Presets)
+                                {
+                                    <MudSelectItem Value="@preset">@preset.Name</MudSelectItem>
+                                }
+                            }
+                        </MudSelect>
                     }
-                }
-            }
-        </MudList>
+                    else
+                    {
+                        <MudTextField @bind-Value="presetName"
+                                      Class="flex-grow-1"
+                                      Placeholder="Preset name"
+                                      Variant="Variant.Text"
+                                      Margin="Margin.Dense" />
+                    }
 
+                    <MudIconButton OnClick="@((MouseEventArgs args) => { editingName = !editingName; InvokeAsync(() => StateHasChanged()); })"
+                                   Icon="@(editingName ? Icons.Material.Filled.EditOff : Icons.Material.Filled.Edit)"
+                                   aria-label="@(editingName ? "Stop editing preset name" : "Edit preset name")" />
+                    <MudIconButton OnClick="SavePreset"
+                                   Disabled="@(!effectChanged && selectedPreset is not null)"
+                                   Icon="@Icons.Material.Filled.Save"
+                                   aria-label="Save preset" />
+                    <MudIconButton OnClick="ClearPreset"
+                                   Disabled="@(selectedPreset is null)"
+                                   Icon="@Icons.Material.Filled.Close"
+                                   aria-label="Clear preset" />
+                </div>
+
+                <DynamicComponent @key="selectedEffect" Type="@selectedEffect.ConfigComponent" Parameters="@(new Dictionary<string, object>() { { "Effect", selectedEffect } })" />
+            }
+        </div>
     </MudPaper>
-    <MudPaper Class="flex-1 flex-column pa-2" style="height:100%">
-        <MudText Class="ma-2" Typo="Typo.h5">Devices</MudText>
+
+    <MudPaper Class="home-panel" Elevation="1">
+        <div class="home-panel-heading">
+            <MudText Typo="Typo.h6">Effects</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Choose an effect to configure</MudText>
+        </div>
+        <div class="home-panel-scroll">
+            @if (availableEffects is null)
+            {
+                <MudText>No effects available.</MudText>
+            }
+            else
+            {
+                <MudList T="EffectMetadata" Class="home-effects-list" @bind-SelectedValue="selectedEffectMetadata">
+                    @foreach (EffectMetadata effect in availableEffects)
+                    {
+                        if (effect.Visible)
+                        {
+                            <MudListItem Class="home-effect-item" Value="effect" Disabled="!effect.Selectable">
+                                <div class="d-flex align-center">
+                                    <MudIcon class="mr-2" Icon="@Icons.Material.Filled.Lightbulb" />
+                                    <MudText>@effect.Name</MudText>
+                                </div>
+                            </MudListItem>
+                        }
+                    }
+                </MudList>
+            }
+        </div>
+    </MudPaper>
+
+    <MudPaper Class="home-panel home-devices-panel" Elevation="1">
+        <div class="home-panel-heading">
+            <MudText Typo="Typo.h6">Devices</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Select a device or segment</MudText>
+        </div>
         @if (devices is null)
         {
-            <MudText>Loading devices...</MudText>
+            <div class="home-panel-scroll"><MudText>Loading devices...</MudText></div>
         }
         else if (devices.Count == 0)
         {
-            <MudText>No devices found.</MudText>
+            <div class="home-panel-scroll"><MudText>No devices found.</MudText></div>
         }
         else
         {
-            <div style="flex-grow: 1; overflow-y: auto; min-height: 0;">
+            <div class="home-devices-scroll">
                 <MudList SelectedValue="selectedDevice"
                          SelectedValueChanged="OnSelectedDeviceChanged"
                          T="Connectivity.IDevice">
                     <MudListItem Value="allDevices">
                         <div class="d-flex align-center">
-                            <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Devices" />
+                            <MudIcon class="mr-2" Icon="@Icons.Material.Filled.Devices" />
                             <MudText>All Devices</MudText>
                         </div>
                     </MudListItem>
@@ -114,7 +132,7 @@
                     {
                         <MudListItem Dense="false" Value="@device">
                             <div class="d-flex align-center">
-                                <MudImage class="mr-2" Style="width:50px;" Src="@device.LogoPath" />
+                                <MudImage class="home-device-logo mr-2" Src="@device.LogoPath" />
                                 <MudText>@device.Name</MudText>
                             </div>
                         </MudListItem>
@@ -123,27 +141,27 @@
             </div>
             @if (selectedDevice is not null && selectedDevice != Connectivity.AllDevices.Instance)
             {
-                <MudDivider />
-                <MudText>@(selectedSegment is null ? "All segments" : "Segment (" + selectedSegment.Start + " - " + selectedSegment.Stop + ")")</MudText>
-                <MudList T="Segment"
-                         @bind-SelectedValue="selectedSegment"
-                         Style="max-height: 200px; overflow-y: auto;" Elevation="0">
-                    <MudListItem>
-                        <div class="d-flex align-center">
-                            <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
-                            <MudText>All Segments</MudText>
-                        </div>
-                    </MudListItem>
-                    @foreach (var segment in selectedDevice.Segments)
-                    {
-                        <MudListItem Value="@segment">
+                <div class="home-segments">
+                    <MudDivider />
+                    <MudText Typo="Typo.subtitle2">@(selectedSegment is null ? "All segments" : "Segment (" + selectedSegment.Start + " - " + selectedSegment.Stop + ")")</MudText>
+                    <MudList T="Segment" @bind-SelectedValue="selectedSegment" Class="home-segment-list" Elevation="0">
+                        <MudListItem>
                             <div class="d-flex align-center">
-                                <MudIcon class="mr-2" Style="width:50px;" Icon="@Icons.Material.Filled.Segment" />
-                                <MudText>Segment (@segment.Start - @segment.Stop)</MudText>
+                                <MudIcon class="mr-2" Icon="@Icons.Material.Filled.Segment" />
+                                <MudText>All Segments</MudText>
                             </div>
                         </MudListItem>
-                    }
-                </MudList>
+                        @foreach (var segment in selectedDevice.Segments)
+                        {
+                            <MudListItem Value="@segment">
+                                <div class="d-flex align-center">
+                                    <MudIcon class="mr-2" Icon="@Icons.Material.Filled.Segment" />
+                                    <MudText>Segment (@segment.Start - @segment.Stop)</MudText>
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                </div>
             }
         }
     </MudPaper>

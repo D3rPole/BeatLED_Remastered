@@ -1,20 +1,38 @@
 ﻿@using BeatLED_Remastered.Lighting
 @using BeatLED_Remastered.Services
+@using Color = MudBlazor.Color
 @inject BeatmapService beatmapService
 
-@if (fixtures is null || fixtures.Count == 0)
-{
-    <MudText>No Environment loaded</MudText>
-}
-else
-{
-    <div class="d-flex flex-column">
-        @foreach (var fixture in fixtures)
+<div class="fixtures-visualizer">
+    <div class="fixtures-heading">
+        <div>
+            <MudText Typo="Typo.h5">Environment fixtures</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Live color output for the selected environment.</MudText>
+        </div>
+        @if (fixtures is { Count: > 0 })
         {
-            <FixtureVisualizer Fixture="@fixture"/>
+            <span class="fixtures-count">@fixtures.Count fixtures</span>
         }
     </div>
-}
+
+    @if (fixtures is null || fixtures.Count == 0)
+    {
+        <MudPaper Class="fixtures-empty-state" Elevation="0">
+            <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Color="Color.Primary" Size="Size.Large" />
+            <MudText Typo="Typo.h6">No environment loaded</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Select a beatmap with an environment to see its fixtures.</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <div class="fixtures-grid">
+            @foreach (var fixture in fixtures)
+            {
+                <FixtureVisualizer Fixture="@fixture" />
+            }
+        </div>
+    }
+</div>
 
 @code {
     List<BaseFixture> fixtures;

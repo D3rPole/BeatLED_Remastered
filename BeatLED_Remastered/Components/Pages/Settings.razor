@@ -5,18 +5,44 @@
 @inject ConfigService configService
 @inject AudioCaptureService AudioCaptureService
 
-<div>
-    <div class="d-flex flex-row flex-nowrap mb-2">
-        <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" />
+<div class="settings-page">
+    <div class="settings-heading">
+        <div>
+            <MudText Typo="Typo.h4">Settings</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Configure your beatmap library and audio input.</MudText>
+        </div>
     </div>
-    <MudSelect @bind-Value="@config.Audio.CaptureDeviceId" Class="mb-2">
-        @foreach (var device in devices)
-        {
-            <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
-        }
-    </MudSelect>
 
-    <MudButton StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled" Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save</MudButton>
+    <MudPaper Class="settings-panel" Elevation="1">
+        <div class="settings-section-heading">
+            <MudIcon Icon="@Icons.Material.Filled.FolderOpen" Color="Color.Primary" />
+            <div>
+                <MudText Typo="Typo.subtitle1">Beatmap library</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Choose the folder where your beatmaps are stored.</MudText>
+            </div>
+        </div>
+        <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" Variant="Variant.Outlined" />
+    </MudPaper>
+
+    <MudPaper Class="settings-panel" Elevation="1">
+        <div class="settings-section-heading">
+            <MudIcon Icon="@Icons.Material.Filled.GraphicEq" Color="Color.Primary" />
+            <div>
+                <MudText Typo="Typo.subtitle1">Audio input</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Select the output device used for audio-reactive effects.</MudText>
+            </div>
+        </div>
+        <MudSelect @bind-Value="@config.Audio.CaptureDeviceId" Label="Audio device" Variant="Variant.Outlined">
+            @foreach (var device in devices)
+            {
+                <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
+            }
+        </MudSelect>
+    </MudPaper>
+
+    <div class="settings-actions">
+        <MudButton StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled" Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save settings</MudButton>
+    </div>
 </div>
 
 @code {

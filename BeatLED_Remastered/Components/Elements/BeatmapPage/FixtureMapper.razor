@@ -5,6 +5,7 @@
 @using BeatLED_Remastered.Lighting
 @using BeatLED_Remastered.Services
 @using BeatmapPlayer.Beatsaber
+@using Color = MudBlazor.Color
 @using MudBlazor.Extensions.Components
 @using MudBlazor.Extensions.Helper
 @using Newtonsoft.Json
@@ -15,53 +16,73 @@
 @inject IDialogService dialogService
 @implements IAsyncDisposable
 
-@if (devices is null || devices.Count() == 0)
-{
-    <MudText>Could not find any devices</MudText>
-}
-else
-{
-    <div class="d-flex flex-row">
-        <MudSelect Class="pa-2" T="IDevice" Label="Device" @bind-Value="selectedDevice">
-            @foreach (var device in devices)
-            {
-                <MudSelectItem Value="@device">@device.Name</MudSelectItem>
-            }
-        </MudSelect>
-        <MudSelect Class="pa-2" T="String" Label="Environment" @bind-Value="selectedEnvironment">
-            @foreach (var environment in environments)
-            {
-                <MudSelectItem Value="@environment">@environment</MudSelectItem>
-            }
-        </MudSelect>
-        <MudIconButton OnClick="SavePressed" Icon="@Icons.Material.Filled.Save" />
-    </div>
-    <MudStack Style="height: 65vh; overflow-y: auto;">
-
-        @if (environment is not null && selectedBaseDevice is not null)
+<div class="fixture-mapper-page">
+    <div class="fixture-mapper-heading">
+        <div class="fixture-mapper-title">
+            <MudText Typo="Typo.h4">Fixture mapping</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Assign Beat Saber environment fixtures to LED ranges.</MudText>
+        </div>
+        @if (selectedBaseDevice is not null)
         {
-            <MudCard>
-                <MudCheckBox @bind-Value="livePreview" T="bool" Label="Mapping live preview" Disabled="selectedBaseDevice is null || fixtureMappings is null" />
-            </MudCard>
-            @if (fixtureMappings is null || fixtureMappings.Count() == 0)
+            <div class="fixture-mapper-actions">
+                <MudCheckBox @bind-Value="livePreview" T="bool" Label="Live preview" Disabled="fixtureMappings is null" Color="Color.Primary" />
+                <MudButton OnClick="SavePressed" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save">Save changes</MudButton>
+            </div>
+        }
+    </div>
+
+    @if (devices is null || devices.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.Devices">Add a device before creating fixture mappings.</MudAlert>
+    }
+    else
+    {
+        <div class="fixture-mapper-controls">
+            <MudSelect Class="fixture-select" T="IDevice" Label="Device" Variant="Variant.Outlined" @bind-Value="selectedDevice">
+                @foreach (var device in devices)
+                {
+                    <MudSelectItem Value="@device">@device.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect Class="fixture-select" T="string" Label="Environment" Variant="Variant.Outlined" @bind-Value="selectedEnvironment">
+                @foreach (var environment in environments)
+                {
+                    <MudSelectItem Value="@environment">@environment</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+
+        <div class="fixture-mapper-content">
+            @if (environment is not null && selectedBaseDevice is not null)
             {
-                <MudText>No fixture bindings for this environment</MudText>
+                <div class="fixture-add-action">
+                    <MudButton OnClick="NewBinding" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add fixture binding</MudButton>
+                </div>
+                @if (fixtureMappings is null || fixtureMappings.Count == 0)
+                {
+                    <MudPaper Class="fixture-empty-state" Elevation="0">
+                        <MudIcon Icon="@Icons.Material.Filled.Tune" Color="Color.Primary" Size="Size.Large" />
+                        <MudText Typo="Typo.h6">No mappings yet</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Create a binding to connect an environment fixture to your LEDs.</MudText>
+                    </MudPaper>
+                }
+                else
+                {
+                    <div class="fixture-mapping-list">
+                        @foreach (var mapping in fixtureMappings)
+                        {
+                            <FixtureMapperPosition Mapping="@mapping" FixtureName="@GetFixtureName(mapping)" Device="@selectedDevice" OnRemoveMapping="RemoveMapping" />
+                        }
+                    </div>
+                }
             }
             else
             {
-                @foreach (var mapping in fixtureMappings)
-                {
-                    <FixtureMapperPosition Mapping="@mapping" Device="@selectedDevice" OnRemoveMapping="RemoveMapping" />
-                }
+                <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.Tune">Select a device and environment to view fixture mappings.</MudAlert>
             }
-            <MudButton OnClick="NewBinding" StartIcon="@Icons.Material.Filled.Add">Add Fixture Binding</MudButton>
-        }
-        else
-        {
-            <MudText>Select a device and a environment</MudText>
-        }
-    </MudStack>
-}
+        </div>
+    }
+</div>
 
 @code {
     private IDevice? selectedDevice
@@ -179,6 +200,12 @@ else
         if (selectedBaseDevice is null)
             return;
         DeviceService.SaveDevice(selectedBaseDevice);
+    }
+
+    private string GetFixtureName(BaseFixtureMapping mapping)
+    {
+        return environment?.FirstOrDefault(fixture => fixture.id == (int)mapping.beatmapEventType)?.name
+            ?? mapping.beatmapEventType.ToString();
     }
 
     private void RemoveMapping(BaseFixtureMapping baseFixtureMapping)

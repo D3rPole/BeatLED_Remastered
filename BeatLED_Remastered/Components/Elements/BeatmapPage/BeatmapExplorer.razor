@@ -3,30 +3,40 @@
 @inject BeatmapService beatmapService
 @implements IDisposable
 
-<div class="flex-1 flex-column" style="max-height: 100vh;">
-    <div class="d-flex flex-row">
+<div class="beatmap-explorer">
+    <div class="beatmap-explorer-toolbar">
         <MudTextField T="string"
-                      Label="Search"
-                      @bind-value="search"
+                      Label="Search songs"
+                      Placeholder="Song, artist, or mapper"
+                      @bind-Value="search"
+                      Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search"
+                      Clearable="true"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
                       Disabled="beatmapService.Refreshing" />
-        <MudIconButton OnClick="FilterMaps"
-                       Icon="@Icons.Material.Filled.Search"
-                       Disabled="beatmapService.Refreshing" />
-        <MudSelect Label="Sort"
-                   @bind-Value="sort"
-                   T="string"
-                   Disabled="beatmapService.Refreshing">
-            <MudSelectItem Value="@("name")">Name</MudSelectItem>
-            <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
-            <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
-        </MudSelect>
-        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
-                       OnClick="RefreshClicked"
-                       Disabled="beatmapService.Refreshing" />
-        <MudIconButton Icon="@Icons.Material.Filled.Home"
-                       OnClick="HomeClicked"
-                       Disabled="beatmapService.Refreshing" />
+        <div class="beatmap-explorer-actions">
+            <MudSelect Label="Sort by"
+                       @bind-Value="sort"
+                       T="string"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Disabled="beatmapService.Refreshing">
+                <MudSelectItem Value="@("name")">Name</MudSelectItem>
+                <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
+                <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
+            </MudSelect>
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                           Variant="Variant.Outlined"
+                           OnClick="RefreshClicked"
+                           Disabled="beatmapService.Refreshing"
+                           aria-label="Refresh beatmaps" />
+            <MudIconButton Icon="@Icons.Material.Filled.Home"
+                           Variant="Variant.Outlined"
+                           OnClick="HomeClicked"
+                           Disabled="beatmapService.Refreshing"
+                           aria-label="Go to beatmap home" />
+        </div>
     </div>
     @if (beatmapService.Refreshing)
     {
@@ -60,44 +70,51 @@
                         @{
                             if (item is DirectoryDirectoryItem directoryDirectoryItem)
                             {
-                                <div class="d-flex flex-row pa-2">
-                                    <MudIcon Icon="@Icons.Material.Filled.Folder" />
-                                    <MudText>@item.Name</MudText>
+                                <div class="browser-entry">
+                                    <div class="browser-entry-thumbnail">
+                                        <MudIcon Icon="@Icons.Material.Filled.Folder" Size="Size.Medium" />
+                                    </div>
+                                    <div class="browser-entry-title">
+                                        <MudText Typo="Typo.subtitle1">@directoryDirectoryItem.Name</MudText>
+                                        <MudText Typo="Typo.caption">Folder</MudText>
+                                    </div>
                                 </div>
                             }
                             else if (item is BeatmapDirectoryItem beatmapDirectoryItem)
                             {
-                                <div class="d-flex flex-row @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "border-solid border-2 mud-border-primary selection" : "pa-2")">
-                                    @if (beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64 != string.Empty)
+                                <div class="browser-entry @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "selection" : string.Empty)">
+                                    @if (!string.IsNullOrEmpty(beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64))
                                     {
-                                        <MudImage Style="max-width:100px;max-height:100px;" Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" />
+                                        <MudImage Class="browser-entry-thumbnail browser-entry-image" Style="width:56px;height:56px;max-width:56px;max-height:56px;object-fit:cover;border-radius:8px;" Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" />
                                     }
                                     else
                                     {
-                                        <MudIcon Icon="@Icons.Material.Filled.MusicNote" Style="max-width:100px;max-height:100px;" />
+                                        <div class="browser-entry-thumbnail browser-entry-placeholder">
+                                            <MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="Size.Medium" />
+                                        </div>
                                     }
-                                    <div class="ml-2">
-                                        <MudText Typo="Typo.h6">@beatmapDirectoryItem.Name</MudText>
-                                        <MudText>@beatmapDirectoryItem.BeatmapInfo.Artist</MudText>
-                                        <MudText>Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
+                                    <div class="browser-entry-title">
+                                        <MudText Typo="Typo.subtitle1">@beatmapDirectoryItem.Name</MudText>
+                                        <MudText Typo="Typo.caption">@beatmapDirectoryItem.BeatmapInfo.Artist | Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
                                     </div>
                                 </div>
                             }
                             else if (item is PlaylistDirectoryItem playlistDirectoryItem)
                             {
-                                <div class="d-flex flex-row pa-2">
+                                <div class="browser-entry">
                                     @if (string.IsNullOrEmpty(playlistDirectoryItem.Playlist.image))
                                     {
-                                        <MudIcon Icon="@Icons.Material.Filled.FeaturedPlayList" Style="max-width:100px;max-height:100px;" />
+                                        <div class="browser-entry-thumbnail browser-entry-placeholder">
+                                            <MudIcon Icon="@Icons.Material.Filled.FeaturedPlayList" Size="Size.Medium" />
+                                        </div>
                                     }
                                     else
                                     {
-                                        <MudImage Style="max-width:100px;max-height:100px;" Src="@($"data:image/png;base64,{playlistDirectoryItem.Playlist.image}")" />
-
+                                        <MudImage Class="browser-entry-thumbnail browser-entry-image" Style="width:56px;height:56px;max-width:56px;max-height:56px;object-fit:cover;border-radius:8px;" Src="@($"data:image/png;base64,{playlistDirectoryItem.Playlist.image}")" />
                                     }
-                                    <div class="ml-2">
-                                        <MudText Typo="Typo.h6">@playlistDirectoryItem.Name</MudText>
-                                        <MudText>@playlistDirectoryItem.Playlist.playlistAuthor</MudText>
+                                    <div class="browser-entry-title">
+                                        <MudText Typo="Typo.subtitle1">@playlistDirectoryItem.Name</MudText>
+                                        <MudText Typo="Typo.caption">@playlistDirectoryItem.Playlist.playlistAuthor</MudText>
                                     </div>
                                 </div>
                             }

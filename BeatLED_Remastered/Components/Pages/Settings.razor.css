@@ -1,0 +1,60 @@
+.settings-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    gap: 12px;
+    padding: 16px;
+    overflow: auto;
+    background: var(--mud-palette-background);
+}
+
+.settings-heading {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--mud-palette-divider);
+}
+
+.settings-panel {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px !important;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 12px;
+    background: var(--mud-palette-surface);
+}
+
+.settings-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-section-heading ::deep .mud-icon-root {
+    flex: 0 0 auto;
+}
+
+.settings-actions {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    padding: 4px 2px 8px;
+}
+
+@media (max-width: 600px) {
+    .settings-page {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .settings-panel {
+        padding: 14px !important;
+    }
+}

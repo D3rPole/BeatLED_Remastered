@@ -8,46 +8,56 @@
 @inject DeviceService DeviceService
 @inject IDialogService DialogService
 
-<div>
-    @if (devices is null || devices.Count == 0)
-    {
-        <MudCard>
-            <MudAlert Icon="@Icons.Material.Filled.Warning">No Devices</MudAlert>
-        </MudCard>
-    }
-    else
-    {
-        @foreach (var device in devices)
+<div class="device-manager-page">
+    <div class="device-manager-heading">
+        <div>
+            <MudText Typo="Typo.h4">Devices</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Manage your connected LED hardware.</MudText>
+        </div>
+        @if (devices is not null)
         {
-            <div class="mb-2">
-                @{
-                    Dictionary<string, object> paramaters = new()
-                {
-                    { "DeviceChanged", EventCallback.Factory.Create<IDevice>(this, OnSave) },
-                    { "DeleteClicked", EventCallback.Factory.Create<IDevice>(this, OnDelete) },
-                    { "Device", device }
-                };
-                    <DynamicComponent Type="@device.DeviceManagerItem" Parameters="paramaters" />
-                }
-            </div>
+            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@devices.Count device@(devices.Count == 1 ? "" : "s")</MudChip>
         }
-    }
-    <div class="d-flex justify-center pt-8">
-        <MudButton OnClick="AddDevice"
-                   Variant="Variant.Filled"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   Color="Color.Success"
-                   Class="mr-8">
-            Add Device
-        </MudButton>
-        <MudButton OnClick="DiscoverDevices"
-                   Variant="Variant.Filled"
-                   StartIcon="@Icons.Material.Filled.Search"
-                   Color="Color.Tertiary">
-            Discover Devices
-        </MudButton>
     </div>
 
+    <div class="device-list">
+        @if (devices is null)
+        {
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (devices.Count == 0)
+        {
+            <MudCard Class="pa-4">
+                <MudAlert Icon="@Icons.Material.Filled.Warning" Severity="Severity.Info">No devices yet. Add one or scan your network to get started.</MudAlert>
+            </MudCard>
+        }
+        else
+        {
+            @foreach (var device in devices)
+            {
+                <div class="mb-3">
+                    @{
+                        Dictionary<string, object> paramaters = new()
+                        {
+                            { "DeviceChanged", EventCallback.Factory.Create<IDevice>(this, OnSave) },
+                            { "DeleteClicked", EventCallback.Factory.Create<IDevice>(this, OnDelete) },
+                            { "Device", device }
+                        };
+                        <DynamicComponent Type="@device.DeviceManagerItem" Parameters="paramaters" />
+                    }
+                </div>
+            }
+        }
+    </div>
+
+    <div class="device-manager-actions">
+        <MudButton OnClick="AddDevice" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary">
+            Add device
+        </MudButton>
+        <MudButton OnClick="DiscoverDevices" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Search" Color="Color.Secondary">
+            Discover devices
+        </MudButton>
+    </div>
 </div>
 
 @code {

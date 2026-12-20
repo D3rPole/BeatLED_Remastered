@@ -6,62 +6,76 @@
 @using MudBlazor.Extensions.Components
 @using MudBlazor.Extensions.Helper
 @using Nextended.Core.Contracts
-<MudCard Class="ma-2">
-    <MudText>@Mapping.Name</MudText>
-    <div class="d-flex flex-row">
-        <MudExRangeSlider Class="pa-4"
-                          T="int"
-                          SizeRange="@(deviceRange)"
-                          Immediate="true"
-                          OnInput="(range) => OnInput(Mapping, range)"
-                          Value="Mapping.Range">
-            <TrackTemplate Context="ctx">
-                <div class="slider-track">
-                    @{
-                        var range = deviceRange.End - deviceRange.Start;
-                        @for (int i = 0; i < range; i++)
-                        {
-                            @if (Device.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
-                            {
-                                var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
-                                <div style="position: absolute;
-                                height: 100%;
-                                left: @leftPosition%;
-                                width: 1px;
-                                background: var(--mud-palette-primary-lighten);" />
-                            }
-                        }
-                    }
+<MudCard Class="fixture-mapping-card" Elevation="0">
+    <div class="mapping-card-header">
+        <details class="mapping-details">
+            <summary class="mapping-summary">
+                <span class="mapping-name">@Mapping.Name</span>
+                <span class="mapping-fixture-name">@FixtureName</span>
+                <span class="mapping-range-summary">LEDs @Mapping.Range.Start - @Mapping.Range.End</span>
+            </summary>
+            <MudCardContent Class="mapping-settings">
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mapping-description">Set the LED range and mapping behavior.</MudText>
+                <div class="mapping-range-heading">
+                    <MudText Typo="Typo.subtitle2">LED range</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Mapping.Range.Start - @Mapping.Range.End</MudText>
                 </div>
-            </TrackTemplate>
-            <SelectionTemplate>
-                <div class="slider-selection" />
-            </SelectionTemplate>
-            <ThumbEndTemplate>
-                <div class="slider-button" />
-            </ThumbEndTemplate>
-            <ThumbStartTemplate>
-                <div class="slider-button" />
-            </ThumbStartTemplate>
-        </MudExRangeSlider>
-        <MudIconButton OnClick="@(() => OnRemoveMapping.InvokeAsync(Mapping))" Icon="@Icons.Material.Filled.Remove" />
+                <MudExRangeSlider Class="mapping-range-slider"
+                                  T="int"
+                                  SizeRange="@(deviceRange)"
+                                  Immediate="true"
+                                  OnInput="(range) => OnInput(Mapping, range)"
+                                  Value="Mapping.Range">
+                    <TrackTemplate Context="ctx">
+                        <div class="slider-track">
+                            @{
+                                var range = deviceRange.End - deviceRange.Start;
+                                @for (int i = 0; i < range; i++)
+                                {
+                                    @if (Device.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
+                                    {
+                                        var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
+                                        <div style="position: absolute;
+                                        height: 100%;
+                                        left: @leftPosition%;
+                                        width: 1px;
+                                        background: var(--mud-palette-primary-lighten);" />
+                                    }
+                                }
+                            }
+                        </div>
+                    </TrackTemplate>
+                    <SelectionTemplate>
+                        <div class="slider-selection" />
+                    </SelectionTemplate>
+                    <ThumbEndTemplate>
+                        <div class="slider-button" />
+                    </ThumbEndTemplate>
+                    <ThumbStartTemplate>
+                        <div class="slider-button" />
+                    </ThumbStartTemplate>
+                </MudExRangeSlider>
+                <MudDivider Class="my-1" />
+                <div class="mapping-options">
+                    <MudCheckBox @bind-Value="Mapping.Reverse" T="bool" Label="Reverse" Color="Color.Primary" />
+                    <MudCheckBox @bind-Value="Mapping.Mirror" T="bool" Label="Mirror" Color="Color.Primary" />
+                </div>
+                @if (Mapping is LaserFixtureMapping laserFixtureMapping)
+                {
+                    <div class="mapping-blur-setting">
+                        <MudText Typo="Typo.subtitle2">Laser blur</MudText>
+                        <LabeledSlider Label="Blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="@laserFixtureMapping.Blur" />
+                    </div>
+                }
+            </MudCardContent>
+        </details>
+        <MudIconButton OnClick="@(() => OnRemoveMapping.InvokeAsync(Mapping))" Icon="@Icons.Material.Filled.DeleteOutline" Color="Color.Primary" aria-label="@($"Remove {Mapping.Name}")" />
     </div>
-    <div class="d-flex flex-row">
-        <MudCheckBox @bind-Value="Mapping.Reverse" T="bool" Label="Reverse" />
-        <MudCheckBox @bind-Value="Mapping.Mirror" T="bool" Label="Mirror" />
-    </div>
-    @if (Mapping is LaserFixtureMapping laserFixtureMapping)
-    {
-        <div class="d-flex flex-row">
-            <div class="ma-2">
-                <LabeledSlider Label="Blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="@laserFixtureMapping.Blur" />
-            </div>
-        </div>
-    }
 </MudCard>
 
     @code {
     [Parameter] public BaseFixtureMapping Mapping { get; set; }
+    [Parameter] public string FixtureName { get; set; }
     [Parameter] public IDevice Device { get; set; }
     [Parameter] public EventCallback<BaseFixtureMapping> OnRemoveMapping { get; set; }
 

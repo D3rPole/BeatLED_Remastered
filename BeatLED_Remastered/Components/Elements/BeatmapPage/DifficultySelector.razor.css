@@ -1,0 +1,99 @@
+.difficulty-selector {
+    display: flex;
+    flex: 0.95 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    gap: 14px;
+    overflow-y: auto;
+    padding: 16px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 12px;
+    background: var(--mud-palette-surface);
+}
+
+.selected-map-details {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 4px 0 14px;
+    border-bottom: 1px solid var(--mud-palette-divider);
+}
+
+.selected-map-cover,
+.selected-map-cover-placeholder {
+    width: 112px;
+    height: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    max-height: 112px;
+    flex: 0 0 112px;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.selected-map-cover {
+    object-fit: cover;
+}
+
+.selected-map-cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mud-palette-primary);
+    background: var(--mud-palette-surface);
+}
+
+.selected-map-metadata {
+    min-width: 0;
+    padding: 4px;
+}
+
+.selected-map-metadata ::deep .mud-typography {
+    overflow-wrap: anywhere;
+}
+
+.selected-map-controls {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 2px;
+}
+
+.selected-map-controls ::deep .mud-select {
+    width: 100%;
+}
+
+.selected-difficulty-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 0;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+@media (max-width: 900px) {
+    .difficulty-selector {
+        flex: 0 0 auto;
+        min-height: 220px;
+        padding: 14px;
+    }
+}
+
+@media (max-width: 560px) {
+    .selected-map-details {
+        gap: 10px;
+    }
+
+    .selected-map-cover,
+    .selected-map-cover-placeholder {
+        width: 88px;
+        height: 88px;
+        min-width: 88px;
+        max-width: 88px;
+        max-height: 88px;
+        flex-basis: 88px;
+    }
+}

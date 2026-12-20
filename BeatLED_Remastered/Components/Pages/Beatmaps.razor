@@ -2,23 +2,33 @@
 @using BeatLED_Remastered.Components.Elements.BeatmapPage
 @using BeatmapPlayer.Beatsaber
 
-<MudTabs>
-    <MudTabPanel Text="Beatmaps">
-        <div class="d-flex flex-row">
-            <BeatmapExplorer @bind-SelectedItem="directoryItem" />
-            <DifficultySelector SelectedItem="directoryItem" />
-        </div>
-    </MudTabPanel>
-    <MudTabPanel Text="More songs">
-        <MoreSongs/>
-    </MudTabPanel>
-    <MudTabPanel Text="Configurator">
-        <FixtureMapper/>
-    </MudTabPanel>
-    <MudTabPanel Text="Fixtures">
-        <FixturesVisualizer />
-    </MudTabPanel>
-</MudTabs>
+<div class="beatmaps-tabs">
+    <MudTabs>
+        <MudTabPanel Text="Beatmaps">
+            <div class="beatmaps-tab-content beatmaps-browser-content">
+                <div class="beatmaps-browser-layout">
+                    <BeatmapExplorer @bind-SelectedItem="directoryItem" />
+                    <DifficultySelector SelectedItem="directoryItem" />
+                </div>
+            </div>
+        </MudTabPanel>
+        <MudTabPanel Text="More songs">
+            <div class="beatmaps-tab-content more-songs-content">
+                <MoreSongs />
+            </div>
+        </MudTabPanel>
+        <MudTabPanel Text="Configurator">
+            <div class="beatmaps-tab-content configurator-content">
+                <FixtureMapper />
+            </div>
+        </MudTabPanel>
+        <MudTabPanel Text="Fixtures">
+            <div class="beatmaps-tab-content fixtures-content">
+                <FixturesVisualizer />
+            </div>
+        </MudTabPanel>
+    </MudTabs>
+</div>
 
 
 @code {

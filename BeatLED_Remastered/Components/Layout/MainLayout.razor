@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Services
 @inherits LayoutComponentBase
 @inject DeviceService DeviceService
+@inject IJSRuntime JSRuntime
 @implements IDisposable
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
@@ -11,34 +12,87 @@
 <MudLayout @onclick="NotifyClick" Class="fixed-layout">
     <MudAppBar Elevation="1">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-        <MudText Typo="Typo.h5" Class="ml-3">Application</MudText>
+        <MudText Typo="Typo.h5" Class="ml-3">BeatLED</MudText>
         <MudSpacer />
-        <BeatmapControlls/>
-        <MudIconButton OnClick="PlayToggle" Icon="@(DeviceService.IsRunning? Icons.Material.Filled.Stop:Icons.Material.Filled.PlayArrow)" />
-        <MudIconButton Icon="@(DarkLightModeButtonIcon)" Color="Color.Inherit" OnClick="@DarkModeToggle" />
+        <BeatmapControlls />
+        <MudIconButton OnClick="PlayToggle" Icon="@(DeviceService.IsRunning ? Icons.Material.Filled.Stop : Icons.Material.Filled.PlayArrow)" aria-label="@(DeviceService.IsRunning ? "Stop effects" : "Start effects")" />
+        <MudIconButton Icon="@DarkLightModeButtonIcon" Color="Color.Inherit" OnClick="DarkModeToggle" aria-label="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")" />
         <MudIconButton Icon="@Icons.Material.Filled.MoreVert" Color="Color.Inherit" Edge="Edge.End" />
     </MudAppBar>
     <MudDrawer id="nav-drawer" @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
         <NavMenu />
     </MudDrawer>
-    <MudMainContent Class="pt-16 mb-2 mt-2 pa-2">
+    <MudMainContent Class="pt-16">
         @Body
     </MudMainContent>
 </MudLayout>
 <style>
     .fixed-layout {
         height: 100vh;
+        height: 100dvh;
         overflow: hidden;
         display: flex;
         flex-direction: column;
     }
 
-        .fixed-layout .mud-main-content {
-            height: 100%;
-            overflow: hidden; /* This prevents the main body from scrolling */
-            display: flex;
-            flex-direction: column;
-        }
+    .fixed-layout .mud-main-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: var(--mud-palette-background);
+    }
+
+    .fixed-layout .mud-appbar {
+        border-bottom: 1px solid var(--mud-palette-divider);
+        box-shadow: none;
+    }
+
+    .fixed-layout .mud-drawer {
+        border-right: 1px solid var(--mud-palette-divider);
+    }
+
+    .fixed-layout .mud-navmenu {
+        padding: 10px;
+    }
+
+    .fixed-layout .mud-nav-link {
+        margin-bottom: 4px;
+        border-radius: 8px;
+    }
+
+    .fixed-layout .mud-list-item {
+        border-radius: 8px;
+    }
+
+    .fixed-layout .mud-paper,
+    .fixed-layout .mud-card {
+        border-radius: 12px;
+    }
+
+    .fixed-layout .mud-button-root {
+        border-radius: 8px;
+        font-weight: 600;
+        text-transform: none;
+    }
+
+    .fixed-layout .mud-input-outlined-border {
+        border-radius: 8px;
+    }
+
+    .fixed-layout .mud-chip {
+        border-radius: 999px;
+    }
+
+    .fixed-layout .mud-tabs-tabbar {
+        border-bottom: 1px solid var(--mud-palette-divider);
+    }
+
+    .fixed-layout .mud-tabs-tabbar .mud-tab {
+        min-height: 54px;
+        font-weight: 600;
+    }
 </style>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -70,6 +124,8 @@
         }
     }
 
+    private const string ThemeStorageKey = "beatled-theme";
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
@@ -82,6 +138,19 @@
         };
 
         DeviceService.OnState += StateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var savedTheme = await JSRuntime.InvokeAsync<string?>("localStorage.getItem", ThemeStorageKey);
+        _isDarkMode = savedTheme != "light";
+        if (savedTheme is not "dark" and not "light")
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", ThemeStorageKey, "dark");
+
+        await InvokeAsync(StateHasChanged);
     }
 
     private async void StateChanged(object? sender, EventArgs e)
@@ -99,55 +168,67 @@
         _drawerOpen = !_drawerOpen;
     }
 
-    private void DarkModeToggle()
+    private async Task DarkModeToggle()
     {
         _isDarkMode = !_isDarkMode;
+        await JSRuntime.InvokeVoidAsync("localStorage.setItem", ThemeStorageKey, _isDarkMode ? "dark" : "light");
     }
 
     private readonly PaletteLight _lightPalette = new()
     {
-        Black = "#110e2d",
-        AppbarText = "#424242",
-        AppbarBackground = "rgba(255,255,255,0.8)",
+        Primary = "#2563eb",
+        Secondary = "#64748b",
+        Tertiary = "#0ea5e9",
+        Black = "#101828",
+        Background = "#f3f6fb",
+        BackgroundGray = "#e9eef6",
+        Surface = "#ffffff",
+        AppbarText = "#13213a",
+        AppbarBackground = "#ffffff",
         DrawerBackground = "#ffffff",
-        GrayLight = "#e8e8e8",
-        GrayLighter = "#f9f9f9",
+        TextPrimary = "#18243a",
+        TextSecondary = "#56657d",
+        GrayLight = "#d8e0ec",
+        GrayLighter = "#edf1f7",
+        Divider = "#d8e0ec",
+        LinesDefault = "#d8e0ec",
+        Error = "#e53950",
     };
 
     private readonly PaletteDark _darkPalette = new()
     {
-        Primary = "#7e6fff",
-        Surface = "#1e1e2d",
-        Background = "#1a1a27",
-        BackgroundGray = "#151521",
-        AppbarText = "#92929f",
-        AppbarBackground = "rgba(26,26,39,0.8)",
-        DrawerBackground = "#1a1a27",
-        ActionDefault = "#74718e",
-        ActionDisabled = "#9999994d",
-        ActionDisabledBackground = "#605f6d4d",
-        TextPrimary = "#b2b0bf",
-        TextSecondary = "#92929f",
+        Primary = "#4b8cff",
+        Secondary = "#a9b9d1",
+        Tertiary = "#38bdf8",
+        Surface = "#17243a",
+        Background = "#0d1728",
+        BackgroundGray = "#091221",
+        AppbarText = "#eaf1ff",
+        AppbarBackground = "#101d31",
+        DrawerBackground = "#101d31",
+        ActionDefault = "#a9b9d1",
+        ActionDisabled = "#8492a64d",
+        ActionDisabledBackground = "#8492a64d",
+        TextPrimary = "#e5edfb",
+        TextSecondary = "#a9b9d1",
         TextDisabled = "#ffffff33",
-        DrawerIcon = "#92929f",
-        DrawerText = "#92929f",
-        GrayLight = "#2a2833",
-        GrayLighter = "#1e1e2d",
-        Info = "#4a86ff",
-        Success = "#3dcb6c",
+        DrawerIcon = "#b2c2dc",
+        DrawerText = "#d4def0",
+        GrayLight = "#26364f",
+        GrayLighter = "#1b2a42",
+        Info = "#55a3ff",
+        Success = "#31c48d",
         Warning = "#ffb545",
-        Error = "#ff3f5f",
-        LinesDefault = "#33323e",
-        TableLines = "#33323e",
-        Divider = "#292838",
-        OverlayLight = "#1e1e2d80",
+        Error = "#ff5368",
+        LinesDefault = "#2b3b55",
+        TableLines = "#2b3b55",
+        Divider = "#26364f",
+        OverlayLight = "#17243a80",
     };
 
-    public string DarkLightModeButtonIcon => _isDarkMode switch
-    {
-        true => Icons.Material.Rounded.AutoMode,
-        false => Icons.Material.Outlined.DarkMode,
-    };
+    public string DarkLightModeButtonIcon => _isDarkMode
+        ? Icons.Material.Outlined.LightMode
+        : Icons.Material.Outlined.DarkMode;
 }
 
 
