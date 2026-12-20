@@ -14,7 +14,7 @@ namespace BeatLED_Remastered.Effects.Static
         public override string Type => "Light";
 
         [EffectParameter]
-        public RGB Color { get { return field; } set { field = SetProperty(value); } }
+        public RGB Color { get { return field; } set { field = SetProperty(nameof(Color), value); } }
 
         public override Type ConfigComponent => typeof(StaticConfig);
 

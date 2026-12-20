@@ -51,55 +51,7 @@ else
             {
                 @foreach (var mapping in fixtureMappings)
                 {
-                    <MudCard Class="ma-2">
-                        <MudText>@(environment.Where(t => t.id == (int)mapping.beatmapEventType).ToList()[0].name)</MudText>
-                        <MudText>@mapping.Name</MudText>
-                        <div class="d-flex flex-row">
-                            <MudExRangeSlider Class="pa-4"
-                                              T="int"
-                                              SizeRange="@(deviceRange)"
-                                              Immediate="true"
-                                              @bind-Value="mapping.Range">
-                                <TrackTemplate Context="ctx">
-                                    <div class="slider-track">
-                                        @{
-                                            var range = deviceRange.End - deviceRange.Start;
-                                            @for (int i = 0; i < range; i++)
-                                            {
-                                                @if (selectedDevice.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
-                                                {
-                                                    var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
-                                                    <div style="position: absolute;
-                                                    height: 100%;
-                                                    left: @leftPosition%;
-                                                    width: 1px;
-                                                    background: var(--mud-palette-primary-lighten);" />
-                                                }
-                                            }
-                                        }
-                                    </div>
-                                </TrackTemplate>
-                                <SelectionTemplate>
-                                    <div class="slider-selection" />
-                                </SelectionTemplate>
-                                <ThumbEndTemplate>
-                                    <div class="slider-button" />
-                                </ThumbEndTemplate>
-                                <ThumbStartTemplate>
-                                    <div class="slider-button" />
-                                </ThumbStartTemplate>
-                            </MudExRangeSlider>
-                            <MudIconButton OnClick="@(() => RemoveMapping(mapping))" Icon="@Icons.Material.Filled.Remove" />
-                        </div>
-                        @if (mapping is LaserFixtureMapping laserFixtureMapping)
-                        {
-                            <div class="d-flex flex-row">
-                                <div class="ma-2">
-                                    <LabeledSlider Label="Blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="@laserFixtureMapping.Blur" />
-                                </div>
-                            </div>
-                        }
-                    </MudCard>
+                    <FixtureMapperPosition Mapping="@mapping" Device="@selectedDevice" OnRemoveMapping="RemoveMapping" />
                 }
             }
             <MudButton OnClick="NewBinding" StartIcon="@Icons.Material.Filled.Add">Add Fixture Binding</MudButton>
@@ -188,11 +140,6 @@ else
         }
         string envJson = File.ReadAllText(envFilePath);
         environment = JsonConvert.DeserializeObject<List<EnvironmentItem>>(envJson);
-
-        if (selectedDevice is WLED wled)
-        {
-            deviceRange = new MudExRange<int>(0, (int)wled.LEDCount - 1);
-        }
     }
 
     private async void NewBinding()
@@ -281,5 +228,12 @@ else
                 Thread.Sleep(20);
             }
         });
+    }
+
+    private void OnInput(BaseFixtureMapping mapping, IRange<int> range)
+    {
+        if (mapping is null || range is null)
+            return;
+        mapping.Range = range;
     }
 }

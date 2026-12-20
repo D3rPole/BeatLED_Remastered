@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<TargetFramework>net9.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<LangVersion>preview</LangVersion>
@@ -10,11 +10,11 @@
 	<ItemGroup>
 		<PackageReference Include="BeatSaverSharper" Version="3.4.5" />
 		<PackageReference Include="Blazor.Extensions.Canvas" Version="1.1.1" />
-		<PackageReference Include="MudBlazor" Version="8.*" />
-		<PackageReference Include="MudBlazor.Extensions" Version="8.15.1" />
-		<PackageReference Include="NAudio" Version="2.2.1" />
+		<PackageReference Include="MudBlazor" Version="9.16.0" />
+		<PackageReference Include="MudBlazor.Extensions" Version="9.15.0" />
+		<PackageReference Include="NAudio" Version="3.4.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23" />
+		<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
 		<PackageReference Include="Zeroconf" Version="3.7.16" />
 	</ItemGroup>
 

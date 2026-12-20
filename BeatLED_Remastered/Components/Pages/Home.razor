@@ -224,7 +224,7 @@
 
             Presets = presets;
 
-            field.OnChanged += () =>
+            field.OnChanged += (EffectParameterChangedEventArgs args) =>
             {
                 effectChanged = true;
                 if (selectedPreset is null)
@@ -259,9 +259,9 @@
         selectedEffect = GetCurrentEffect();
         if (selectedEffect != null)
         {
-            Action handler = null;
+            Action<EffectParameterChangedEventArgs> handler = null;
             // In case effect is a clone, we need to update the device/segment effect when it changes
-            handler = () =>
+            handler = (EffectParameterChangedEventArgs args) =>
             {
                 selectedEffect.OnChanged -= handler;
 

@@ -16,13 +16,13 @@ namespace BeatLED_Remastered.Effects.Strobe
         public override string Type => "Light";
 
         [EffectParameter]
-        public float DutyCycle { get { return field; } set { field = SetProperty(value); } }
+        public float DutyCycle { get { return field; } set { field = SetProperty(nameof(DutyCycle), value); } }
 
         [EffectParameter]
-        public float Speed { get { return field; } set { field = SetProperty(value); } }
+        public float Speed { get { return field; } set { field = SetProperty(nameof(Speed), value); } }
 
         [EffectParameter]
-        public byte[] color { get { return field; } set { field = SetProperty(value); } }
+        public byte[] color { get { return field; } set { field = SetProperty(nameof(color), value); } }
 
         public override Type ConfigComponent => typeof(StrobeConfig);
 
