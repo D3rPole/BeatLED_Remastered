@@ -50,6 +50,8 @@
                                     <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
                                     <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1" @bind-Value="@segment.Stop" Label="End LED"></MudNumericField>
                                     <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" @bind-Value="@segment.Reverse" Label="Reversed" Color="Color.Primary"></MudCheckBox>
+                                    <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" @bind-Value="@segment.Mirror" Label="Mirrored" Color="Color.Primary"
+                                                 title="Mirrors the output at the segment center (used by Beatmap fixture mappings)"></MudCheckBox>
                                     <MudIconButton Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.DeleteOutline" aria-label="@($"Remove segment {segment.Start} - {segment.Stop}")" />
                                 </div>
                             }
@@ -105,7 +107,7 @@
     {
         var parameters = new DialogParameters<ConfirmDialog>
         {
-            { x => x.ContentText, $"Do you really want to remove segment {segment.Start} - {segment.Stop}?" },
+            { x => x.ContentText, DeleteSegmentText(segment) },
             { x => x.ButtonText, "Remove" },
             { x => x.Color, Color.Error }
         };
@@ -119,5 +121,16 @@
 
         WLED.Segments.Remove(segment);
         await DeviceChanged.InvokeAsync(WLED);
+    }
+
+    private string DeleteSegmentText(Segment segment)
+    {
+        var text = $"Do you really want to remove segment {segment.Start} - {segment.Stop}?";
+        int linkedMappings = WLED.FixtureMappings.Values
+            .SelectMany(mappings => mappings)
+            .Count(mapping => mapping.SegmentId == segment.Id);
+        if (linkedMappings > 0)
+            text += $" {linkedMappings} fixture mapping{(linkedMappings == 1 ? " is" : "s are")} linked to it and will keep the current range.";
+        return text;
     }
 }

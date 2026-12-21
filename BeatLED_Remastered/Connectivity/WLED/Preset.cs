@@ -13,5 +13,6 @@
         public int start { get; set; }
         public int stop { get; set; }
         public bool rev { get; set; }
+        public bool mi { get; set; }
     }
 }

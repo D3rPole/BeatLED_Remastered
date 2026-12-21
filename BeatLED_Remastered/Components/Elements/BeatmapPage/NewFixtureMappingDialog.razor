@@ -26,6 +26,25 @@
             </MudRadioGroup>
         </div>
     </section>
+    @if (Segments is { Count: > 0 })
+    {
+        <section class="new-mapping-section">
+            <MudText Typo="Typo.subtitle2" Color="MudBlazor.Color.Secondary">Link to segment (optional)</MudText>
+            <MudSelect T="Segment"
+                       @bind-Value="selectedSegment"
+                       Placeholder="Set the LED range later"
+                       Clearable="true"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       ToStringFunc="@(segment => segment is null ? string.Empty : $"{SegmentName(segment)} ({segment.Description})")">
+                @foreach (var segment in Segments)
+                {
+                    <MudSelectItem Value="@segment">@SegmentName(segment) (@segment.Description)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">The mapping follows the segment's LED range, reverse and mirror, also when the segment is edited on the Devices page.</MudText>
+        </section>
+    }
     <div class="new-mapping-actions">
         <MudButton Variant="Variant.Text"
                    OnClick="Cancel">
@@ -46,7 +65,14 @@
     [Parameter]
     public List<EnvironmentItem> Environment { get; set; }
 
+    /// <summary>Segments of the device the new mapping can be placed on.</summary>
+    [Parameter]
+    public IReadOnlyList<Segment>? Segments { get; set; }
+
     private EnvironmentItem selectedFixture { get; set; }
+    private Segment? selectedSegment { get; set; }
+
+    private string SegmentName(Segment segment) => $"Segment {(Segments?.ToList().IndexOf(segment) ?? 0) + 1}";
 
     private List<(Type, string)> MappingType = [
         (typeof(StaticFixtureMapping), "Static mapping"),
@@ -61,16 +87,18 @@
 
     private void CreateMapping(MouseEventArgs args)
     {
+        BaseFixtureMapping? mapping = null;
         if (selectedMapping == typeof(StaticFixtureMapping))
-        {
-            MudDialog.Close<BaseFixtureMapping>(new StaticFixtureMapping((BeatmapEventType)selectedFixture.id));
+            mapping = new StaticFixtureMapping((BeatmapEventType)selectedFixture.id);
+        else if (selectedMapping == typeof(LaserFixtureMapping))
+            mapping = new LaserFixtureMapping((BeatmapEventType)selectedFixture.id);
+
+        if (mapping is null)
             return;
-        }
-        if (selectedMapping == typeof(LaserFixtureMapping))
-        {
-            MudDialog.Close<BaseFixtureMapping>(new LaserFixtureMapping((BeatmapEventType)selectedFixture.id));
-            return;
-        }
+
+        if (selectedSegment is not null)
+            mapping.LinkToSegment(selectedSegment);
+        MudDialog.Close<BaseFixtureMapping>(mapping);
     }
 
     private void Cancel(MouseEventArgs args)

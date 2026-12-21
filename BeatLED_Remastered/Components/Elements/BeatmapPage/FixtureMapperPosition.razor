@@ -6,6 +6,7 @@
 @using MudBlazor.Extensions.Components
 @using MudBlazor.Extensions.Helper
 @using Nextended.Core.Contracts
+@using Nextended.Core.Types
 <div class="fixture-mapping">
 <MudCard Class="fixture-mapping-card" Elevation="0">
     <div class="mapping-card-header">
@@ -13,29 +14,58 @@
             <summary class="mapping-summary">
                 <span class="mapping-name">@Mapping.Name</span>
                 <span class="mapping-fixture-name">@FixtureName</span>
+                @if (LinkedSegment is { } linkedSegment)
+                {
+                    <span class="mapping-segment-name" title="Follows this segment from the Devices page">@SegmentName(linkedSegment)</span>
+                }
+                else if (LinkMissing)
+                {
+                    <span class="mapping-segment-name mapping-segment-missing" title="The linked segment was removed on the Devices page">Segment removed</span>
+                }
                 <span class="mapping-range-summary">LEDs @Mapping.Range.Start - @Mapping.Range.End</span>
             </summary>
             <MudCardContent Class="mapping-settings">
-                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mapping-description">Set the LED range and mapping behavior.</MudText>
-                <div class="mapping-range-heading">
-                    <MudText Typo="Typo.subtitle2">LED range</MudText>
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Mapping.Range.Start - @Mapping.Range.End</MudText>
-                </div>
+                <MudSelect T="Guid?"
+                           Label="Linked segment"
+                           Placeholder="Not linked (custom range)"
+                           Value="@Mapping.SegmentId"
+                           ValueChanged="OnLinkedSegmentChanged"
+                           ToStringFunc="LinkDisplayText"
+                           Clearable="true"
+                           Disabled="@(Segments is not { Count: > 0 } && !IsLinked)"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           AdornmentIcon="@Icons.Material.Filled.Link"
+                           HelperText="@LinkHelperText">
+                    @foreach (var segment in Segments ?? [])
+                    {
+                        <MudSelectItem T="Guid?" Value="@segment.Id">@SegmentName(segment) (@segment.Description)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (LinkMissing)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true">
+                        The linked segment was removed on the Devices page. The mapping keeps its last range; pick another segment or clear the link to edit it.
+                    </MudAlert>
+                }
+                <MudText Typo="Typo.subtitle2">LED range</MudText>
                 <MudExRangeSlider Class="mapping-range-slider"
                                   T="int"
                                   SizeRange="@(deviceRange)"
                                   Immediate="true"
+                                  ReadOnly="@IsLinked"
+                                  StepResolver="ResolveStep"
                                   OnInput="(range) => OnInput(Mapping, range)"
                                   Value="Mapping.Range">
                     <TrackTemplate Context="ctx">
                         <div class="slider-track">
                             @{
                                 var range = deviceRange.End - deviceRange.Start;
-                                @for (int i = 0; i < range; i++)
+                                @foreach (int boundary in SegmentBoundaries)
                                 {
-                                    @if (Device.Segments.Any(s => s.Start == i || s.Start + s.Length == i))
+                                    @if (boundary > 0 && boundary < range)
                                     {
-                                        var leftPosition = (i * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
+                                        var leftPosition = (boundary * 100.0 / range).ToString("F2", CultureInfo.InvariantCulture);
                                         <div style="position: absolute;
                                         height: 100%;
                                         left: @leftPosition%;
@@ -56,10 +86,14 @@
                         <div class="slider-button" />
                     </ThumbStartTemplate>
                 </MudExRangeSlider>
+                @if (!IsLinked && SegmentBoundaries.Count > 0)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">Hold Shift while dragging to snap to segment edges.</MudText>
+                }
                 <MudDivider Class="my-1" />
                 <div class="mapping-options">
-                    <MudCheckBox @bind-Value="Mapping.Reverse" T="bool" Label="Reverse" Color="Color.Primary" />
-                    <MudCheckBox @bind-Value="Mapping.Mirror" T="bool" Label="Mirror" Color="Color.Primary" />
+                    <MudCheckBox @bind-Value="Mapping.Reverse" T="bool" Label="Reverse" Color="Color.Primary" Disabled="@IsLinked" />
+                    <MudCheckBox @bind-Value="Mapping.Mirror" T="bool" Label="Mirror" Color="Color.Primary" Disabled="@IsLinked" />
                 </div>
                 @if (Mapping is LaserFixtureMapping laserFixtureMapping)
                 {
@@ -80,6 +114,34 @@
     [Parameter] public string FixtureName { get; set; }
     [Parameter] public IDevice Device { get; set; }
     [Parameter] public EventCallback<BaseFixtureMapping> OnRemoveMapping { get; set; }
+    /// <summary>The device segments (Devices page) this mapping can be linked to.</summary>
+    [Parameter] public IReadOnlyList<Segment>? Segments { get; set; }
+
+    /// <summary>True while Shift is held: dragging the range slider snaps to segment edges.</summary>
+    [Parameter] public bool SnapToSegments { get; set; }
+
+    /// <summary>Start and end LEDs of all device segments, ascending.</summary>
+    private List<int> SegmentBoundaries => (Segments ?? [])
+        .SelectMany(segment => new[] { segment.Start, segment.Stop })
+        .Distinct()
+        .Order()
+        .ToList();
+
+    private Segment? LinkedSegment => Mapping.FindLinkedSegment(Segments);
+    private bool IsLinked => Mapping.SegmentId is not null;
+    // Linked, but the segment was deleted on the Devices page.
+    private bool LinkMissing => IsLinked && LinkedSegment is null;
+
+    private string SegmentName(Segment segment)
+    {
+        int index = Segments?.ToList().IndexOf(segment) ?? -1;
+        return index >= 0 ? $"Segment {index + 1}" : "Segment";
+    }
+
+    protected override void OnParametersSet()
+    {
+        Mapping.SyncWithSegment(Segments);
+    }
 
     private IRange<int> deviceRange
     {
@@ -97,8 +159,51 @@
 
     private void OnInput(BaseFixtureMapping mapping, IRange<int> range)
     {
-        if (mapping is null || range is null)
+        if (mapping is null || range is null || IsLinked)
             return;
         mapping.Range = range;
     }
+
+    /// <summary>
+    /// The slider's own snapping hook: it calls this for every value it is about to use while dragging
+    /// (steps = 0) and for keyboard steps (steps = +/-n). With Shift held, dragged values snap to segment edges.
+    /// </summary>
+    private int ResolveStep(int value, IRange<int> size, RangeLength<int> stepLength, int steps, SnapPolicy policy)
+    {
+        if (steps != 0)
+            return Math.Clamp(value + steps, size.Start, size.End);
+
+        var boundaries = SegmentBoundaries;
+        if (!SnapToSegments || boundaries.Count == 0)
+            return value;
+
+        int? snapped = policy switch
+        {
+            SnapPolicy.Floor => boundaries.Where(b => b <= value).Cast<int?>().LastOrDefault(),
+            SnapPolicy.Ceiling => boundaries.Where(b => b >= value).Cast<int?>().FirstOrDefault(),
+            _ => boundaries.MinBy(b => Math.Abs(b - value))
+        };
+        return snapped ?? value;
+    }
+
+    private void OnLinkedSegmentChanged(Guid? segmentId)
+    {
+        var segment = Segments?.FirstOrDefault(s => s.Id == segmentId);
+        if (segment is null)
+            Mapping.Unlink();
+        else
+            Mapping.LinkToSegment(segment);
+    }
+
+    private string LinkDisplayText(Guid? segmentId)
+    {
+        if (segmentId is null)
+            return string.Empty;
+        var segment = Segments?.FirstOrDefault(s => s.Id == segmentId);
+        return segment is null ? "Segment removed" : $"{SegmentName(segment)} ({segment.Description})";
+    }
+
+    private string LinkHelperText => IsLinked
+        ? "Range, reverse and mirror follow this segment. Edit it on the Devices page."
+        : "Link a segment from the Devices page, or set a custom range below.";
 }

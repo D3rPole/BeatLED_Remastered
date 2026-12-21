@@ -80,7 +80,12 @@
 }
 
 .fixture-add-action {
+    display: flex;
     flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--bl-gap-md);
 }
 
 @media (max-width: 600px) {

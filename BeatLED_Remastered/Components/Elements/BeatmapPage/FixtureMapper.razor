@@ -14,6 +14,7 @@
 @inject BeatmapService BeatmapService
 @inject DeviceService DeviceService
 @inject IDialogService dialogService
+@inject IJSRuntime JS
 @implements IAsyncDisposable
 
 <div class="fixture-mapper-page">
@@ -57,6 +58,10 @@
             {
                 <div class="fixture-add-action">
                     <MudButton OnClick="NewBinding" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add fixture binding</MudButton>
+                    @if (selectedBaseDevice.Segments is not { Count: > 0 })
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Add segments on the Devices page to link mappings to them.</MudText>
+                    }
                 </div>
                 @if (fixtureMappings is null || fixtureMappings.Count == 0)
                 {
@@ -71,7 +76,7 @@
                     <div class="fixture-mapping-list">
                         @foreach (var mapping in fixtureMappings)
                         {
-                            <FixtureMapperPosition Mapping="@mapping" FixtureName="@GetFixtureName(mapping)" Device="@selectedDevice" OnRemoveMapping="RemoveMapping" />
+                            <FixtureMapperPosition Mapping="@mapping" FixtureName="@GetFixtureName(mapping)" Device="@selectedDevice" OnRemoveMapping="RemoveMapping" Segments="@selectedBaseDevice.Segments" SnapToSegments="@shiftHeld" />
                         }
                     </div>
                 }
@@ -137,21 +142,67 @@
         }
     }
 
+    // Shift held: range sliders snap to segment edges (see FixtureMapper.razor.js).
+    private bool shiftHeld;
+    private IJSObjectReference? shiftModule;
+    private IJSObjectReference? shiftTracker;
+    private DotNetObjectReference<FixtureMapper>? dotNetRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            shiftModule = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Elements/BeatmapPage/FixtureMapper.razor.js");
+            shiftTracker = await shiftModule.InvokeAsync<IJSObjectReference>("trackShift", dotNetRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task SetShiftHeld(bool held)
+    {
+        if (shiftHeld == held)
+            return;
+        shiftHeld = held;
+        await InvokeAsync(StateHasChanged);
+    }
+
     public async ValueTask DisposeAsync()
     {
         StopPreview();
         DeviceService.OnRunning -= DeviceServiceOnRunning;
+        try
+        {
+            if (shiftTracker is not null)
+            {
+                await shiftTracker.InvokeVoidAsync("dispose");
+                await shiftTracker.DisposeAsync();
+            }
+            if (shiftModule is not null)
+                await shiftModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        dotNetRef?.Dispose();
     }
 
     private void OnSelectionChanged()
     {
         StopPreview();
-        if (selectedDevice is not BaseDevice baseDevice)
-        {
-            selectedBaseDevice = null;
+        selectedBaseDevice = selectedDevice as BaseDevice;
+        if (selectedBaseDevice is null)
             return;
-        }
-        selectedBaseDevice = baseDevice;
+
+        // Pick up segment edits made on the Devices page since the mappings were last shown.
+        foreach (var mapping in fixtureMappings ?? [])
+            mapping.SyncWithSegment(selectedBaseDevice.Segments);
+
         string envFilePath = $"Environments\\{selectedEnvironment}.json";
         if (!File.Exists(envFilePath))
         {
@@ -179,7 +230,8 @@
 
         var parameters = new DialogParameters<NewFixtureMappingDialog>
         {
-            { x => x.Environment, environment }
+            { x => x.Environment, environment },
+            { x => x.Segments, selectedBaseDevice.Segments }
         };
 
         var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
@@ -242,8 +294,9 @@
                 int index = 0;
                 foreach (var mapping in fixtureMappings)
                 {
+                    mapping.SyncWithSegment(selectedBaseDevice.Segments);
                     RGB color = RGB.FromHsv(index * 360.0 / fixtureMappings.Count(), 1, 1);
-                    for (int j = mapping.StartIndex; j < mapping.EndIndex; j++)
+                    for (int j = Math.Max(mapping.StartIndex, 0); j < Math.Min(mapping.EndIndex, selectedBaseDevice.LEDCount); j++)
                     {
                         selectedBaseDevice.LEDs[j * 3] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3] + color.R), (byte)255);
                         selectedBaseDevice.LEDs[j * 3 + 1] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3 + 1] + color.G), (byte)255);

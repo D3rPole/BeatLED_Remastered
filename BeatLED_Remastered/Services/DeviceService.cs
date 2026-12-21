@@ -147,7 +147,8 @@ namespace BeatLED_Remastered.Services
                     {
                         Start = Math.Min(segment.start, device.LEDCount),
                         Stop = Math.Min(segment.stop, device.LEDCount),
-                        Reverse = segment.rev
+                        Reverse = segment.rev,
+                        Mirror = segment.mi
                     };
 
                     if (s.Start >= s.Stop)

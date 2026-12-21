@@ -93,6 +93,8 @@ namespace BeatLED_Remastered.Effects.Beatmap
             }
             foreach (var binding in bindings)
             {
+                // Linked mappings follow their device segment, including unsaved edits on the Devices page.
+                binding.SyncWithSegment(device.Segments);
                 if (binding.StartIndex < segment.Start && binding.EndIndex < segment.Start)
                     continue;
                 if (binding.StartIndex > segment.Stop && binding.EndIndex > segment.Stop)
@@ -164,10 +166,12 @@ namespace BeatLED_Remastered.Effects.Beatmap
 
         private static double TransformMappingPosition(BaseFixtureMapping mapping, double position)
         {
-            if (mapping.Reverse)
-                position = 1 - position;
+            // Mirror first, then reverse: matches WLED, where a reversed mirrored segment
+            // starts in the middle. Reversing first would cancel out against the mirror.
             if (mapping.Mirror)
                 position = 1 - Math.Abs(2 * position - 1);
+            if (mapping.Reverse)
+                position = 1 - position;
             return position;
         }
     }
