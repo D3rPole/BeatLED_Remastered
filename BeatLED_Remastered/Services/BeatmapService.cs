@@ -108,9 +108,24 @@ public class BeatmapService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Ring rotation events seen since the app started. Ring rotation is global (not tied to
+    /// one fixture), so ring mappings compare this counter to know when to kick.
+    /// </summary>
+    public int RingRotationCount => ringRotationCount;
+    private int ringRotationCount;
+
+    /// <summary>Direction of the last ring rotation event when the map sets one (0 or 1).</summary>
+    public int? LastRingDirection { get; private set; }
+
     private void BeatmapPlayer_OnBeatmapEvent(BeatmapEventArgs args)
     {
         args.BeatmapLightEvent.WriteToConsole();
+        if (args.BeatmapLightEvent.Type == BeatmapEventType.RingRotation)
+        {
+            LastRingDirection = args.BeatmapLightEvent.RingDirection;
+            Interlocked.Increment(ref ringRotationCount);
+        }
         if (Scene is null)
             return;
         foreach (var fixture in Scene)

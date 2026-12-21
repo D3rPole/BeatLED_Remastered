@@ -40,8 +40,6 @@ namespace BeatLED_Remastered.Effects.Beatmap
     {
         private BeatmapService beatmapService;
 
-        private double laserRotationPosition;
-
         public BeatmapEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
             beatmapService = Program.Services.GetRequiredService<BeatmapService>();
@@ -103,64 +101,33 @@ namespace BeatLED_Remastered.Effects.Beatmap
             }
         }
 
+        /// <summary>
+        /// Generic renderer for every mapping type: walks the LEDs of the mapping range inside this segment,
+        /// turns each into a position from 0 to 1 along the mapping, applies mirror and reverse, and asks
+        /// the mapping for the color there. Mappings only describe their look along a plain strip.
+        /// </summary>
         private void RenderFixture(byte[] buffer, BaseFixtureMapping mapping)
         {
+            int length = mapping.Length;
+            if (length <= 0)
+                return;
+            int start = Math.Max(segment.Start, mapping.StartIndex);
+            int end = Math.Min(segment.Stop, mapping.EndIndex);
+
             foreach (var fixture in beatmapService.Scene)
             {
-                if (fixture.Type == mapping.beatmapEventType)
-                {
-                    switch (mapping)
-                    {
-                        case StaticFixtureMapping staticMapping:
-                            RenderStaticMapping(buffer, staticMapping, fixture);
-                            break;
-                        case LaserFixtureMapping laserFixtureMapping:
-                            RenderLaserMapping(buffer, laserFixtureMapping, fixture);
-                            break;
-                        
-                    }
-                }
-            }
-        }
-
-        private void RenderLaserMapping(byte[] buffer, LaserFixtureMapping laserFixtureMapping, BaseFixture fixture)
-        {
-            if (fixture is not LaserFixture laserFixture)
-                return;
-            double angleStep = Math.PI * 2 / laserFixture.Lamps.Count();
-            double middlePos = (segment.Start + segment.Stop) / 2;
-            laserRotationPosition += 0.001 * laserFixture.LaserSpeed;
-            for (int i = segment.Start; i < segment.Stop; i++)
-            {
-                if (i < laserFixtureMapping.StartIndex || i >= laserFixtureMapping.EndIndex)
+                if (fixture.Type != mapping.beatmapEventType || fixture.Lamps.Length == 0)
                     continue;
-                for(int j = 0; j < laserFixture.Lamps.Count(); j++)
+
+                mapping.PrepareFrame(fixture, beatmapService);
+                for (int i = start; i < end; i++)
                 {
-                    double pos = middlePos + (Math.Sin(j * angleStep + laserRotationPosition) * segment.Length / 2);
-                    double mappingPosition = (i - laserFixtureMapping.StartIndex) / (double)Math.Max(laserFixtureMapping.Length - 1, 1);
-                    double sourcePosition = TransformMappingPosition(laserFixtureMapping, mappingPosition);
-                    double sourceIndex = laserFixtureMapping.StartIndex + sourcePosition * Math.Max(laserFixtureMapping.Length - 1, 0);
-                    double distance = Math.Abs(sourceIndex - pos);
-                    if(distance < laserFixtureMapping.Blur)
-                    {
-                        RGB color = laserFixture.Lamps[j].Color;
-                        color = color * (1 - (distance / laserFixtureMapping.Blur));
+                    // LED centers, so the range is symmetric: reverse/mirror map LED n exactly onto LED Length-1-n.
+                    double position = (i - mapping.StartIndex + 0.5) / length;
+                    var color = mapping.GetColor(fixture, TransformMappingPosition(mapping, position));
+                    if (color is not null)
                         AddBufferColor(buffer, i, color);
-                    }
                 }
-            }
-        }
-
-        private void RenderStaticMapping(byte[] buffer, StaticFixtureMapping staticFixtureMapping, BaseFixture fixture)
-        {
-            for (int i = segment.Start; i < segment.Stop; i++)
-            {
-                if (i < staticFixtureMapping.StartIndex || i >= staticFixtureMapping.EndIndex)
-                    continue;
-                float position = (i - staticFixtureMapping.StartIndex) / (float)staticFixtureMapping.Length;
-                position = (float)TransformMappingPosition(staticFixtureMapping, position);
-                var color = fixture.GetColorAtPosition(position);
-                AddBufferColor(buffer, i, color);
             }
         }
 

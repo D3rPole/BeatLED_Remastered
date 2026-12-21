@@ -76,7 +76,8 @@
 
     private List<(Type, string)> MappingType = [
         (typeof(StaticFixtureMapping), "Static mapping"),
-        (typeof(LaserFixtureMapping), "Laser mapping")
+        (typeof(LaserFixtureMapping), "Laser mapping"),
+        (typeof(RingFixtureMapping), "Ring mapping")
     ];
     private Type selectedMapping { get; set; }
 
@@ -92,6 +93,8 @@
             mapping = new StaticFixtureMapping((BeatmapEventType)selectedFixture.id);
         else if (selectedMapping == typeof(LaserFixtureMapping))
             mapping = new LaserFixtureMapping((BeatmapEventType)selectedFixture.id);
+        else if (selectedMapping == typeof(RingFixtureMapping))
+            mapping = new RingFixtureMapping((BeatmapEventType)selectedFixture.id);
 
         if (mapping is null)
             return;

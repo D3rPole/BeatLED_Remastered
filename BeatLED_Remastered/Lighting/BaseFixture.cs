@@ -24,6 +24,22 @@ namespace BeatLED_Remastered.Lighting
             }
         }
 
+        /// <summary>
+        /// Color at a position along the fixture treated as a closed loop: any position is wrapped into
+        /// 0..1 and the last lamp blends into the first, so a moving pattern wraps without a seam.
+        /// </summary>
+        public RGB GetColorAtLoopPosition(double position)
+        {
+            int count = Lamps.Length;
+            double lampPosition = (position - Math.Floor(position)) * count;
+            int index = (int)Math.Floor(lampPosition) % count;
+            float blend = (float)(lampPosition - Math.Floor(lampPosition));
+            RGB color = Lamps[index].Color;
+            if (blend < 0.01f)
+                return color;
+            return color.InterpolateSqrt(Lamps[(index + 1) % count].Color, blend);
+        }
+
         public RGB GetColorAtPosition(float position)
         {
             float lampPos = position * (Lamps.Count() - 1);

@@ -1,0 +1,21 @@
+@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using BeatLED_Remastered.Connectivity.FixtureMappings
+@inherits FixtureMapperPositionBase<RingFixtureMapping>
+@* Render the base card; this component only adds the ring motion settings through ExtraSettings. *@
+@{ base.BuildRenderTree(__builder); }
+
+@code {
+    protected override RenderFragment ExtraSettings => @<div style="display: flex; flex-direction: column; gap: var(--bl-gap-sm);">
+        <MudText Typo="Typo.subtitle2">Ring rotation</MudText>
+        <LabeledSlider Label="Kick speed" Unit="LEDs/s" T="float" Step="5f" Min="5" Max="600" @bind-Value="Mapping.KickSpeed" />
+        <LabeledSlider Label="Slowdown (half-life)" Unit="s" T="float" Step="0.05f" Precision="2" Min="0.05f" Max="5" @bind-Value="Mapping.SlowdownHalfLife" />
+        <MudSelect T="RingKickDirection" Label="Kick direction" @bind-Value="Mapping.KickDirection" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem T="RingKickDirection" Value="RingKickDirection.Random">From the map (random if not set)</MudSelectItem>
+            <MudSelectItem T="RingKickDirection" Value="RingKickDirection.Forward">Always forward</MudSelectItem>
+            <MudSelectItem T="RingKickDirection" Value="RingKickDirection.Backward">Always backward</MudSelectItem>
+        </MudSelect>
+        <MudText Typo="Typo.subtitle2">Bound to a rotating laser</MudText>
+        <LabeledSlider Label="LEDs/s per laser speed" T="float" Step="0.5f" Precision="1" Min="0.5f" Max="50" @bind-Value="Mapping.LaserSpeedFactor" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">On a rotating laser fixture the ring follows the laser speed and ignores ring rotation events.</MudText>
+    </div>;
+}

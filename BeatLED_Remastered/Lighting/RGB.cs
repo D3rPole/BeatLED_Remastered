@@ -31,6 +31,12 @@ namespace BeatLED_Remastered.Lighting
             B = 0;
         }
 
+        /// <summary>Adds two colors, clamped at 255 per channel (light adds up).</summary>
+        public static RGB operator +(RGB a, RGB b) => new RGB(
+            (byte)Math.Min(255, a.R + b.R),
+            (byte)Math.Min(255, a.G + b.G),
+            (byte)Math.Min(255, a.B + b.B));
+
         public static RGB operator *(RGB rgb,float factor)
         {
             float r = (rgb.R * factor);
