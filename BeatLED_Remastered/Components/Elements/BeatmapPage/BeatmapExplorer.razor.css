@@ -19,6 +19,21 @@
     padding-bottom: var(--bl-gap-md);
 }
 
+.beatmap-filter-collapse {
+    flex: 0 0 auto;
+}
+
+.beatmap-filter-panel {
+    display: flex;
+    align-items: center;
+    gap: var(--bl-gap-sm);
+    padding: var(--bl-panel-padding);
+    margin-bottom: var(--bl-gap-md);
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 10px;
+    background: var(--mud-palette-surface);
+}
+
 .beatmap-explorer-actions {
     display: flex;
     align-items: center;

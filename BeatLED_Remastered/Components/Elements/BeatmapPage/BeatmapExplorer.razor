@@ -1,5 +1,6 @@
 ﻿@using BeatLED_Remastered.Services
 @using global::BeatmapPlayer.Beatsaber
+@using Color = MudBlazor.Color
 @inject BeatmapService beatmapService
 @implements IDisposable
 
@@ -25,12 +26,19 @@
                 <MudSelectItem Value="@("name")">Name</MudSelectItem>
                 <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
                 <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
+                <MudSelectItem Value="@("downloaded")">Downloaded latest</MudSelectItem>
             </MudSelect>
             <MudIconButton Icon="@Icons.Material.Filled.Refresh"
                            Variant="Variant.Outlined"
                            OnClick="RefreshClicked"
                            Disabled="beatmapService.Refreshing"
                            aria-label="Refresh beatmaps" />
+            <MudIconButton Icon="@Icons.Material.Filled.FilterList"
+                           Color="@(showFilters || chromaFilter.HasValue ? Color.Primary : Color.Default)"
+                           Variant="@(showFilters ? Variant.Filled : Variant.Outlined)"
+                           OnClick="ToggleFilters"
+                           Disabled="beatmapService.Refreshing"
+                           aria-label="Toggle local beatmap filters" />
             <MudIconButton Icon="@Icons.Material.Filled.Home"
                            Variant="Variant.Outlined"
                            OnClick="HomeClicked"
@@ -38,6 +46,15 @@
                            aria-label="Go to beatmap home" />
         </div>
     </div>
+    <MudCollapse Expanded="showFilters" Class="beatmap-filter-collapse">
+        <div class="beatmap-filter-panel">
+            <MudCheckBox T="bool?" Value="@chromaFilter" ValueChanged="ChromaFilterChanged" Label="Chroma / Noodle" Color="Color.Primary" TriState="true" Disabled="beatmapService.Refreshing" />
+            @if (scanningChroma)
+            {
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Small" />
+            }
+        </div>
+    </MudCollapse>
     @if (beatmapService.Refreshing)
     {
         <div class="d-flex flex-column align-center justify-center mt-8">
@@ -135,11 +152,16 @@
         ? 0
         : (double)beatmapService.LoadedBeatmaps / beatmapService.TotalBeatmaps * 100;
 
+    private bool? chromaFilter;
+    private bool scanningChroma;
+    private bool showFilters;
+    private int filterRequestVersion;
+
     private string sort
     {
         get => field; set
         {
-            field = value; FilterMaps();
+            field = value; _ = FilterMaps();
         }
     } = "name";
 
@@ -152,7 +174,7 @@
         set
         {
             field = value;
-            FilterMaps();
+            _ = FilterMaps();
         }
     }
 
@@ -182,10 +204,26 @@
         beatmapService.NavigateTo(item);
     }
 
-    private async void FilterMaps()
+    private void ToggleFilters()
     {
-        beatmapService.FilterMaps(search, sort);
+        showFilters = !showFilters;
+    }
 
+    private async Task ChromaFilterChanged(bool? value)
+    {
+        chromaFilter = value;
+        await FilterMaps();
+    }
+
+    private async Task FilterMaps()
+    {
+        int requestVersion = Interlocked.Increment(ref filterRequestVersion);
+        scanningChroma = chromaFilter.HasValue;
+        await beatmapService.FilterMapsAsync(search, sort, chromaFilter);
+        if (requestVersion != Volatile.Read(ref filterRequestVersion))
+            return;
+
+        scanningChroma = false;
         await InvokeAsync(StateHasChanged);
     }
 
@@ -195,13 +233,13 @@
         {
             if (beatmapService.CurrentList is not null)
             {
-                FilterMaps();
+                await FilterMaps();
                 return;
             }
             await beatmapService.RefreshBeatmaps();
             if (beatmapService.CurrentList is null)
                 return;
-            FilterMaps();
+            await FilterMaps();
         }
     }
 

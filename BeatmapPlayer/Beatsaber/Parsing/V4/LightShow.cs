@@ -44,12 +44,14 @@ public class LightShow
                     };
                     difficulty.IsChroma = true;
                 }
-                if (e.customData.lightID is not null)
+                if (e.customData.lightID is { Length: > 0 })
                 {
                     lightEvent.LightIds = e.customData.lightID;
+                    difficulty.IsChroma = true;
                 }
                 if (e.customData.lightGradient is not null)
                 {
+                    difficulty.IsChroma = true;
                     lightEvent.Gradient = new()
                     {
                         Duration = (long)(e.customData.lightGradient.duration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),

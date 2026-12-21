@@ -43,6 +43,7 @@ public class BeatmapService : IDisposable
     #region PlayerStatus
     public BeatmapInfo? CurrentBeatmap => beatmapPlayer.CurrentBeatmap?.BeatmapInfo;
     public List<BeatmapInfo>? CurrentPlaylist { get; private set; }
+    public int CurrentPlaylistIndex => CurrentPlaylist is { } playlist && index >= 0 && index < playlist.Count ? index : -1;
     public bool BeatmapActive => beatmapPlayer.IsActive;
     public bool IsPlaying => beatmapPlayer.IsPlaying;
     public bool IsPaused => beatmapPlayer.IsPaused;
@@ -85,6 +86,7 @@ public class BeatmapService : IDisposable
     #endregion Colors
 
     public List<BaseFixture> Scene { get; set; }
+    public string? LoadedEnvironmentName { get; private set; }
 
     private const int targetFPS = 60;
     private bool loopActive = false;
@@ -208,13 +210,41 @@ public class BeatmapService : IDisposable
             OnRefreshProgress?.Invoke();
     }
 
-    public void FilterMaps(string search, string order)
+    private int filterRequestVersion;
+
+    public async Task FilterMapsAsync(string search, string order, bool? chromaFilter)
+    {
+        if (CurrentList is not { } currentList)
+            return;
+
+        int requestVersion = Interlocked.Increment(ref filterRequestVersion);
+        if (chromaFilter.HasValue)
+        {
+            await Parallel.ForEachAsync(
+                currentList.Items.OfType<BeatmapDirectoryItem>(),
+                new ParallelOptions { MaxDegreeOfParallelism = 4 },
+                async (item, _) =>
+                {
+                    await item.BeatmapInfo.DetectChromaAsync();
+                });
+        }
+
+        if (requestVersion != Volatile.Read(ref filterRequestVersion) || !ReferenceEquals(CurrentList, currentList))
+            return;
+
+        FilterMaps(search, order, chromaFilter);
+    }
+
+    public void FilterMaps(string search, string order, bool? chromaFilter = null)
     {
         if (CurrentList is null)
             return;
 
         var filteredItems = CurrentList.Items.Where(i =>
         {
+            if (chromaFilter.HasValue && i is BeatmapDirectoryItem beatmap && beatmap.BeatmapInfo.IsChroma != chromaFilter)
+                return false;
+
             if (search is null || search == string.Empty)
                 return true;
             string s = search.ToLower();
@@ -231,39 +261,31 @@ public class BeatmapService : IDisposable
                     break;
             }
             return false;
-        })
-        .OrderBy(i =>
+        });
+
+        List<IDirectoryItem> orderedItems = order switch
         {
-            switch (order)
-            {
-                case "artist":
-                    {
-                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
-                            return beatmapDirectoryItem.BeatmapInfo.Artist;
-                        break;
-                    }
-                case "mapper":
-                    {
-                        if (i is BeatmapDirectoryItem beatmapDirectoryItem)
-                            return beatmapDirectoryItem.BeatmapInfo.Mapper;
-                        break;
-                    }
-                default:
-                    {
-                        return i.Name;
-                    }
+            "artist" => filteredItems
+                .OrderBy(i => i is BeatmapDirectoryItem beatmap ? beatmap.BeatmapInfo.Artist : "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ")
+                .ToList(),
+            "mapper" => filteredItems
+                .OrderBy(i => i is BeatmapDirectoryItem beatmap ? beatmap.BeatmapInfo.Mapper : "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ")
+                .ToList(),
+            "downloaded" => filteredItems
+                .OrderByDescending(i => i is BeatmapDirectoryItem beatmap
+                    ? Directory.GetCreationTimeUtc(beatmap.BeatmapInfo.BeatmapPath)
+                    : DateTime.MinValue)
+                .ToList(),
+            _ => filteredItems.OrderBy(i => i.Name).ToList()
+        };
 
-            }
-            return "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ";
-        })
-        .ToList();
-
-        DisplayedList = new BeatmapList(filteredItems, CurrentList.ParentList);
+        DisplayedList = new BeatmapList(orderedItems, CurrentList.ParentList);
         OnDirectoryChanged?.Invoke();
     }
 
     public void InitializeScene(string Environment)
     {
+        LoadedEnvironmentName = null;
         var environmentPath = Path.Combine("Environments", $"{Environment}.json");
         if (!File.Exists(environmentPath) && Environment != "DefaultEnvironment")
         {
@@ -288,6 +310,7 @@ public class BeatmapService : IDisposable
         }
 
         Scene = beatmapScene.Select(item => item.ToFixture()).ToList();
+        LoadedEnvironmentName = Path.GetFileNameWithoutExtension(environmentPath);
         beatmapPlayer.OnBeatmapReachedEnd -= BeatmapPlayer_OnBeatmapReachedEnd;
         beatmapPlayer.OnBeatmapReachedEnd += BeatmapPlayer_OnBeatmapReachedEnd;
     }
@@ -327,6 +350,49 @@ public class BeatmapService : IDisposable
         CurrentList = CurrentList.ParentList;
         DisplayedList = CurrentList;
         OnDirectoryChanged?.Invoke();
+    }
+
+    public void MovePlaylistItem(int fromIndex, int toIndex)
+    {
+        if (CurrentPlaylist is not { } playlist ||
+            fromIndex < 0 || fromIndex >= playlist.Count ||
+            toIndex < 0 || toIndex >= playlist.Count ||
+            fromIndex == toIndex)
+            return;
+
+        BeatmapInfo? currentBeatmap = CurrentPlaylistIndex >= 0 ? playlist[CurrentPlaylistIndex] : null;
+        BeatmapInfo movedBeatmap = playlist[fromIndex];
+        playlist.RemoveAt(fromIndex);
+        playlist.Insert(toIndex, movedBeatmap);
+        index = currentBeatmap is null ? -1 : playlist.IndexOf(currentBeatmap);
+    }
+
+    public async Task PlayPlaylistItemAsync(BeatmapInfo beatmapInfo)
+    {
+        if (CurrentPlaylist is not { } playlist || !playlist.Contains(beatmapInfo))
+            return;
+
+        var difficulty = beatmapInfo.Difficulties?.FirstOrDefault();
+        if (difficulty is null)
+        {
+            logger.LogWarning("Cannot play beatmap {BeatmapTitle} from the rotation because it has no difficulties.", beatmapInfo.Title);
+            return;
+        }
+
+        var parsedDifficulty = await difficulty.Parse();
+        if (parsedDifficulty is null)
+        {
+            logger.LogWarning("Could not parse a difficulty for beatmap {BeatmapTitle} from the rotation.", beatmapInfo.Title);
+            return;
+        }
+
+        int targetIndex = playlist.IndexOf(beatmapInfo);
+        if (!ReferenceEquals(CurrentPlaylist, playlist) || targetIndex < 0)
+            return;
+
+        InitializeScene(beatmapInfo.EnvironmentName);
+        beatmapPlayer.Play(parsedDifficulty);
+        index = targetIndex;
     }
 
     public void PlayBeatmap(Difficulty beatmap)

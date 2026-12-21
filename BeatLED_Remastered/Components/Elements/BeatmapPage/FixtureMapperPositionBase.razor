@@ -16,6 +16,7 @@
             <summary class="mapping-summary">
                 <span class="mapping-name">@Mapping.Name</span>
                 <span class="mapping-fixture-name">@FixtureName</span>
+                <span class="mapping-event-type">@Mapping.beatmapEventType</span>
                 @if (LinkedSegment is { } linkedSegment)
                 {
                     <span class="mapping-segment-name" title="Follows this segment from the Devices page">@SegmentName(linkedSegment)</span>

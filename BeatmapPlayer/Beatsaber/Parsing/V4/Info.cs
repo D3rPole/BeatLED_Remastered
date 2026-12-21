@@ -44,6 +44,11 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
                 diffInfo.LightShowFilePath = Path.Combine(path, diff.lightshowDataFilename);
                 diffInfo.Name = $"{diff.characteristic} - {diff.difficulty}";
                 diffInfo.BeatmapInfo = info;
+                diffInfo.Requirements = (diff.requirements ?? [])
+                    .Concat(diff.customData?.Requirements ?? [])
+                    .Concat(diff._customData?.Requirements ?? [])
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
                 info.Difficulties.Add(diffInfo);
             }
            //return null;
@@ -80,6 +85,9 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
         public string beatmapDataFilename { get; set; }
         public string lightshowDataFilename { get; set; }
         public BeatmapAuthors beatmapAuthors { get; set; }
+        public string[] requirements { get; set; } = [];
+        public global::BeatmapPlayer.Beatsaber.Parsing.V2.CustomData? customData { get; set; }
+        public global::BeatmapPlayer.Beatsaber.Parsing.V2.CustomData? _customData { get; set; }
     }
     public class BeatmapAuthors
     {

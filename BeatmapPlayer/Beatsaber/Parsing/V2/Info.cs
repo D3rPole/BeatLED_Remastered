@@ -49,6 +49,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
                     diffInfo.DifficultyPath = Path.Combine(path, diff._beatmapFilename);
                     diffInfo.Name = $"{diffSet._beatmapCharacteristicName} - {diff._difficulty}";
                     diffInfo.BeatmapInfo = info;
+                    diffInfo.Requirements = diff._customData?.Requirements ?? [];
                     info.Difficulties.Add(diffInfo);
                 }
             }
@@ -99,5 +100,9 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
         public Color? _envColorRight { get; set; }
         public Color? _envColorLeftBoost { get; set; }
         public Color? _envColorRightBoost { get; set; }
+        public string[]? _requirements { get; set; }
+        public string[]? requirements { get; set; }
+
+        public string[] Requirements => _requirements ?? requirements ?? [];
     }
 }

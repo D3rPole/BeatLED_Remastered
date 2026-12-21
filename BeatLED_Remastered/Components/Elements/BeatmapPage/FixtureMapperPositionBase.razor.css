@@ -75,6 +75,18 @@
     white-space: nowrap;
 }
 
+.mapping-event-type {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 999px;
+    color: var(--mud-palette-text-secondary);
+    font-family: var(--mud-typography-default-family);
+    font-size: 0.7rem;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
 .mapping-range-summary {
     flex: 0 0 auto;
     color: var(--mud-palette-text-secondary);

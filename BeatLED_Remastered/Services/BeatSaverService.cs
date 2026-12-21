@@ -59,6 +59,7 @@ public class BeatSaverService
             }
             Directory.CreateDirectory(destinationDir);
             ZipFile.ExtractToDirectory(tempZipPath, destinationDir, overwriteFiles: true);
+            Directory.SetCreationTimeUtc(destinationDir, DateTime.UtcNow);
             await beatmapService.LoadMap(destinationDir);
             progress?.Invoke(1.0f, beatmap);
         }

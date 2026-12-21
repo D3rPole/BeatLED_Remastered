@@ -100,6 +100,36 @@ public class BeatmapInfo
     public List<Difficulty>? Difficulties;
     public string EnvironmentName = "DefaultEnvironment";
     public long SongTimeOffset = 0;
+    private readonly object chromaDetectionLock = new();
+    private Task<bool?>? chromaDetectionTask;
+    public bool? IsChroma { get; private set; }
+
+    public Task<bool?> DetectChromaAsync()
+    {
+        lock (chromaDetectionLock)
+            return chromaDetectionTask ??= DetectChromaCoreAsync();
+    }
+
+    private async Task<bool?> DetectChromaCoreAsync()
+    {
+        bool parseFailed = false;
+        foreach (var difficulty in Difficulties ?? [])
+        {
+            if (difficulty.UsesFancyLightingRequirements)
+                return IsChroma = true;
+
+            if (difficulty.BeatmapLightEvents is null && await difficulty.Parse() is null)
+            {
+                parseFailed = true;
+                continue;
+            }
+
+            if (difficulty.IsChroma)
+                return IsChroma = true;
+        }
+
+        return IsChroma = parseFailed ? null : false;
+    }
 
     public event EventHandler BeatmapInfoUpdate;
 
@@ -142,6 +172,10 @@ public class Difficulty
     public string? LightShowFilePath = "";
     public BeatmapInfo? BeatmapInfo;
     public bool IsChroma { get; set; }
+    public string[] Requirements { get; set; } = [];
+    public bool UsesFancyLightingRequirements => Requirements.Any(requirement =>
+        requirement.Contains("Noodle", StringComparison.OrdinalIgnoreCase) ||
+        requirement.Contains("Chroma", StringComparison.OrdinalIgnoreCase));
     public string Version { get; set; }
 
     public async Task<Difficulty> Parse()

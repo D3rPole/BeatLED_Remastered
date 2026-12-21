@@ -40,12 +40,14 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
                         };
                         difficulty.IsChroma = true;
                     }
-                    if (e._customData._lightID is not null)
+                    if (e._customData._lightID is { Length: > 0 })
                     {
                         lightEvent.LightIds = e._customData._lightID;
+                        difficulty.IsChroma = true;
                     }
                     if (e._customData._lightGradient is not null)
                     {
+                        difficulty.IsChroma = true;
                         lightEvent.Gradient = new()
                         {
                             Duration = (long)(e._customData._lightGradient._duration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
