@@ -19,7 +19,9 @@ namespace BeatLED_Remastered.Services
         public EventHandler OnState;
 
         private List<IDevice> devices;
-        private List<Thread> loops = new();
+        // One render/send loop per device while running, stopped through its cancellation token.
+        private readonly Dictionary<IDevice, CancellationTokenSource> loops = new(ReferenceEqualityComparer.Instance);
+        private readonly object loopLock = new();
         private readonly ConfigService configService;
         public bool IsRunning
         {
@@ -74,25 +76,33 @@ namespace BeatLED_Remastered.Services
             return devices;
         }
 
-        public async void SaveDevices(List<IDevice> devices)
+        /// <summary>
+        /// Persists the devices. The in-memory devices stay the live instances (they are what the UI edits
+        /// and what the loops render), so running loops, effect instances and the beatmap stage survive saving.
+        /// Loops are only started or stopped for devices that were added or removed.
+        /// </summary>
+        public void SaveDevices(List<IDevice> devices)
         {
-            var cfg = configService.GetConfig();
-            cfg.Devices = devices;
-            configService.Save(cfg);
-            StopLoops();
-            LoadDevices();
+            configService.Update(config => config.Devices = devices);
+            this.devices = devices;
+            SyncLoops();
+            StateChanged();
         }
 
-        public async void SaveDevice(IDevice device)
+        public void SaveDevice(IDevice device)
         {
-            var list = GetDevices();
-            if (list.Result.Any(d => d.ID == device.ID))
+            var list = GetDevices().Result;
+            int index = list.FindIndex(d => d.ID == device.ID);
+            if (index < 0)
+                list.Add(device);
+            else if (!ReferenceEquals(list[index], device))
             {
-                var existingDevice = list.Result.First(d => d.ID == device.ID);
-                list.Result.Remove(existingDevice);
+                // A different instance of the same device replaces the old one at the same position.
+                StopLoop(list[index]);
+                DisposeEffectInstances([list[index]]);
+                list[index] = device;
             }
-            list.Result.Add(device);
-            SaveDevices(list.Result);
+            SaveDevices(list);
         }
 
         public async void AddDevice(IDevice device)
@@ -190,46 +200,29 @@ namespace BeatLED_Remastered.Services
             {
                 var existingDevice = list.Result.First(d => d.ID == device.ID);
                 list.Result.Remove(existingDevice);
+                StopLoop(existingDevice);
+                DisposeEffectInstances([existingDevice]);
             }
             SaveDevices(list.Result);
         }
 
         public async Task StartLoops()
         {
-            foreach (var device in await GetDevices())
-            {
-                IsRunning = true;
-                if (device is BaseDevice baseDevice)
-                    baseDevice.InvokeUpdatedData();
-                var loop = new Thread(new ThreadStart(async () =>
-                {
-                    while (IsRunning)
-                    {
-                        long startTime = DateTime.Now.Ticks;
-                        device.Update();
-                        await device.SendData();
-                        long duration = DateTime.Now.Ticks - startTime;
-                        long ticksToWait = TimeSpan.TicksPerSecond / device.RefreshRate - duration;
-                        if (ticksToWait < 0)
-                            ticksToWait = 1;
-                        device.CurrentRefreshRate = (int)Math.Min(device.RefreshRate, TimeSpan.TicksPerSecond / duration);
-                        Thread.Sleep(TimeSpan.FromTicks(ticksToWait));
-                    }
-                }));
-
-                loops.Add(loop);
-
-            }
-            foreach (var loop in loops)
-            {
-                if (!loop.IsAlive)
-                    loop.Start();
-            }
+            var deviceList = await GetDevices();
+            if (deviceList.Count == 0)
+                return;
+            IsRunning = true;
+            SyncLoops();
         }
 
-        public async void StopLoops()
+        public void StopLoops()
         {
             IsRunning = false;
+            lock (loopLock)
+            {
+                foreach (var device in loops.Keys.ToList())
+                    StopLoop(device);
+            }
             if (devices is not null)
             {
                 foreach (IDevice device in devices)
@@ -238,7 +231,73 @@ namespace BeatLED_Remastered.Services
                         baseDevice.InvokeUpdatedData();
                 }
             }
-            loops.Clear();
+        }
+
+        /// <summary>While running, makes sure exactly the current devices have a loop.</summary>
+        private void SyncLoops()
+        {
+            lock (loopLock)
+            {
+                if (!IsRunning || devices is null)
+                    return;
+
+                foreach (var device in loops.Keys.Where(device => !devices.Any(d => ReferenceEquals(d, device))).ToList())
+                    StopLoop(device);
+
+                foreach (var device in devices.Where(device => !loops.ContainsKey(device)))
+                    StartLoop(device);
+            }
+        }
+
+        private void StartLoop(IDevice device)
+        {
+            var cancellation = new CancellationTokenSource();
+            lock (loopLock)
+                loops[device] = cancellation;
+
+            if (device is BaseDevice baseDevice)
+                baseDevice.InvokeUpdatedData();
+
+            var thread = new Thread(() => RunLoop(device, cancellation.Token))
+            {
+                IsBackground = true,
+                Name = $"LED loop {device.Name}"
+            };
+            thread.Start();
+        }
+
+        private void StopLoop(IDevice device)
+        {
+            lock (loopLock)
+            {
+                if (!loops.Remove(device, out var cancellation))
+                    return;
+                cancellation.Cancel();
+            }
+        }
+
+        private static void RunLoop(IDevice device, CancellationToken cancellation)
+        {
+            while (!cancellation.IsCancellationRequested)
+            {
+                long startTime = DateTime.Now.Ticks;
+                try
+                {
+                    device.Update();
+                    device.SendData().GetAwaiter().GetResult();
+                }
+                catch (Exception e)
+                {
+                    // A single failing frame (e.g. a segment edited mid-render) must not end the loop.
+                    Console.WriteLine($"Frame for {device.Name} failed: {e.Message}");
+                }
+                long duration = Math.Max(DateTime.Now.Ticks - startTime, 1);
+                long ticksToWait = TimeSpan.TicksPerSecond / Math.Max(device.RefreshRate, 1) - duration;
+                if (ticksToWait < 0)
+                    ticksToWait = 1;
+                device.CurrentRefreshRate = (int)Math.Min(device.RefreshRate, TimeSpan.TicksPerSecond / duration);
+                cancellation.WaitHandle.WaitOne(TimeSpan.FromTicks(ticksToWait));
+            }
         }
 
         public void LoadDevices()

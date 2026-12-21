@@ -120,6 +120,7 @@
             return;
 
         WLED.Segments.Remove(segment);
+        segment.EffectInstance = null; // disposes the instance rendering this segment
         await DeviceChanged.InvokeAsync(WLED);
     }
 

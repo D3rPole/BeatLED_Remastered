@@ -61,7 +61,12 @@
 
     private void SaveConfig()
     {
-        configService.Save(config);
+        // Only write the settings shown here; the device list on disk is owned by DeviceService.
+        configService.Update(current =>
+        {
+            current.General = config.General;
+            current.Audio = config.Audio;
+        });
         AudioCaptureService.RestartAudioCapture();
     }
 

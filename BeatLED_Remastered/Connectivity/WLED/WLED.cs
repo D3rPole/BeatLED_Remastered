@@ -108,26 +108,18 @@ namespace BeatLED_Remastered.Connectivity.WLED
 
         public override void Update()
         {
-            foreach (var segment in Segments)
+            // Snapshot: segments can be added or removed on the Devices page while the loop renders.
+            foreach (var segment in Segments.ToArray())
             {
-                IEffectConfig? effect = null;
-                if (Home.globalEffect is not null)
-                    effect = Home.globalEffect;
-                if (this.DeviceEffect is not null)
-                    effect = this.DeviceEffect;
-                if (segment.Effect is not null)
-                    effect = segment.Effect;
-                if (effect is null)
-                    continue;
-
-                IEffectInstance? effectInstance = segment.EffectInstance;
-                if (effectInstance is null)
-                    continue;
-                for (int i = 0; i < LEDs.Count(); i++)
+                try
                 {
-                    //    LEDs[i] = 0;
+                    GetOrCreateEffectInstance(segment)?.Render(LEDs);
                 }
-                effectInstance.Render(LEDs);
+                catch (Exception e)
+                {
+                    // E.g. a segment whose range is being edited past the LED count: skip it, keep the others.
+                    Console.WriteLine($"Rendering segment {segment.Start} - {segment.Stop} of {Name} failed: {e.Message}");
+                }
             }
         }
     }

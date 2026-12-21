@@ -49,6 +49,26 @@ namespace BeatLED_Remastered.Connectivity
         // List of Mapping for each environment
         public Dictionary<string, List<BaseFixtureMapping>> FixtureMappings { get; set; } = new();
 
+        /// <summary>
+        /// The effect a segment shows: its own effect, otherwise the device effect, otherwise the global effect.
+        /// </summary>
+        public IEffectConfig? GetEffectiveEffect(Segment segment) =>
+            segment.Effect ?? DeviceEffect ?? Components.Pages.Home.globalEffect;
+
+        /// <summary>
+        /// Returns the instance rendering the segment, (re)creating it when the segment is new
+        /// or its effective effect changed (e.g. a device added while running gets the current global effect).
+        /// </summary>
+        protected IEffectInstance? GetOrCreateEffectInstance(Segment segment)
+        {
+            var effect = GetEffectiveEffect(segment);
+            if (effect is null)
+                return null;
+            if (!ReferenceEquals(segment.EffectInstance?.EffectConfig, effect))
+                segment.EffectInstance = effect.CreateInstance(segment, this);
+            return segment.EffectInstance;
+        }
+
         public abstract int LEDCount { get; set; }
     }
 }

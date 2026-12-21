@@ -27,8 +27,7 @@ namespace BeatLED_Remastered.Services
                 var device = deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console);
                 if(device != null)
                 {
-                    config.Audio.CaptureDeviceId = device.ID;
-                    Save(config);
+                    Update(current => current.Audio.CaptureDeviceId = device.ID);
                     return device;
                 }
                 return null;
@@ -63,6 +62,23 @@ namespace BeatLED_Remastered.Services
             {
                 Console.WriteLine("Error loading config: " + ex.Message);
                 return Config.NewConfig();
+            }
+        }
+
+        private static readonly object saveLock = new();
+
+        /// <summary>
+        /// Re-reads the current config file, applies <paramref name="change"/> and saves it.
+        /// Use this instead of saving a config read earlier, so a component only writes the part it owns
+        /// and cannot overwrite newer changes made elsewhere (e.g. Settings overwriting device edits).
+        /// </summary>
+        public void Update(Action<Config> change)
+        {
+            lock (saveLock)
+            {
+                var config = GetConfig();
+                change(config);
+                Save(config);
             }
         }
 
