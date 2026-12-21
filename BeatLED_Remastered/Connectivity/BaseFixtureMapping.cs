@@ -10,6 +10,8 @@ namespace BeatLED_Remastered.Connectivity
 {
     public abstract class BaseFixtureMapping
     {
+        /// <summary>Identity of the stored mapping (database key).</summary>
+        public Guid Id { get; set; } = Guid.NewGuid();
         public BeatmapEventType beatmapEventType { get; set; }
         public int StartIndex { get; set; }
         public int EndIndex { get; set; }

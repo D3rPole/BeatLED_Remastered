@@ -1,19 +1,25 @@
-﻿using BeatLED_Remastered.Effects;
-using BeatLED_Remastered.Services;
-using MudBlazor.Charts;
+﻿using BeatLED_Remastered.Data;
+using BeatLED_Remastered.Effects;
+using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using System.Reflection;
 
 namespace BeatLED_Remastered.Configuration
 {
+    /// <summary>Named parameter sets per effect type, stored in the EffectPresets table.</summary>
     public class EffectPresets
     {
         public class Preset
         {
             public Guid Id { get; set; } = Guid.NewGuid();
+            /// <summary>Effect class name the preset belongs to (e.g. "RainbowEffect").</summary>
+            public string EffectType { get; set; } = string.Empty;
             public string Name { get; set; }
+            /// <summary>The effect's [EffectParameter] properties as JSON.</summary>
             public string JsonData { get; set; }
+            /// <summary>Presets are listed in creation order.</summary>
+            public DateTime CreatedAt { get; set; } = DateTime.Now;
 
             public override bool Equals(object obj)
             {
@@ -25,108 +31,71 @@ namespace BeatLED_Remastered.Configuration
             public override int GetHashCode() => Id.GetHashCode();
         }
 
-        public Dictionary<string,List<Preset>> Presets;
+        private static readonly JsonSerializerSettings parameterSettings = new()
+        {
+            ContractResolver = new PresetResolver(),
+            TypeNameHandling = TypeNameHandling.Objects,
+            Formatting = Formatting.Indented
+        };
+
+        private readonly IDbContextFactory<BeatLedDbContext> dbFactory;
+
+        public EffectPresets(IDbContextFactory<BeatLedDbContext> dbFactory)
+        {
+            this.dbFactory = dbFactory;
+        }
 
         public Preset AddPreset(IEffectConfig effect, string presetName)
         {
-            if (Presets == null)
-                Presets = new();
-            string effectName = effect.GetType().Name;
-            if (!Presets.ContainsKey(effectName))
-                Presets.Add(effectName, new());
-
-            var presetList = Presets[effectName];
-
-            var settings = new JsonSerializerSettings
+            var preset = new Preset
             {
-                ContractResolver = new PresetResolver(),
-                TypeNameHandling = TypeNameHandling.Objects,
-                Formatting = Formatting.Indented
+                EffectType = effect.GetType().Name,
+                Name = presetName,
+                JsonData = JsonConvert.SerializeObject(effect, parameterSettings)
             };
-            var preset = new Preset() { Name = presetName, JsonData = JsonConvert.SerializeObject(effect, settings) };
-            presetList.Add(preset);
-            Save();
+            using var db = dbFactory.CreateDbContext();
+            db.EffectPresets.Add(preset);
+            db.SaveChanges();
             return preset;
         }
 
-        public void Save()
+        public List<Preset> GetPresets(string effectName)
         {
-            var settings = new JsonSerializerSettings
-            {
-                Formatting = Formatting.Indented
-            };
-            string jsonString = JsonConvert.SerializeObject(Presets, settings);
-            File.WriteAllText(ConfigService.AppDataFolder + "\\presets.json", jsonString);
-        }
-        public void Load()
-        {
-            if (!File.Exists(ConfigService.AppDataFolder + "\\presets.json"))
-                return;
-
-            string jsonString = File.ReadAllText(ConfigService.AppDataFolder + "\\presets.json");
-            if (jsonString is null || jsonString == string.Empty)
-                return;
-
-            var settings = new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.Objects,
-                Formatting = Formatting.Indented
-            };
-            Presets = JsonConvert.DeserializeObject<Dictionary<string, List<Preset>>>(jsonString,settings);
-        }
-
-        public List<Preset>? GetPresets(string effectName)
-        {
-            Load();
-            if (Presets == null)
-                Presets = new();
-            
-            if (!Presets.ContainsKey(effectName))
-                Presets.Add(effectName, new());
-
-            var presets = Presets[effectName];
-            return presets;
+            using var db = dbFactory.CreateDbContext();
+            return db.EffectPresets.AsNoTracking()
+                .Where(p => p.EffectType == effectName)
+                .OrderBy(p => p.CreatedAt)
+                .ToList();
         }
 
         public bool PopulateEffect(IEffectConfig effect, Preset preset)
         {
-            if (effect is null || preset is null || preset.JsonData is null || preset.JsonData == string.Empty)
+            if (effect is null || preset is null || string.IsNullOrEmpty(preset.JsonData))
                 return false;
-            var settings = new JsonSerializerSettings
-            {
-                ContractResolver = new PresetResolver(),
-                TypeNameHandling = TypeNameHandling.Objects,
-                Formatting = Formatting.Indented
-            };
-            JsonConvert.PopulateObject(preset.JsonData, effect, settings);
+            JsonConvert.PopulateObject(preset.JsonData, effect, parameterSettings);
             return true;
         }
 
         public bool OverridePreset(IEffectConfig effect, Preset preset)
         {
-            var presets = GetPresets(effect.GetType().Name);
-            if (effect is null || preset is null || presets is null || !presets.Contains(preset))
+            if (effect is null || preset is null)
                 return false;
 
-            var settings = new JsonSerializerSettings
-            {
-                ContractResolver = new PresetResolver(),
-                TypeNameHandling = TypeNameHandling.Objects,
-                Formatting = Formatting.Indented
-            };
-            preset.JsonData = JsonConvert.SerializeObject(effect, settings);
-            int index = presets.FindIndex(x => x.Id == preset.Id);
-            if (index < 0)
+            using var db = dbFactory.CreateDbContext();
+            var stored = db.EffectPresets.FirstOrDefault(p => p.Id == preset.Id && p.EffectType == effect.GetType().Name);
+            if (stored is null)
                 return false;
-            presets[index] = preset;
 
-            Save();
+            preset.JsonData = JsonConvert.SerializeObject(effect, parameterSettings);
+            stored.JsonData = preset.JsonData;
+            db.SaveChanges();
             return true;
         }
     }
 
     [AttributeUsage(AttributeTargets.Property)]
     public class EffectParameterAttribute : Attribute { }
+
     public class PresetResolver : DefaultContractResolver
     {
         protected override JsonProperty CreateProperty(MemberInfo member, MemberSerialization memberSerialization)

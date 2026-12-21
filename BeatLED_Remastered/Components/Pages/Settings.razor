@@ -46,13 +46,13 @@
 </div>
 
 @code {
-    private Config config;
+    private AppSettings config;
     private int hash;
     private List<MMDevice> devices = new();
 
     protected override async Task OnInitializedAsync()
     {
-        config = configService.GetConfig();
+        config = configService.GetSettings();
         hash = config.GetHashCode();
 
         var enumerator = new MMDeviceEnumerator();
@@ -61,12 +61,8 @@
 
     private void SaveConfig()
     {
-        // Only write the settings shown here; the device list on disk is owned by DeviceService.
-        configService.Update(current =>
-        {
-            current.General = config.General;
-            current.Audio = config.Audio;
-        });
+        // Saves only the settings row; devices are stored separately by DeviceService.
+        configService.SaveSettings(config);
         AudioCaptureService.RestartAudioCapture();
     }
 

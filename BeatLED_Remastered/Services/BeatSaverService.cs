@@ -6,12 +6,12 @@ namespace BeatLED_Remastered.Services;
 
 public class BeatSaverService
 {
-    private readonly Config config;
+    private readonly ConfigService configService;
     private readonly BeatSaver beatSaver;
     private readonly BeatmapService beatmapService;
     public BeatSaverService(ConfigService configService, BeatmapService beatmapService)
     {
-        this.config = configService.GetConfig();
+        this.configService = configService;
         this.beatmapService = beatmapService;
 
         var beatsaveroptions = new BeatSaverOptions("BeatLED_Remastered", Program.Version);
@@ -25,6 +25,8 @@ public class BeatSaverService
     public async Task DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap, Func<float, BeatSaverSharp.Models.Beatmap, Task>? progress = null, CancellationToken ct = default)
     {
         string downloadLink = $"https://r2cdn.beatsaver.com/{beatmap.LatestVersion.Hash}.zip";
+        // Read on every download, so a beatmap folder changed in Settings applies without a restart.
+        var config = configService.GetSettings();
         string destinationDir = CleanPathName(Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}"));
         string tempZipPath = CleanPathName(Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}.zip"));
         try

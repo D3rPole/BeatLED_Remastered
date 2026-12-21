@@ -1,35 +1,15 @@
 ﻿using BeatLED_Remastered.Connectivity;
-using System.Text.Json.Serialization;
 
 namespace BeatLED_Remastered.Configuration
 {
+    /// <summary>
+    /// Shape of the old config.json. Only used to import it into the database (see LegacyJsonImport);
+    /// the configuration itself lives in the database now (ConfigService).
+    /// </summary>
     public class Config
     {
-        public List<IDevice> Devices
-        {
-            get;
-            set;
-        }
-
-        public GeneralConfig General
-        {
-            get;
-            set;
-        }
-
-        public AudioConfig Audio
-        {
-            get;
-            set;
-        }
-
-        public static Config NewConfig()
-        {
-            var config = new Config();
-            config.Devices = new List<IDevice>();
-            config.General = new GeneralConfig();
-            config.Audio = new AudioConfig();
-            return config; 
-        }
+        public List<IDevice> Devices { get; set; }
+        public GeneralConfig General { get; set; }
+        public AudioConfig Audio { get; set; }
     }
 }

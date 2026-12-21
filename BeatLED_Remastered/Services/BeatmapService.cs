@@ -178,7 +178,7 @@ public class BeatmapService : IDisposable
         CurrentList = MainDirectory;
         try
         {
-            var config = this.configService.GetConfig();
+            var config = this.configService.GetSettings();
             if (!Directory.Exists(config.General.BeatmapDirectory))
                 return;
             MainDirectory = new BeatmapList(config.General.BeatmapDirectory);

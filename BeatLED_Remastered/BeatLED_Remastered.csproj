@@ -10,6 +10,11 @@
 	<ItemGroup>
 		<PackageReference Include="BeatSaverSharper" Version="3.4.5" />
 		<PackageReference Include="Blazor.Extensions.Canvas" Version="1.1.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		  <PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
 		<PackageReference Include="MudBlazor" Version="9.16.0" />
 		<PackageReference Include="MudBlazor.Extensions" Version="9.15.0" />
 		<PackageReference Include="NAudio" Version="3.4.0" />

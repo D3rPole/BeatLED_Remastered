@@ -1,3 +1,6 @@
+using BeatLED_Remastered.Configuration;
+using BeatLED_Remastered.Data;
+using Microsoft.EntityFrameworkCore;
 using BeatLED_Remastered.Components;
 using BeatLED_Remastered.Services;
 using BeatmapPlayer.Beatsaber;
@@ -33,6 +36,9 @@ namespace BeatLED_Remastered
             builder.Services.AddRazorComponents()
                 .AddInteractiveServerComponents();
 
+            // Configuration database (SQLite in AppData); every use creates its own short-lived context.
+            builder.Services.AddDbContextFactory<BeatLedDbContext>(BeatLedDbContext.Configure);
+            builder.Services.AddSingleton<EffectPresets>();
             builder.Services.AddSingleton<DeviceService>();
             builder.Services.AddSingleton<ConfigService>();
             builder.Services.AddSingleton<EffectService>();
@@ -49,6 +55,12 @@ namespace BeatLED_Remastered
 
             var app = builder.Build();
             Services = app.Services;
+
+            // Create or upgrade the database schema, then take over the old JSON files once.
+            var dbFactory = app.Services.GetRequiredService<IDbContextFactory<BeatLedDbContext>>();
+            using (var db = dbFactory.CreateDbContext())
+                db.Database.Migrate();
+            LegacyJsonImport.Run(dbFactory, app.Services.GetRequiredService<ConfigService>(), app.Services.GetRequiredService<ILogger<Program>>());
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())

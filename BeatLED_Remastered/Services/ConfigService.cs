@@ -1,23 +1,35 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
+using BeatLED_Remastered.Data;
+using Microsoft.EntityFrameworkCore;
 using NAudio.CoreAudioApi;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System.Runtime.InteropServices.JavaScript;
-using System.Xml.Linq;
 
 namespace BeatLED_Remastered.Services
 {
+    /// <summary>
+    /// Reads and writes the configuration database: app settings and devices (with segments and fixture
+    /// mappings). Every call uses its own short-lived context, so nothing returned here is tracked; the
+    /// device objects stay plain live instances owned by DeviceService.
+    /// </summary>
     public class ConfigService
     {
         public readonly static string AppDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BeatLED");
+
+        private readonly IDbContextFactory<BeatLedDbContext> dbFactory;
+        private static readonly object saveLock = new();
+
+        public ConfigService(IDbContextFactory<BeatLedDbContext> dbFactory)
+        {
+            this.dbFactory = dbFactory;
+        }
+
         public MMDevice GetMMDevice()
         {
-            Config config = GetConfig();
+            var settings = GetSettings();
             MMDeviceEnumerator deviceEnumerator = new MMDeviceEnumerator();
             try
             {
-                MMDevice device = deviceEnumerator.GetDevice(config.Audio.CaptureDeviceId);
+                MMDevice device = deviceEnumerator.GetDevice(settings.Audio.CaptureDeviceId);
                 if(device.State != DeviceState.Active)
                     throw new Exception("Device not active");
                 return device;
@@ -27,83 +39,149 @@ namespace BeatLED_Remastered.Services
                 var device = deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console);
                 if(device != null)
                 {
-                    Update(current => current.Audio.CaptureDeviceId = device.ID);
+                    settings.Audio.CaptureDeviceId = device.ID;
+                    SaveSettings(settings);
                     return device;
                 }
                 return null;
             }
         }
 
-        public Config GetConfig()
+        #region Settings
+
+        public AppSettings GetSettings()
         {
             try
             {
-                if (!File.Exists(AppDataFolder + "\\config.json"))
-                    return Config.NewConfig();
-                string jsonString = File.ReadAllText(AppDataFolder + "\\config.json");
-                if (jsonString is null || jsonString == string.Empty)
-                    return Config.NewConfig();
-
-                var settings = new JsonSerializerSettings
-                {
-                    TypeNameHandling = TypeNameHandling.Objects
-                };
-
-                var config = JsonConvert.DeserializeObject<Config>(jsonString, settings);
-                if (config.General == null)
-                    config.General = new();
-                if (config.Devices == null)
-                    config.Devices = new();
-                if (config.Audio == null)
-                    config.Audio = new();
-                return config ?? Config.NewConfig();
+                using var db = dbFactory.CreateDbContext();
+                var settings = db.Settings.AsNoTracking().FirstOrDefault(s => s.Id == AppSettings.SingletonId) ?? new AppSettings();
+                settings.General ??= new();
+                settings.Audio ??= new();
+                return settings;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error loading config: " + ex.Message);
-                return Config.NewConfig();
+                Console.WriteLine("Error loading settings: " + ex.Message);
+                return new AppSettings();
             }
         }
 
-        private static readonly object saveLock = new();
-
-        /// <summary>
-        /// Re-reads the current config file, applies <paramref name="change"/> and saves it.
-        /// Use this instead of saving a config read earlier, so a component only writes the part it owns
-        /// and cannot overwrite newer changes made elsewhere (e.g. Settings overwriting device edits).
-        /// </summary>
-        public void Update(Action<Config> change)
+        /// <summary>Saves the settings row only; devices are untouched.</summary>
+        public void SaveSettings(AppSettings settings)
         {
             lock (saveLock)
             {
-                var config = GetConfig();
-                change(config);
-                Save(config);
+                try
+                {
+                    using var db = dbFactory.CreateDbContext();
+                    var stored = db.Settings.FirstOrDefault(s => s.Id == AppSettings.SingletonId);
+                    if (stored is null)
+                    {
+                        stored = new AppSettings();
+                        db.Settings.Add(stored);
+                    }
+                    stored.General.BeatmapDirectory = settings.General?.BeatmapDirectory;
+                    stored.Audio.BufferSize = settings.Audio?.BufferSize ?? stored.Audio.BufferSize;
+                    stored.Audio.CaptureDeviceId = settings.Audio?.CaptureDeviceId;
+                    db.SaveChanges();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error saving settings: " + ex.Message);
+                }
             }
         }
 
-        public void Save(Config config)
+        #endregion
+
+        #region Devices
+
+        /// <summary>Loads all devices with their segments (in order) and fixture mappings per environment.</summary>
+        public List<IDevice> LoadDevices()
         {
             try
             {
-                if (config.General == null)
-                    config.General = new();
-                if (config.Devices == null)
-                    config.Devices = new();
-                if (config.Audio == null)
-                    config.Audio = new();
-                var settings = new JsonSerializerSettings
+                using var db = dbFactory.CreateDbContext();
+                var devices = db.Devices.AsNoTracking()
+                    .Include(d => d.Segments.OrderBy(s => EF.Property<int>(s, BeatLedDbContext.PositionColumn)))
+                    .OrderBy(d => d.CreationDate)
+                    .ToList();
+
+                var mappings = db.FixtureMappings.AsNoTracking()
+                    .Select(m => new
+                    {
+                        Mapping = m,
+                        DeviceId = EF.Property<string>(m, BeatLedDbContext.DeviceIdColumn),
+                        Environment = EF.Property<string>(m, BeatLedDbContext.EnvironmentColumn),
+                        Position = EF.Property<int>(m, BeatLedDbContext.PositionColumn)
+                    })
+                    .ToList();
+
+                foreach (var device in devices)
                 {
-                    TypeNameHandling = TypeNameHandling.Objects,
-                    Formatting = Formatting.Indented
-                };
-                string jsonString = JsonConvert.SerializeObject(config, settings);
-                File.WriteAllText(AppDataFolder + "\\config.json", jsonString);
+                    device.Segments ??= new();
+                    device.FixtureMappings = mappings
+                        .Where(m => m.DeviceId == device.ID)
+                        .GroupBy(m => m.Environment)
+                        .ToDictionary(g => g.Key, g => g.OrderBy(m => m.Position).Select(m => m.Mapping).ToList());
+                }
+                return devices.Cast<IDevice>().ToList();
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error saving config: " + ex.Message);
+                Console.WriteLine("Error loading devices: " + ex.Message);
+                return new();
             }
         }
+
+        /// <summary>
+        /// Replaces the stored devices with <paramref name="devices"/> (segments and fixture mappings included)
+        /// in one transaction. The device objects are only read, so live instances can be passed in.
+        /// </summary>
+        public void SaveDevices(IEnumerable<IDevice> devices)
+        {
+            lock (saveLock)
+            {
+                try
+                {
+                    using var db = dbFactory.CreateDbContext();
+                    using var transaction = db.Database.BeginTransaction();
+
+                    // Bulk delete without tracking, so the same keys can be inserted again below.
+                    db.FixtureMappings.ExecuteDelete();
+                    db.Segments.ExecuteDelete();
+                    db.Devices.ExecuteDelete();
+
+                    foreach (var device in devices.OfType<BaseDevice>())
+                    {
+                        db.Devices.Add(device); // also adds its segments
+                        int segmentPosition = 0;
+                        foreach (var segment in device.Segments ?? [])
+                            db.Entry(segment).Property(BeatLedDbContext.PositionColumn).CurrentValue = segmentPosition++;
+
+                        foreach (var (environment, mappings) in device.FixtureMappings ?? [])
+                        {
+                            int mappingPosition = 0;
+                            foreach (var mapping in mappings)
+                            {
+                                var entry = db.FixtureMappings.Add(mapping);
+                                entry.Property(BeatLedDbContext.DeviceIdColumn).CurrentValue = device.ID;
+                                entry.Property(BeatLedDbContext.EnvironmentColumn).CurrentValue = environment;
+                                entry.Property(BeatLedDbContext.PositionColumn).CurrentValue = mappingPosition++;
+                            }
+                        }
+                    }
+
+                    db.SaveChanges();
+                    transaction.Commit();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error saving devices: " + ex.Message);
+                }
+            }
+        }
+
+        #endregion
     }
 }

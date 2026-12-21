@@ -83,7 +83,7 @@ namespace BeatLED_Remastered.Services
         /// </summary>
         public void SaveDevices(List<IDevice> devices)
         {
-            configService.Update(config => config.Devices = devices);
+            configService.SaveDevices(devices);
             this.devices = devices;
             SyncLoops();
             StateChanged();
@@ -302,7 +302,7 @@ namespace BeatLED_Remastered.Services
 
         public void LoadDevices()
         {
-            var loadedDevices = configService.GetConfig().Devices.OrderBy(t => t.CreationDate).ToList();
+            var loadedDevices = configService.LoadDevices();
             DisposeEffectInstances(devices);
             devices = loadedDevices;
         }

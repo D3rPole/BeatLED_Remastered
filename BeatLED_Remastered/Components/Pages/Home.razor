@@ -168,7 +168,7 @@
 </div>
 
 @code {
-    private EffectPresets effectPresets = new();
+    [Inject] private EffectPresets effectPresets { get; set; } = default!;
     private List<EffectPresets.Preset>? Presets;
     private EffectPresets.Preset? selectedPreset
     {
