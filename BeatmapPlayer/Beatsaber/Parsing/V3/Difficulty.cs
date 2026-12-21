@@ -49,7 +49,9 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
                     {
                         lightEvent.Gradient = new()
                         {
-                            Duration = (long)(e.customData.lightGradient.duaration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
+                            Duration = (long)(e.customData.lightGradient.duration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
+                            Easing = e.customData.lightGradient.easing ?? "easeLinear",
+                            LerpType = e.customData.lightGradient.lerpType ?? "RGB",
                             StartColor = new()
                             {
                                 G = e.customData.lightGradient.startColor[1],
@@ -97,9 +99,11 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
 
     public class Gradient
     {
-        public float duaration { get; set; }
+        public float duration { get; set; }
         public float[] startColor { get; set; }
         public float[] endColor { get; set; }
+        public string? easing { get; set; }
+        public string? lerpType { get; set; }
     }
 
     public class IntArrayConverter : JsonConverter<int[]>

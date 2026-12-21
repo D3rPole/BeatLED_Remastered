@@ -26,7 +26,7 @@ namespace BeatLED_Remastered.Lighting
                     "lights" => EnvironmentType.Lights,
                     "lights_rotating_l" => EnvironmentType.RotatingLightsLeft,
                     "lights_rotating_r" => EnvironmentType.RotatingLightsRight,
-                    "rings" => EnvironmentType.Rings,
+                    _ when type?.StartsWith("rings", StringComparison.OrdinalIgnoreCase) == true => EnvironmentType.Rings,
                     _ => EnvironmentType.Lights, // default to regular lights if type is unrecognized
                 };
             }
@@ -34,17 +34,15 @@ namespace BeatLED_Remastered.Lighting
 
         public BaseFixture ToFixture()
         {
-            switch (EnvironmentType)
+            BaseFixture fixture = EnvironmentType switch
             {
-                case EnvironmentType.Lights:
-                    return new StaticFixture(lightCount, (BeatmapEventType)id);
-                case EnvironmentType.RotatingLightsLeft:
-                    return new LaserFixture(lightCount, (BeatmapEventType)id, BeatmapEventType.LightRotationLeft);
-                case EnvironmentType.RotatingLightsRight:
-                    return new LaserFixture(lightCount, (BeatmapEventType)id, BeatmapEventType.LightRotationRight);
-                default:
-                    return new StaticFixture(lightCount, (BeatmapEventType)id); // fallback to regular lights if type is unrecognized
-            }
+                EnvironmentType.RotatingLightsLeft => new LaserFixture(lightCount, (BeatmapEventType)id, BeatmapEventType.LightRotationLeft),
+                EnvironmentType.RotatingLightsRight => new LaserFixture(lightCount, (BeatmapEventType)id, BeatmapEventType.LightRotationRight),
+                _ => new StaticFixture(lightCount, (BeatmapEventType)id)
+            };
+            fixture.Name = name ?? string.Empty;
+            fixture.FixtureKind = EnvironmentType;
+            return fixture;
         }
     }
 }

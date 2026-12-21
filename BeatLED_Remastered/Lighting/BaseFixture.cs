@@ -15,6 +15,8 @@ namespace BeatLED_Remastered.Lighting
         }
         public Lamp[] Lamps { get; set; }
         public BeatmapEventType Type { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public EnvironmentType FixtureKind { get; set; } = EnvironmentType.Lights;
         public abstract void ApplyEvent(BeatmapLightEvent beatmapEvent);
         public void Render()
         {

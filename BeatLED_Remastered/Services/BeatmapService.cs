@@ -264,20 +264,32 @@ public class BeatmapService : IDisposable
 
     public void InitializeScene(string Environment)
     {
-        if (File.Exists($"Environments\\{Environment}.json"))
+        var environmentPath = Path.Combine("Environments", $"{Environment}.json");
+        if (!File.Exists(environmentPath) && Environment != "DefaultEnvironment")
         {
-            var json = File.ReadAllText($"Environments\\{Environment}.json");
-            var beatmapScene = JsonConvert.DeserializeObject<List<Lighting.EnvironmentItem>>(json);
-            if (beatmapScene is null)
-                return;
-            Scene = new();
-            foreach (var item in beatmapScene)
-            {
-                Scene.Add(item.ToFixture());
-            }
-            beatmapPlayer.OnBeatmapReachedEnd -= BeatmapPlayer_OnBeatmapReachedEnd;
-            beatmapPlayer.OnBeatmapReachedEnd += BeatmapPlayer_OnBeatmapReachedEnd;
+            logger.LogWarning("Beatmap environment {Environment} was not found; falling back to DefaultEnvironment.", Environment);
+            environmentPath = Path.Combine("Environments", "DefaultEnvironment.json");
         }
+
+        if (!File.Exists(environmentPath))
+        {
+            logger.LogError("Unable to load beatmap environment {Environment}; no matching or default environment file exists.", Environment);
+            Scene = new();
+            return;
+        }
+
+        var json = File.ReadAllText(environmentPath);
+        var beatmapScene = JsonConvert.DeserializeObject<List<Lighting.EnvironmentItem>>(json);
+        if (beatmapScene is null)
+        {
+            logger.LogError("Unable to deserialize beatmap environment {Environment} from {EnvironmentPath}.", Environment, environmentPath);
+            Scene = new();
+            return;
+        }
+
+        Scene = beatmapScene.Select(item => item.ToFixture()).ToList();
+        beatmapPlayer.OnBeatmapReachedEnd -= BeatmapPlayer_OnBeatmapReachedEnd;
+        beatmapPlayer.OnBeatmapReachedEnd += BeatmapPlayer_OnBeatmapReachedEnd;
     }
 
     private async void BeatmapPlayer_OnBeatmapReachedEnd()
@@ -319,8 +331,8 @@ public class BeatmapService : IDisposable
 
     public void PlayBeatmap(Difficulty beatmap)
     {
-        beatmapPlayer.Play(beatmap);
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
+        beatmapPlayer.Play(beatmap);
         loopActive = true;
         CurrentPlaylist = new();
         foreach (var item in DisplayedList.Items)
@@ -352,8 +364,8 @@ public class BeatmapService : IDisposable
             StopBeatmap();
             return;
         }
-        beatmapPlayer.Play(diff);
         InitializeScene(info.EnvironmentName);
+        beatmapPlayer.Play(diff);
     }
 
     public async Task PlayPrevBeatmap()
@@ -371,8 +383,8 @@ public class BeatmapService : IDisposable
             StopBeatmap();
             return;
         }
-        beatmapPlayer.Play(diff);
         InitializeScene(info.EnvironmentName);
+        beatmapPlayer.Play(diff);
         /*loopActive = true;
         Task.Run(() =>
         {

@@ -16,7 +16,6 @@ namespace BeatLED_Remastered.Lighting
         private int id { get; set; }
 
         private BeatmapService beatmapService { get; }
-        private bool customColor = false;
         private BeatmapEventType type { get; }
         private BeatmapLightEvent lightEvent { get; set; }
         private long lastEventTime = 0;
@@ -31,53 +30,34 @@ namespace BeatLED_Remastered.Lighting
 
         public void ApplyEvent(BeatmapLightEvent beatmapEvent)
         {
-            if (beatmapEvent.Type == type && (beatmapEvent.LightIds is null || beatmapEvent.LightIds.Count() == 0 || beatmapEvent.LightIds.Any(i => i == id)))
-            {
-                lightEvent = beatmapEvent;
-                lastEventTime = System.Environment.TickCount64;
-                if (!customColor && (beatmapEvent.Color is not null || beatmapEvent.Gradient is not null))
-                    customColor = true;
+            if (beatmapEvent.Type != type || (beatmapEvent.LightIds is not null && beatmapEvent.LightIds.Length > 0 && !beatmapEvent.LightIds.Contains(id)))
+                return;
 
-                if (customColor)
+            lightEvent = beatmapEvent;
+            lastEventTime = System.Environment.TickCount64;
+            fadeDuration = DefaultFadeDuration;
+
+            if (beatmapEvent.Gradient is not null)
+            {
+                lastColor = RGB.FromBeatSaberColor(beatmapEvent.Gradient.StartColor) ?? targetColor;
+                targetColor = RGB.FromBeatSaberColor(beatmapEvent.Gradient.EndColor) ?? targetColor;
+                return;
+            }
+
+            RGB? eventColor = beatmapEvent.Color is not null
+                ? RGB.FromBeatSaberColor(beatmapEvent.Color)
+                : beatmapEvent.EventColor switch
                 {
-                    if (beatmapEvent.Color is not null)
-                    {
-                        var c = RGB.FromBeatSaberColor(beatmapEvent.Color);
-                        if (c is not null)
-                        {
-                            if (targetColor != c)
-                            {
-                                lastColor = targetColor ?? c;
-                                targetColor = c;
-                                lightEvent.Action = BeatmapEventAction.FADE;
-                                fadeDuration = beatmapEvent.Value;
-                            }
-                        }
-                    }
-                    if (beatmapEvent.Gradient is not null)
-                    {
-                        lastColor = RGB.FromBeatSaberColor(beatmapEvent.Gradient.StartColor) ?? targetColor;
-                        targetColor = RGB.FromBeatSaberColor(beatmapEvent.Gradient.EndColor) ?? targetColor;
-                    }
-                }
-                else
-                {
-                    if (beatmapEvent.Value >= 1 && beatmapEvent.Value <= 4)
-                    {
-                        lastColor = targetColor;
-                        targetColor = beatmapService.Color0;
-                    }
-                    else if (beatmapEvent.Value >= 5 && beatmapEvent.Value <= 8)
-                    {
-                        lastColor = targetColor;
-                        targetColor = beatmapService.Color1;
-                    }
-                    else if (beatmapEvent.Value >= 9 && beatmapEvent.Value <= 12)
-                    {
-                        lastColor = targetColor;
-                        targetColor = beatmapService.White;
-                    }
-                }
+                    EventColor.PRIMARY => beatmapService.Color1,
+                    EventColor.SECONDARY => beatmapService.Color0,
+                    EventColor.WHITE => beatmapService.White,
+                    _ => null
+                };
+
+            if (eventColor is not null)
+            {
+                lastColor = targetColor ?? eventColor;
+                targetColor = eventColor;
             }
         }
 
@@ -88,11 +68,13 @@ namespace BeatLED_Remastered.Lighting
             if (lightEvent.Gradient is not null)
             {
                 var gradient = lightEvent.Gradient;
-                long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
-                float gradientProgress = Math.Max(0, 1 - (float)elapsedTime / gradient.Duration);
+                long elapsedTime = System.Environment.TickCount64 - lastEventTime;
+                float gradientProgress = gradient.Duration <= 0
+                    ? 1
+                    : Math.Clamp((float)elapsedTime / gradient.Duration, 0, 1);
                 RGB startColor = RGB.FromBeatSaberColor(gradient.StartColor) ?? new();
                 RGB endColor = RGB.FromBeatSaberColor(gradient.EndColor) ?? new();
-                Color = endColor.Interpolate(startColor, gradientProgress);
+                Color = startColor.Interpolate(endColor, gradientProgress);
                 return;
             }
             if (targetColor is null)
@@ -119,7 +101,7 @@ namespace BeatLED_Remastered.Lighting
                 case BeatmapEventAction.FADE:
                     {
                         long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
-                        float fadeProgress = Math.Max(0, 1 - (float)elapsedTime / DefaultFlashDuration);
+                        float fadeProgress = Math.Max(0, 1 - (float)elapsedTime / fadeDuration);
                         Color = targetColor * fadeProgress;
                         break;
                     }
@@ -131,9 +113,7 @@ namespace BeatLED_Remastered.Lighting
                             break;
                         }
                         long elapsedTime = (System.Environment.TickCount64 - lastEventTime);
-                        float transitionProgress = Math.Max(0, 1 - (float)elapsedTime / DefaultFlashDuration);
-
-
+                        float transitionProgress = Math.Clamp((float)elapsedTime / fadeDuration, 0, 1);
                         Color = lastColor.Interpolate(targetColor, transitionProgress);
                         break;
                     }

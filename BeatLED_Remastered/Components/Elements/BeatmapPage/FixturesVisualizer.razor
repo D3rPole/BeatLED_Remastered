@@ -1,7 +1,11 @@
 ﻿@using BeatLED_Remastered.Lighting
+@using BeatLED_Remastered.Lighting.Fixtures
 @using BeatLED_Remastered.Services
+@using System.Globalization
+@using System.Text
 @using Color = MudBlazor.Color
 @inject BeatmapService beatmapService
+@implements IDisposable
 
 <div class="fixtures-visualizer">
     <div class="fixtures-heading">
@@ -9,13 +13,13 @@
             <MudText Typo="Typo.h4">Environment fixtures</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary">Live color output for the selected environment.</MudText>
         </div>
-        @if (fixtures is { Count: > 0 })
+        @if (fixtures.Count > 0)
         {
             <span class="fixtures-count">@fixtures.Count fixtures</span>
         }
     </div>
 
-    @if (fixtures is null || fixtures.Count == 0)
+    @if (fixtures.Count == 0)
     {
         <MudPaper Class="fixtures-empty-state" Elevation="0">
             <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Color="Color.Primary" Size="Size.Large" />
@@ -28,17 +32,150 @@
         <div class="fixtures-grid">
             @foreach (var fixture in fixtures)
             {
-                <FixtureVisualizer Fixture="@fixture" />
+                <MudCard Class="fixture-visualizer-card" Elevation="0" @key="fixture">
+                    <MudCardContent>
+                        <div class="fixture-visualizer-heading">
+                            <div class="fixture-title">
+                                <MudText Class="fixture-role-title" Typo="Typo.subtitle1">@GetFixtureKindLabel(fixture)</MudText>
+                                <span class="fixture-type-indicator">@fixture.Type</span>
+                            </div>
+                            <div class="fixture-live-values">
+                                @if (fixture is LaserFixture laser)
+                                {
+                                    <span class="fixture-live-value">Speed: @laser.LaserSpeed.ToString("0.##", CultureInfo.InvariantCulture)</span>
+                                }
+                                <span class="fixture-lamp-count">@fixture.Lamps.Length @(fixture.Lamps.Length == 1 ? "lamp" : "lamps")</span>
+                            </div>
+                        </div>
+                        <div class="fixture-color-track" role="img" aria-label="@($"{GetFixtureKindLabel(fixture)} light output")" style="@GetColorTrackStyle(fixture)"></div>
+                    </MudCardContent>
+                </MudCard>
             }
         </div>
     }
 </div>
 
 @code {
-    List<BaseFixture> fixtures;
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(50);
+
+    private List<BaseFixture> fixtures = [];
+    private CancellationTokenSource? renderCancellation;
+
     protected override void OnInitialized()
     {
-        fixtures = new(beatmapService?.Scene ?? []);
-        base.OnInitialized();
+        RefreshFixtures();
+        beatmapService.OnBeatmapStartedPlaying += BeatmapService_OnBeatmapStartedPlaying;
+        beatmapService.OnBeatmapStoppedPlaying += BeatmapService_OnBeatmapStoppedPlaying;
+        beatmapService.OnBeatmapPauseChanged += BeatmapService_OnBeatmapPauseChanged;
+
+        if (beatmapService.IsPlaying)
+            StartRenderLoop();
+    }
+
+    private void BeatmapService_OnBeatmapStartedPlaying() => _ = InvokeAsync(() =>
+    {
+        RefreshFixtures();
+        StartRenderLoop();
+        StateHasChanged();
+    });
+
+    private void BeatmapService_OnBeatmapStoppedPlaying() => _ = InvokeAsync(() =>
+    {
+        StopRenderLoop();
+        StateHasChanged();
+    });
+
+    private void BeatmapService_OnBeatmapPauseChanged(bool paused) => _ = InvokeAsync(() =>
+    {
+        if (paused)
+            StopRenderLoop();
+        else
+            StartRenderLoop();
+        StateHasChanged();
+    });
+
+    private void RefreshFixtures() => fixtures = beatmapService.Scene?.ToList() ?? [];
+
+    private void StartRenderLoop()
+    {
+        if (renderCancellation is not null)
+            return;
+
+        renderCancellation = new CancellationTokenSource();
+        _ = RefreshRenderLoopAsync(renderCancellation);
+    }
+
+    private void StopRenderLoop()
+    {
+        var cancellation = renderCancellation;
+        renderCancellation = null;
+        cancellation?.Cancel();
+    }
+
+    private async Task RefreshRenderLoopAsync(CancellationTokenSource cancellation)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(RefreshInterval);
+            while (await timer.WaitForNextTickAsync(cancellation.Token))
+                await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(renderCancellation, cancellation))
+                renderCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private static string GetFixtureKindLabel(BaseFixture fixture)
+    {
+        if (fixture.FixtureKind == EnvironmentType.RotatingLightsLeft)
+            return "Left laser";
+        if (fixture.FixtureKind == EnvironmentType.RotatingLightsRight)
+            return "Right laser";
+        if (fixture.FixtureKind == EnvironmentType.Rings)
+            return "Ring";
+
+        string name = fixture.Name;
+        if (name.Contains("back", StringComparison.OrdinalIgnoreCase))
+            return "Back light";
+        if (name.Contains("center", StringComparison.OrdinalIgnoreCase))
+            return "Center light";
+        return "Light";
+    }
+
+    private static string GetColorTrackStyle(BaseFixture fixture)
+    {
+        var lamps = fixture.Lamps;
+        if (lamps.Length == 0)
+            return string.Empty;
+
+        var gradient = new StringBuilder("linear-gradient(to right, ");
+        for (int i = 0; i < lamps.Length; i++)
+        {
+            if (i > 0)
+                gradient.Append(", ");
+
+            double start = i * 100.0 / lamps.Length;
+            double end = (i + 1) * 100.0 / lamps.Length;
+            string color = lamps[i].Color.ToHex();
+            gradient.Append(color).Append(' ')
+                .Append(start.ToString("0.###", CultureInfo.InvariantCulture)).Append("% ")
+                .Append(end.ToString("0.###", CultureInfo.InvariantCulture)).Append('%');
+        }
+
+        return $"background: {gradient})";
+    }
+
+    public void Dispose()
+    {
+        beatmapService.OnBeatmapStartedPlaying -= BeatmapService_OnBeatmapStartedPlaying;
+        beatmapService.OnBeatmapStoppedPlaying -= BeatmapService_OnBeatmapStoppedPlaying;
+        beatmapService.OnBeatmapPauseChanged -= BeatmapService_OnBeatmapPauseChanged;
+        StopRenderLoop();
     }
 }

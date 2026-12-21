@@ -57,13 +57,13 @@ namespace BeatmapPlayer.Beatsaber
             if (action >= 1 && action <= 4)
             {
                 EventColor = EventColor.SECONDARY;
-                Action = (BeatmapEventAction)action;
+                Action = DecodeAction(action);
                 return;
             }
             if (action >= 5 && action <= 8)
             {
                 EventColor = EventColor.PRIMARY;
-                Action = (BeatmapEventAction)(action - 4);
+                Action = DecodeAction(action - 4);
                 return;
             }
             if (action > 12)
@@ -72,8 +72,17 @@ namespace BeatmapPlayer.Beatsaber
             }
 
             EventColor = EventColor.WHITE;
-            Action = (BeatmapEventAction)(action - 8);
+            Action = DecodeAction(action - 8);
         }
+
+        private static BeatmapEventAction DecodeAction(int action) => action switch
+        {
+            1 => BeatmapEventAction.ON,
+            2 => BeatmapEventAction.FLASH,
+            3 => BeatmapEventAction.FADE,
+            4 => BeatmapEventAction.TRANSITION,
+            _ => BeatmapEventAction.OFF
+        };
 
         public override string ToString()
         {

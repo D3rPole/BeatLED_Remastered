@@ -238,7 +238,7 @@ namespace BeatmapPlayer.Beatsaber
                     return;
                 }
 
-                while (events[currentEventIndex].Time < time)
+                while (events[currentEventIndex].Time <= time)
                 {
                     OnBeatmapEvent?.Invoke(new BeatmapEventArgs(CurrentBeatmap.BeatmapLightEvents[currentEventIndex]));
                     currentEventIndex++;

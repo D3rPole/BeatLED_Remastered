@@ -27,12 +27,14 @@ public class BeatSaverService
         string downloadLink = $"https://r2cdn.beatsaver.com/{beatmap.LatestVersion.Hash}.zip";
         // Read on every download, so a beatmap folder changed in Settings applies without a restart.
         var config = configService.GetSettings();
-        string destinationDir = CleanPathName(Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}"));
-        string tempZipPath = CleanPathName(Path.Combine(config.General.BeatmapDirectory, "downloads", $"{beatmap.ID} {beatmap.Name}.zip"));
+        string downloadsDirectory = Path.Combine(config.General.BeatmapDirectory, "downloads");
+        Directory.CreateDirectory(downloadsDirectory);
+        string folderName = CreateSafeFolderName(beatmap.ID, beatmap.Name);
+        string destinationDir = Path.Combine(downloadsDirectory, folderName);
+        string tempZipPath = Path.Combine(downloadsDirectory, $"{Guid.NewGuid():N}.zip");
         try
         {
-
-            HttpClient httpClient = new();
+            using HttpClient httpClient = new();
             using (var response = await httpClient.GetAsync(downloadLink, HttpCompletionOption.ResponseHeadersRead))
             {
                 response.EnsureSuccessStatusCode();
@@ -67,13 +69,34 @@ public class BeatSaverService
         }
     }
 
-    public string CleanPathName(string fileName)
+    private static string CreateSafeFolderName(string id, string name)
     {
-        if (string.IsNullOrEmpty(fileName))
-            return fileName;
+        char[] invalidFileNameChars = Path.GetInvalidFileNameChars();
+        string safeId = SanitizeFileNamePart(id, invalidFileNameChars);
+        string safeName = SanitizeFileNamePart(name, invalidFileNameChars);
+        const int maxNameLength = 120;
+        if (safeName.Length > maxNameLength)
+            safeName = safeName[..maxNameLength].TrimEnd(' ', '.');
 
-        char[] invalidChars = Path.GetInvalidPathChars();
+        if (string.IsNullOrEmpty(safeName))
+            safeName = "Beatmap";
+        if (string.IsNullOrEmpty(safeId))
+            safeId = "map";
 
-        return string.Concat(fileName.Where(c => !invalidChars.Contains(c)));
+        return $"{safeId} {safeName}";
+    }
+
+    private static string SanitizeFileNamePart(string value, char[] invalidFileNameChars)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var safeName = new string(value
+            .Select(character => char.IsControl(character) || invalidFileNameChars.Contains(character) ? '_' : character)
+            .ToArray())
+            .Trim()
+            .TrimEnd('.');
+
+        return safeName;
     }
 }

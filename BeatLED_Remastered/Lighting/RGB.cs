@@ -107,7 +107,7 @@ namespace BeatLED_Remastered.Lighting
         {
             if (color is null)
                 return null;
-            return new RGB(color.R, color.G, color.B);
+            return new RGB(color.R * color.A, color.G * color.A, color.B * color.A);
         }
 
         public static RGB FromHsv(double h, double s, double v)
