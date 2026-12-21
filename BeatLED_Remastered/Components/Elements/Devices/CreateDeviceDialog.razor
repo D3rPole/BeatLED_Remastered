@@ -4,15 +4,15 @@
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Services
 @inject DeviceService DeviceService
-<MudDialog Style="width:500px; min-height: 400px">
+<MudDialog Style="width: min(520px, 92vw);">
     <DialogContent>
-        <MudTabs>
+        <MudTabs Elevation="0" Rounded="true">
             @if(deviceTypeData is not null)
             {
                 @foreach (var deviceType in deviceTypeData)
                 {
                     <MudTabPanel Text="@deviceType.Name">
-                        <div class="ma-2">
+                        <div class="pt-4 pb-2">
                             <DynamicComponent @ref="creationComponent" Type="@deviceType.CreateDeviceForm"></DynamicComponent>
                         </div>
                     </MudTabPanel>
@@ -21,8 +21,8 @@
         </MudTabs>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CreateDevice" Variant="Variant.Filled" Color="Color.Success">Create</MudButton>
-        <MudButton OnClick="CancelCreation" Variant="Variant.Filled" Color="Color.Error">Cancel</MudButton>
+        <MudButton OnClick="CancelCreation" Variant="Variant.Text">Cancel</MudButton>
+        <MudButton OnClick="CreateDevice" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Create</MudButton>
     </DialogActions>
 </MudDialog>
 

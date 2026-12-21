@@ -1,22 +1,21 @@
+/* The surrounding tab already provides the page padding, so this component adds none. */
 .fixtures-visualizer {
     display: flex;
     flex-direction: column;
     min-height: 100%;
-    gap: 18px;
-    padding: 16px;
+    gap: var(--bl-gap);
 }
 
 .fixtures-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 12px;
+    gap: var(--bl-gap-md);
+    padding-bottom: var(--bl-gap-md);
     border-bottom: 1px solid var(--mud-palette-divider);
 }
 
-.fixtures-count,
-.fixture-lamp-count {
+.fixtures-count {
     flex: 0 0 auto;
     padding: 4px 10px;
     border: 1px solid var(--mud-palette-divider);
@@ -29,28 +28,25 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     align-content: start;
-    gap: 12px;
+    gap: var(--bl-gap-md);
 }
 
-.fixtures-empty-state {
+.fixtures-visualizer ::deep .fixtures-empty-state {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--bl-gap-sm);
     min-height: 220px;
     padding: 24px;
+    border: 1px dashed var(--mud-palette-divider);
+    border-radius: var(--bl-radius);
     text-align: center;
-    background: var(--mud-palette-background);
+    background: transparent;
 }
 
 @media (max-width: 600px) {
-    .fixtures-visualizer {
-        gap: 12px;
-        padding: 10px;
-    }
-
     .fixtures-heading {
         align-items: flex-start;
     }

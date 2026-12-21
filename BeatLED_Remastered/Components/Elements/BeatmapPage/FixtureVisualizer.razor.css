@@ -1,22 +1,26 @@
-.fixture-visualizer-card {
+.fixture-visualizer {
+    min-width: 0;
+}
+
+.fixture-visualizer ::deep .fixture-visualizer-card {
     min-width: 0;
     border: 1px solid var(--mud-palette-divider);
-    border-radius: 10px;
+    border-radius: var(--bl-radius-sm);
     background: var(--mud-palette-surface);
 }
 
-.fixture-visualizer-card ::deep .mud-card-content {
+.fixture-visualizer ::deep .mud-card-content {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 14px;
+    gap: var(--bl-gap-md);
+    padding: var(--bl-panel-padding);
 }
 
 .fixture-visualizer-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--bl-gap-md);
 }
 
 .fixture-color-track {
@@ -31,4 +35,13 @@
     display: block;
     width: 100%;
     height: 100%;
+}
+
+.fixture-lamp-count {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 999px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8rem;
 }

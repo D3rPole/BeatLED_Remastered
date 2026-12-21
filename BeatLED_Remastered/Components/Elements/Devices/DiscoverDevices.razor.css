@@ -1,0 +1,27 @@
+.discover-state {
+    display: flex;
+    min-height: 220px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bl-gap-sm);
+    text-align: center;
+}
+
+.discover-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 60vh;
+    gap: var(--bl-gap-sm);
+    --bl-bleed: 24px; /* MudDialog content padding */
+}
+
+.discover-item {
+    display: flex;
+    align-items: center;
+    gap: var(--bl-gap-md);
+    padding: var(--bl-gap-sm) var(--bl-gap-md);
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: var(--bl-radius-sm);
+    background: var(--mud-palette-background);
+}

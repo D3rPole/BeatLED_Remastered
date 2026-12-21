@@ -2,9 +2,11 @@
 @using MudBlazor
 @using MudBlazor.Utilities
 @using Lighting
-<LabeledSlider Max="1.0f" Min="0.0f" Step="0.01f" Precision="0" DisplayMultiplier="100" Unit="%" Label="DutyCycle" @bind-Value="@strobeEffect.DutyCycle" />
-<LabeledSlider Max="10.0f" Min="1.0f" Step="0.01f" Precision="2" Unit="Hz" Label="Frequency" @bind-Value="@strobeEffect.Speed" />
-<MudColorPicker Label="Color" @bind-Value="@mudColor" />
+<div class="effect-config">
+    <LabeledSlider Max="1.0f" Min="0.0f" Step="0.01f" Precision="0" DisplayMultiplier="100" Unit="%" Label="Duty cycle" @bind-Value="@strobeEffect.DutyCycle" />
+    <LabeledSlider Max="10.0f" Min="1.0f" Step="0.01f" Precision="2" Unit="Hz" Label="Frequency" @bind-Value="@strobeEffect.Speed" />
+    <MudColorPicker Label="Color" @bind-Value="@mudColor" />
+</div>
 
 @code {
     [Parameter, EditorRequired]

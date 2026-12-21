@@ -4,61 +4,70 @@
 @using BeatLED_Remastered.Connectivity.WLED
 @inject IDialogService DialogService
 
-<MudCard>
-    <MudCardHeader onclick="@HeaderClicked" Class="d-flex align-content-center">
-        <MudImage Class="mr-2" Style="width:50px;" Src="@WLED.LogoPath" />
-        <MudText Typo="Typo.h5">@WLED.Name</MudText>
-        <div class="d-flex flex-grow-1">
-            <FPS Device="@WLED" />
-        </div>
-        <MudText Align="Align.Center">@WLED.IPAddress:@WLED.Port</MudText>
-        <MudIcon Icon="@(collapsed? Icons.Material.Filled.ArrowDropDown: Icons.Material.Filled.ArrowDropUp)" />
-    </MudCardHeader>
-    <MudCollapse Expanded="@(!collapsed)">
-        <MudDivider />
-        <MudCardContent Class="pa-2 d-flex">
-            <MudContainer class="mb-6 flex-grow">
-                <MudTextField Class="ma-2" @bind-Value="@WLED.Name" Label="Name"></MudTextField>
-                <div class="d-flex ma-2">
-                    <MudTextField Class="flex-grow-1 mr-2" @bind-Value="@WLED.IPAddress" Label="IP-Address"></MudTextField>
-                    <MudNumericField @bind-Value="@WLED.Port" Label="Port"></MudNumericField>
-                </div>
-                <MudNumericField Class="ma-2" @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
-                <MudNumericField Class="ma-2" @bind-Value="@WLED.RefreshRate" Label="Refresh rate"></MudNumericField>
-                <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" WledVariant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
-                <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Class="ml-2" Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
-            </MudContainer>
-            <MudDivider Vertical="true" FlexItem="true" />
-            <MudContainer>
-                <MudText Typo="@Typo.h5" Class="mb-2 mt-1">Segments</MudText>
-                @if (WLED.Segments is not null && WLED.Segments.Count > 0)
-                {
-                    <div class="mb-6" style="height:300px;overflow-y: auto;">
-                        <MudDivider />
-                        @foreach (Segment segment in WLED.Segments)
-                        {
-                            <MudContainer Class="mb-4 mt-4 d-flex align-center">
-                                <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
-                                <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1 mr-2" @bind-Value="@segment.Stop" Label="End LED"></MudNumericField>
-                                <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" Class="flex-grow-1 mr-8" @bind-Value="@segment.Reverse" Label="Reversed"></MudCheckBox>
-                                <MudIconButton Variant="Variant.Filled" Style="height:fit-content;" Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.Delete" />
-                            </MudContainer>
-                            <MudDivider />
-                        }
+<div class="wled-device">
+    <MudCard Elevation="0">
+        <MudCardHeader onclick="@HeaderClicked" Class="wled-device-header">
+            <MudImage Class="wled-device-logo" Src="@WLED.LogoPath" Alt="WLED" />
+            <div class="wled-device-title">
+                <MudText Typo="Typo.h6" Class="mud-typography-nowrap">@WLED.Name</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@WLED.IPAddress:@WLED.Port</MudText>
+            </div>
+            <div class="wled-device-status">
+                <FPS Device="@WLED" />
+            </div>
+            <MudIcon Icon="@(collapsed ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ExpandLess)" Color="Color.Secondary" />
+        </MudCardHeader>
+        <MudCollapse Expanded="@(!collapsed)">
+            <MudDivider />
+            <MudCardContent Class="wled-device-content">
+                <section class="wled-device-section">
+                    <MudText Typo="Typo.subtitle1" Class="wled-device-section-title">Connection</MudText>
+                    <MudTextField @bind-Value="@WLED.Name" Label="Name"></MudTextField>
+                    <div class="wled-device-row">
+                        <MudTextField Class="flex-grow-1" @bind-Value="@WLED.IPAddress" Label="IP-Address"></MudTextField>
+                        <MudNumericField Class="wled-device-port" @bind-Value="@WLED.Port" Label="Port"></MudNumericField>
                     </div>
-                }
-                else
-                {
-                    <div class="mb-6 d-flex flex-column align-center" style="height:300px;width:100%">
-                        <MudIcon Class="mb-2 mt-8" Icon="@Icons.Material.Filled.Error" />
-                        <MudText>No Segments</MudText>
+                    <div class="wled-device-row">
+                        <MudNumericField @bind-Value="@WLED.LEDCount" Label="LED Count"></MudNumericField>
+                        <MudNumericField @bind-Value="@WLED.RefreshRate" Label="Refresh rate"></MudNumericField>
                     </div>
-                }
-                <MudButton Color="Color.Surface" Variant="Variant.Filled" OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New Segment</MudButton>
-            </MudContainer>
-        </MudCardContent>
-    </MudCollapse>
-</MudCard>
+                    <div class="wled-device-actions">
+                        <MudButton onclick="@(() => DeleteClicked.InvokeAsync(WLED))" Color="Color.Error" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.DeleteOutline">Delete</MudButton>
+                        <MudButton onclick="@(() => DeviceChanged.InvokeAsync(WLED))" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+                    </div>
+                </section>
+                <section class="wled-device-section">
+                    <div class="wled-device-section-heading">
+                        <MudText Typo="Typo.subtitle1">Segments</MudText>
+                        <MudButton Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" OnClick="NewSegmentClicked" StartIcon="@Icons.Material.Filled.Add">New segment</MudButton>
+                    </div>
+                    @if (WLED.Segments is not null && WLED.Segments.Count > 0)
+                    {
+                        <div class="wled-segment-list bl-scroll">
+                            @foreach (Segment segment in WLED.Segments)
+                            {
+                                <div class="wled-segment">
+                                    <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1" @bind-Value="@segment.Start" Label="Start LED"></MudNumericField>
+                                    <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1" @bind-Value="@segment.Stop" Label="End LED"></MudNumericField>
+                                    <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" @bind-Value="@segment.Reverse" Label="Reversed" Color="Color.Primary"></MudCheckBox>
+                                    <MudIconButton Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.DeleteOutline" aria-label="@($"Remove segment {segment.Start} - {segment.Stop}")" />
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="wled-segment-empty">
+                            <MudIcon Icon="@Icons.Material.Filled.ViewWeek" Color="Color.Primary" Size="Size.Large" />
+                            <MudText>No segments</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Add a segment to split this strip into zones.</MudText>
+                        </div>
+                    }
+                </section>
+            </MudCardContent>
+        </MudCollapse>
+    </MudCard>
+</div>
 
 @code {
     [Parameter]

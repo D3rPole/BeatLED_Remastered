@@ -5,38 +5,37 @@
 @using BeatmapPlayer.Beatsaber
 @inject BeatmapService beatmapService
 
-<div class="ma-4">
-    <MudCard>
-        <MudText>Mapping type</MudText>
-        <MudRadioGroup Class="ma-2" T="Type" Placeholder="Mapping type" @bind-Value="@selectedMapping">
+<div class="new-mapping">
+    <section class="new-mapping-section">
+        <MudText Typo="Typo.subtitle2" Color="MudBlazor.Color.Secondary">Mapping type</MudText>
+        <MudRadioGroup T="Type" Placeholder="Mapping type" @bind-Value="@selectedMapping">
             @foreach (var item in MappingType)
             {
-                <MudRadio Value="@item.Item1">@item.Item2</MudRadio>
+                <MudRadio Value="@item.Item1" Color="MudBlazor.Color.Primary">@item.Item2</MudRadio>
             }
         </MudRadioGroup>
-    </MudCard>
-    <MudCard>
-        <MudText>Fixture</MudText>
-        <MudRadioGroup Class="ma-2" Placeholder="Fixture" T="EnvironmentItem" @bind-Value="@selectedFixture">
-            @foreach (var environment in Environment)
-            {
-                <MudRadio Value="@environment">@environment.name</MudRadio>
-            }
-        </MudRadioGroup>
-    </MudCard>
-    <div class="d-flex flex-row">
+    </section>
+    <section class="new-mapping-section">
+        <MudText Typo="Typo.subtitle2" Color="MudBlazor.Color.Secondary">Fixture</MudText>
+        <div class="new-mapping-fixtures">
+            <MudRadioGroup Placeholder="Fixture" T="EnvironmentItem" @bind-Value="@selectedFixture">
+                @foreach (var environment in Environment)
+                {
+                    <MudRadio Value="@environment" Color="MudBlazor.Color.Primary">@environment.name</MudRadio>
+                }
+            </MudRadioGroup>
+        </div>
+    </section>
+    <div class="new-mapping-actions">
+        <MudButton Variant="Variant.Text"
+                   OnClick="Cancel">
+            Cancel
+        </MudButton>
         <MudButton Variant="Variant.Filled"
-                   Class="ma-2"
                    Color="MudBlazor.Color.Primary"
                    OnClick="CreateMapping"
                    Disabled="@(selectedMapping is null || selectedFixture is null)">
             Create
-        </MudButton>
-        <MudButton Variant="Variant.Filled"
-                   Color="MudBlazor.Color.Error"
-                   Class="ma-2"
-                   OnClick="Cancel">
-            Cancel
         </MudButton>
     </div>
 </div>

@@ -1,10 +1,14 @@
-.fixture-mapping-card {
+.fixture-mapping {
     flex: 0 0 auto;
-    border: 1px solid var(--mud-palette-divider);
-    border-radius: 10px;
 }
 
-.fixture-mapping-card ::deep .mud-card-content {
+.fixture-mapping ::deep .fixture-mapping-card {
+    flex: 0 0 auto;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: var(--bl-radius-sm);
+}
+
+.fixture-mapping ::deep .mud-card-content {
     padding: 0;
 }
 
@@ -78,11 +82,14 @@
     line-height: 1.66;
 }
 
-.mapping-settings {
-    padding: 0 12px 12px !important;
+.fixture-mapping ::deep .mapping-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bl-gap-sm);
+    padding: 0 var(--bl-gap-md) var(--bl-gap-md) !important;
 }
 
-.mapping-description {
+.fixture-mapping ::deep .mapping-description {
     display: block;
 }
 
@@ -95,21 +102,19 @@
 
 .mapping-range-heading {
     justify-content: space-between;
-    margin-top: 6px;
 }
 
-.mapping-range-slider {
+.fixture-mapping ::deep .mapping-range-slider {
     padding: 4px 4px 6px;
 }
 
 .mapping-options {
     justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--bl-gap);
 }
 
 .mapping-blur-setting {
-    margin-top: 8px;
 }
 
 .slider-selection {

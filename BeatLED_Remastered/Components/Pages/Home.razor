@@ -18,7 +18,7 @@
             <MudText Typo="Typo.h6">Effect settings</MudText>
             <MudText Typo="Typo.caption" Color="Color.Secondary">Presets and selected effect options</MudText>
         </div>
-        <div class="home-panel-scroll">
+        <div class="home-panel-scroll bl-scroll">
             @if (selectedEffect == null)
             {
                 <div class="home-empty-state">
@@ -78,7 +78,7 @@
             <MudText Typo="Typo.h6">Effects</MudText>
             <MudText Typo="Typo.caption" Color="Color.Secondary">Choose an effect to configure</MudText>
         </div>
-        <div class="home-panel-scroll">
+        <div class="home-panel-scroll bl-scroll">
             @if (availableEffects is null)
             {
                 <MudText>No effects available.</MudText>
@@ -110,15 +110,15 @@
         </div>
         @if (devices is null)
         {
-            <div class="home-panel-scroll"><MudText>Loading devices...</MudText></div>
+            <div class="home-panel-scroll bl-scroll"><MudText>Loading devices...</MudText></div>
         }
         else if (devices.Count == 0)
         {
-            <div class="home-panel-scroll"><MudText>No devices found.</MudText></div>
+            <div class="home-panel-scroll bl-scroll"><MudText>No devices found.</MudText></div>
         }
         else
         {
-            <div class="home-devices-scroll">
+            <div class="home-devices-scroll bl-scroll">
                 <MudList SelectedValue="selectedDevice"
                          SelectedValueChanged="OnSelectedDeviceChanged"
                          T="Connectivity.IDevice">
@@ -144,7 +144,7 @@
                 <div class="home-segments">
                     <MudDivider />
                     <MudText Typo="Typo.subtitle2">@(selectedSegment is null ? "All segments" : "Segment (" + selectedSegment.Start + " - " + selectedSegment.Stop + ")")</MudText>
-                    <MudList T="Segment" @bind-SelectedValue="selectedSegment" Class="home-segment-list" Elevation="0">
+                    <MudList T="Segment" @bind-SelectedValue="selectedSegment" Class="home-segment-list bl-scroll" Elevation="0">
                         <MudListItem>
                             <div class="d-flex align-center">
                                 <MudIcon class="mr-2" Icon="@Icons.Material.Filled.Segment" />

@@ -1,0 +1,139 @@
+.wled-device ::deep .mud-card {
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: var(--bl-radius);
+    background: var(--mud-palette-surface);
+}
+
+.wled-device ::deep .wled-device-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: var(--bl-gap-md) var(--bl-panel-padding);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 120ms ease;
+}
+
+.wled-device ::deep .wled-device-header:hover {
+    background: var(--mud-palette-action-default-hover);
+}
+
+.wled-device ::deep .wled-device-logo {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.wled-device-title {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.wled-device-status {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.wled-device ::deep .wled-device-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 24px;
+    padding: var(--bl-panel-padding);
+}
+
+.wled-device-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: var(--bl-gap-md);
+}
+
+.wled-device-section + .wled-device-section {
+    padding-left: 24px;
+    border-left: 1px solid var(--mud-palette-divider);
+}
+
+.wled-device-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.wled-device ::deep .wled-device-section-title,
+.wled-device-section-heading ::deep .mud-typography {
+    font-weight: 600;
+}
+
+.wled-device-row {
+    display: flex;
+    gap: var(--bl-gap-md);
+}
+
+.wled-device ::deep .wled-device-port {
+    flex: 0 0 110px;
+}
+
+.wled-device-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--bl-gap-sm);
+}
+
+.wled-segment-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 300px;
+    gap: var(--bl-gap-sm);
+}
+
+.wled-segment {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 4px 8px 12px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: var(--bl-radius-sm);
+    background: var(--mud-palette-background);
+}
+
+.wled-segment-empty {
+    display: flex;
+    min-height: 180px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px dashed var(--mud-palette-divider);
+    border-radius: var(--bl-radius-sm);
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .wled-device ::deep .wled-device-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wled-device-section + .wled-device-section {
+        padding-top: 16px;
+        padding-left: 0;
+        border-top: 1px solid var(--mud-palette-divider);
+        border-left: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .wled-device-row,
+    .wled-segment {
+        flex-wrap: wrap;
+    }
+
+    .wled-device ::deep .wled-device-port {
+        flex: 1 1 110px;
+    }
+}

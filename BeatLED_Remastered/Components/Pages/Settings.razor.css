@@ -4,8 +4,8 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    gap: 12px;
-    padding: 16px;
+    gap: var(--bl-gap);
+    padding: var(--bl-page-padding);
     overflow: auto;
     background: var(--mud-palette-background);
 }
@@ -15,26 +15,27 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 12px;
+    gap: var(--bl-gap-md);
+    padding-bottom: var(--bl-gap-md);
     border-bottom: 1px solid var(--mud-palette-divider);
 }
 
-.settings-panel {
+/* MudPaper is a child component: its root only receives scoped styles through ::deep. */
+.settings-page ::deep .settings-panel {
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
-    gap: 16px;
-    padding: 18px !important;
+    gap: var(--bl-gap);
+    padding: var(--bl-panel-padding);
     border: 1px solid var(--mud-palette-divider);
-    border-radius: 12px;
+    border-radius: var(--bl-radius);
     background: var(--mud-palette-surface);
 }
 
 .settings-section-heading {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--bl-gap-md);
 }
 
 .settings-section-heading ::deep .mud-icon-root {
@@ -45,16 +46,4 @@
     display: flex;
     flex: 0 0 auto;
     justify-content: flex-end;
-    padding: 4px 2px 8px;
-}
-
-@media (max-width: 600px) {
-    .settings-page {
-        gap: 10px;
-        padding: 10px;
-    }
-
-    .settings-panel {
-        padding: 14px !important;
-    }
 }

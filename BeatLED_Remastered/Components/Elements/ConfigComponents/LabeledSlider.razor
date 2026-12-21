@@ -2,10 +2,11 @@
 
 @using MudBlazor
 
-<div class="d-flex flex-column gap-1">
-    <MudText Typo="Typo.subtitle2">
-        @Label: @Prefix@FormattedValue @Unit
-    </MudText>
+<div class="d-flex flex-column">
+    <div class="d-flex align-center justify-space-between gap-2">
+        <MudText Typo="Typo.subtitle2">@Label</MudText>
+        <MudText Typo="Typo.subtitle2" Color="Color.Primary" Style="font-variant-numeric: tabular-nums;">@Prefix@FormattedValue @Unit</MudText>
+    </div>
 
     <MudSlider T="T"
                Value="Value"

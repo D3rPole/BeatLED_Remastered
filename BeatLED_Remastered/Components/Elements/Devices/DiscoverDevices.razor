@@ -3,33 +3,47 @@
 @using BeatLED_Remastered.Services
 @inject DeviceService deviceService
 
-<MudDialog Style="width:500px;min-height:300px;max-height:90%;">
+<MudDialog Style="width: min(520px, 92vw);">
     <DialogContent>
         @if (discoveredDevices is null)
         {
-            <div class="d-flex flex-column align-items-center">
-                <MudText Align="Align.Center" Typo="Typo.h6">Discovering Devices...</MudText>
-                <MudProgressCircular Style="align-self:center;" Indeterminate="true" Color="Color.Primary" Size="Size.Large" Class="mt-4" />
+            <div class="discover-state">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+                <MudText Typo="Typo.h6">Discovering devices...</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Scanning your network for compatible LED controllers.</MudText>
             </div>
         }
         else if (discoveredDevices.Count == 0)
         {
-            <MudText Typo="Typo.h6">No Devices Found</MudText>
+            <div class="discover-state">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff" Color="Color.Primary" Size="Size.Large" />
+                <MudText Typo="Typo.h6">No devices found</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Make sure your devices are powered on and on the same network.</MudText>
+            </div>
         }
         else
         {
-            @foreach (var device in discoveredDevices)
-            {
-                <div class="d-flex align-center ma-2">
-                    <DiscoverDeviceItem Device="device" />
-                    <MudIconButton Style="height:fit-content;width:fit-content;" OnClick="@(() => AddDevice(device))" Disabled="@(savedDevices.Any(t => t.ID == device.ID))" Variant="Variant.Filled" Color="Color.Success" Icon="@Icons.Material.Filled.Add" />
-                </div>
-                <MudDivider />
-            }
+            <div class="discover-list bl-scroll">
+                @foreach (var device in discoveredDevices)
+                {
+                    bool added = savedDevices.Any(t => t.ID == device.ID);
+                    <div class="discover-item">
+                        <DiscoverDeviceItem Device="device" />
+                        @if (added)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text" Icon="@Icons.Material.Filled.Check">Added</MudChip>
+                        }
+                        else
+                        {
+                            <MudIconButton OnClick="@(() => AddDevice(device))" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Icon="@Icons.Material.Filled.Add" aria-label="@($"Add {device.Name}")" />
+                        }
+                    </div>
+                }
+            </div>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CloseDialog" Variant="Variant.Filled" Color="Color.Primary">Close</MudButton>
+        <MudButton OnClick="CloseDialog" Variant="Variant.Text">Close</MudButton>
     </DialogActions>
 </MudDialog>
 

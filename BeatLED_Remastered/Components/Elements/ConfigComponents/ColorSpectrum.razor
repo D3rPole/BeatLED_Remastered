@@ -5,9 +5,10 @@
 @using MudBlazor
 @using MudBlazor.Utilities
 @implements IDisposable
-<div class="pa-2" tabindex="0">
-    <MudText>@Label</MudText>
-    <div class="canvas-container mt-2">
+<div class="spectrum" tabindex="0">
+    <MudText Typo="Typo.subtitle2">@Label</MudText>
+    <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">Double-click the bar to add a color stop, drag stops to move them.</MudText>
+    <div class="canvas-container mt-3">
         <div class="layer-wrapper">
             <BECanvas Width="400" Height="10" @ref="_canvasReference"/>
 

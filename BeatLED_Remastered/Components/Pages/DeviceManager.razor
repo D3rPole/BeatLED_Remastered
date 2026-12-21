@@ -20,7 +20,7 @@
         }
     </div>
 
-    <div class="device-list">
+    <div class="device-list bl-scroll">
         @if (devices is null)
         {
             <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
@@ -35,7 +35,7 @@
         {
             @foreach (var device in devices)
             {
-                <div class="mb-3">
+                <div>
                     @{
                         Dictionary<string, object> paramaters = new()
                         {

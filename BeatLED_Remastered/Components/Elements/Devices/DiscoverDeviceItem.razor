@@ -1,14 +1,11 @@
 ﻿@using BeatLED_Remastered.Connectivity
-<MudContainer MaxWidth="@MaxWidth.Small" Class="d-flex align-center flex-grow pl-0 pr-0">
-    <MudImage Class="mr-2" Style="width:50px" Src="@Device.LogoPath" />
-    <div>
-        <MudText HtmlTag="strong">@Device.Name</MudText>
-        <div class="d-flex">
-            <MudText Style="width: 100px;" Typo="Typo.subtitle2">@Device.ToString()</MudText>
-            <MudText Typo="Typo.subtitle2">@($"{Device.Segments.Count} Segment{(Device.Segments.Count > 1 ? "s" : "")}")</MudText>
-        </div>
+<div class="d-flex align-center flex-grow-1 gap-3" style="min-width: 0;">
+    <MudImage Style="width: 40px; height: 40px; object-fit: contain; flex: 0 0 auto;" Src="@Device.LogoPath" />
+    <div style="min-width: 0;">
+        <MudText Typo="Typo.subtitle1" Class="mud-typography-nowrap" Style="font-weight: 600;">@Device.Name</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@Device.ToString() · @($"{Device.Segments.Count} Segment{(Device.Segments.Count > 1 ? "s" : "")}")</MudText>
     </div>
-</MudContainer>
+</div>
 
 @code {
     [Parameter]

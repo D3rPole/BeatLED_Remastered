@@ -12,7 +12,8 @@
 <MudLayout @onclick="NotifyClick" Class="fixed-layout">
     <MudAppBar Elevation="1">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-        <MudText Typo="Typo.h5" Class="ml-3">BeatLED</MudText>
+        <MudIcon Icon="@Icons.Material.Filled.GraphicEq" Color="Color.Primary" Class="ml-3" />
+        <MudText Typo="Typo.h5" Class="ml-2 beatled-brand">BeatLED</MudText>
         <MudSpacer />
         <BeatmapControlls />
         <MudIconButton OnClick="PlayToggle" Icon="@(DeviceService.IsRunning ? Icons.Material.Filled.Stop : Icons.Material.Filled.PlayArrow)" aria-label="@(DeviceService.IsRunning ? "Stop effects" : "Start effects")" />
@@ -27,6 +28,43 @@
     </MudMainContent>
 </MudLayout>
 <style>
+    /* Spacing scale used by every page and component:
+       page padding = panel padding = gap between panels = 16px,
+       gap between cards in a list / below a heading = 12px,
+       gap between small items (chips, rows, buttons) = 8px. */
+    :root {
+        --bl-page-padding: 16px;
+        --bl-panel-padding: 16px;
+        --bl-gap: 16px;
+        --bl-gap-md: 12px;
+        --bl-gap-sm: 8px;
+        --bl-radius: 12px;
+        --bl-radius-sm: 8px;
+        --bl-scrollbar: 8px; /* MudBlazor's ::-webkit-scrollbar width */
+    }
+
+    @@media (max-width: 600px) {
+        :root {
+            --bl-page-padding: 12px;
+            --bl-panel-padding: 12px;
+            --bl-gap: 12px;
+        }
+    }
+
+    /* Scroll area that keeps its content aligned with the content above it:
+       it extends into the parent's right padding (--bl-bleed) so the scrollbar sits there,
+       and keeps 2px around the content so focus rings are not clipped. */
+    .bl-scroll {
+        --bl-bleed: var(--bl-panel-padding);
+        min-height: 0;
+        margin-right: calc(-1 * var(--bl-bleed));
+        margin-left: -2px;
+        padding: 2px calc(var(--bl-bleed) - var(--bl-scrollbar)) 2px 2px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+    }
+
     .fixed-layout {
         height: 100vh;
         height: 100dvh;
@@ -54,7 +92,7 @@
     }
 
     .fixed-layout .mud-navmenu {
-        padding: 10px;
+        padding: var(--bl-gap-sm);
     }
 
     .fixed-layout .mud-nav-link {
@@ -92,6 +130,72 @@
     .fixed-layout .mud-tabs-tabbar .mud-tab {
         min-height: 54px;
         font-weight: 600;
+    }
+
+    .fixed-layout .mud-appbar .beatled-brand {
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+
+    .mud-dialog {
+        border: 1px solid var(--mud-palette-divider);
+        border-radius: 14px;
+    }
+
+    .mud-dialog .mud-dialog-title {
+        font-weight: 600;
+    }
+
+    /* Align the action buttons with the dialog content (MudBlazor insets content by 24px). */
+    .mud-dialog .mud-dialog-actions {
+        gap: var(--bl-gap-sm);
+        padding: var(--bl-gap-sm) 24px var(--bl-gap);
+    }
+
+    .mud-dialog .mud-button-root {
+        border-radius: 8px;
+        font-weight: 600;
+        text-transform: none;
+    }
+
+    .effect-config {
+        display: flex;
+        flex-direction: column;
+        gap: var(--bl-gap);
+    }
+
+    .effect-config-empty {
+        min-height: 180px;
+        align-items: center;
+        justify-content: center;
+        gap: var(--bl-gap-sm);
+        text-align: center;
+    }
+
+    #blazor-error-ui {
+        display: none;
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        z-index: 2000;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.6rem 3rem 0.7rem 1.25rem;
+        color: var(--mud-palette-error-text);
+        background: var(--mud-palette-error);
+        box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    #blazor-error-ui .reload {
+        color: inherit;
+        font-weight: 600;
+    }
+
+    #blazor-error-ui .dismiss {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.75rem;
+        cursor: pointer;
     }
 </style>
 

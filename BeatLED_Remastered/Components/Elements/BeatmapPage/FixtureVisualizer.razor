@@ -3,7 +3,8 @@
 @using Blazor.Extensions.Canvas.Canvas2D
 @using Color = MudBlazor.Color
 
-<MudCard Class="fixture-visualizer-card" Elevation="1">
+<div class="fixture-visualizer">
+<MudCard Class="fixture-visualizer-card" Elevation="0">
     @if (Fixture is null)
     {
         <MudCardContent>
@@ -23,6 +24,7 @@
         </MudCardContent>
     }
 </MudCard>
+</div>
 
     @code {
     [Parameter]

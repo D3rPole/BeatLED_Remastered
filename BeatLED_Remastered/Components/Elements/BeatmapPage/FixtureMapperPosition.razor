@@ -6,6 +6,7 @@
 @using MudBlazor.Extensions.Components
 @using MudBlazor.Extensions.Helper
 @using Nextended.Core.Contracts
+<div class="fixture-mapping">
 <MudCard Class="fixture-mapping-card" Elevation="0">
     <div class="mapping-card-header">
         <details class="mapping-details">
@@ -72,6 +73,7 @@
         <MudIconButton OnClick="@(() => OnRemoveMapping.InvokeAsync(Mapping))" Icon="@Icons.Material.Filled.DeleteOutline" Color="Color.Primary" aria-label="@($"Remove {Mapping.Name}")" />
     </div>
 </MudCard>
+</div>
 
     @code {
     [Parameter] public BaseFixtureMapping Mapping { get; set; }

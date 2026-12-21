@@ -3,18 +3,19 @@
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.WLED
 
-<div>
+<div class="d-flex flex-column gap-3">
     <MudTextField T="string"
                   @bind-Value="@device.Name"
                   Label="Name" />
-    <div class="d-flex mt-2 mb-2">
+    <div class="d-flex gap-3">
         <MudTextField T="string"
                       @bind-Value="@device.IPAddress"
                       Label="IP Address"
-                      Class="mr-2"/>
+                      Class="flex-grow-1" />
         <MudNumericField T="ushort"
                          @bind-Value="device.Port"
-                         Label="Port" />
+                         Label="Port"
+                         Style="max-width: 120px;" />
     </div>
     <MudNumericField T="int"
                      @bind-Value="@device.LEDCount"

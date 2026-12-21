@@ -1,20 +1,30 @@
 ﻿@using BeatLED_Remastered.Services
 @inject BeatmapService beatmapService
 
-<div class="d-flex align-center flex-row">
-    <MudIconButton OnClick="Prev"
-                   Icon="@Icons.Material.Filled.SkipPrevious"
-                   Disabled="@(!beatmapService.BeatmapActive)" />
-    <MudIconButton OnClick="Next"
-                   Icon="@Icons.Material.Filled.SkipNext"
-                   Disabled="@(!beatmapService.BeatmapActive)" />
-    <MudIconButton OnClick="Pause"
-                   Icon="@((beatmapService.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause))"
-                   Disabled="@(!beatmapService.BeatmapActive)" />
-    <MudIconButton OnClick="Stop"
-                   Icon="@Icons.Material.Filled.Stop"
-                   Disabled="@(!beatmapService.BeatmapActive)" />
-    <MudSlider Class="ml-2 mr-2"
+<div class="player">
+    <div class="player-buttons">
+        <MudIconButton OnClick="Prev"
+                       Size="Size.Small"
+                       Icon="@Icons.Material.Filled.SkipPrevious"
+                       Disabled="@(!beatmapService.BeatmapActive)"
+                       aria-label="Previous beatmap" />
+        <MudIconButton OnClick="Pause"
+                       Icon="@((beatmapService.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause))"
+                       Disabled="@(!beatmapService.BeatmapActive)"
+                       aria-label="@(beatmapService.IsPaused ? "Resume beatmap" : "Pause beatmap")" />
+        <MudIconButton OnClick="Next"
+                       Size="Size.Small"
+                       Icon="@Icons.Material.Filled.SkipNext"
+                       Disabled="@(!beatmapService.BeatmapActive)"
+                       aria-label="Next beatmap" />
+        <MudIconButton OnClick="Stop"
+                       Size="Size.Small"
+                       Icon="@Icons.Material.Filled.Stop"
+                       Disabled="@(!beatmapService.BeatmapActive)"
+                       aria-label="Stop beatmap" />
+    </div>
+    <MudSlider Class="player-slider"
+               Color="Color.Primary"
                Min="0"
                Max="1"
                Step="0.01"
@@ -27,33 +37,36 @@
 
     @if (beatmapService.BeatmapActive)
     {
-        <MudText Style="width:300px;">
+        <MudText Typo="Typo.body2" Class="player-time">
             @ToTime(beatmapService.CurrentTime) / @ToTime(beatmapService.Duration)
         </MudText>
     }
     else
     {
-        <MudText Style="width:300px;">
+        <MudText Typo="Typo.body2" Class="player-time">
             00:00 / 00:00
         </MudText>
     }
-    @if (beatmapService.CurrentBeatmap is null)
-    {
-        <MudIcon Style="width:50px;height:50px;" Icon="@Icons.Material.Filled.MusicOff" />
-        <div class="pl-2" style="width: 400px;">
-            <MudText Class="mud-text-nowrap">Nothing is playing</MudText>
-            <MudText Class="mud-text-nowrap" Typo="Typo.caption">Nothing is playing</MudText>
-        </div>
-    }
-    else
-    {
-
-        <MudImage Style="width:50px;height:50px;" Src="@($"data:image/png;base64,{@beatmapService.CurrentBeatmap.ThumbnailBase64}")" />
-        <div class="pl-2" style="width: 400px;">
-            <MudText Class="mud-text-nowrap">@beatmapService.CurrentBeatmap.Title</MudText>
-            <MudText Class="mud-text-nowrap" Typo="Typo.caption">@beatmapService.CurrentBeatmap.Artist</MudText>
-        </div>
-    }
+    <div class="player-now-playing">
+        @if (beatmapService.CurrentBeatmap is null)
+        {
+            <div class="player-cover player-cover-empty">
+                <MudIcon Icon="@Icons.Material.Filled.MusicOff" />
+            </div>
+            <div class="player-meta">
+                <MudText Typo="Typo.body2" Class="mud-typography-nowrap">Nothing is playing</MudText>
+                <MudText Class="mud-typography-nowrap" Typo="Typo.caption">Pick a beatmap to start</MudText>
+            </div>
+        }
+        else
+        {
+            <MudImage Class="player-cover" Src="@($"data:image/png;base64,{@beatmapService.CurrentBeatmap.ThumbnailBase64}")" Alt="Cover" />
+            <div class="player-meta">
+                <MudText Typo="Typo.body2" Class="mud-typography-nowrap" Style="font-weight: 600;">@beatmapService.CurrentBeatmap.Title</MudText>
+                <MudText Class="mud-typography-nowrap" Typo="Typo.caption">@beatmapService.CurrentBeatmap.Artist</MudText>
+            </div>
+        }
+    </div>
 </div>
 
 @code {

@@ -4,10 +4,10 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding: 12px;
+    padding: var(--bl-panel-padding);
     overflow: hidden;
     border: 1px solid var(--mud-palette-divider);
-    border-radius: 12px;
+    border-radius: var(--bl-radius);
     background: var(--mud-palette-surface);
 }
 
@@ -15,8 +15,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(228px, 308px);
     align-items: center;
-    gap: 12px;
-    padding: 4px 4px 8px;
+    gap: var(--bl-gap-md);
+    padding-bottom: var(--bl-gap-md);
 }
 
 .beatmap-explorer-actions {
@@ -34,13 +34,9 @@
     min-width: 0;
 }
 
-.beatmap-explorer > div:last-child {
+.beatmap-explorer-list {
     flex: 1 1 auto;
     min-height: 0;
-    height: auto !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
 }
 
 .beatmap-explorer ::deep .mud-list {
@@ -71,7 +67,7 @@
     border-radius: 8px;
 }
 
-.browser-entry-image {
+.beatmap-explorer ::deep .browser-entry-image {
     object-fit: cover;
 }
 

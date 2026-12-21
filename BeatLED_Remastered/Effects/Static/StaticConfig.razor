@@ -1,7 +1,9 @@
 ﻿@using MudBlazor
 @using MudBlazor.Utilities
 @using Lighting
-<MudColorPicker Label="Static Color" @bind-Value="mudColor" />
+<div class="effect-config">
+    <MudColorPicker Label="Static Color" @bind-Value="mudColor" />
+</div>
 
 @code {
     [Parameter, EditorRequired]
