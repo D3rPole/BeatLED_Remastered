@@ -1,0 +1,9 @@
+@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using BeatLED_Remastered.Connectivity.FixtureMappings
+@inherits FixtureMapperPositionBase<LaserFixtureMapping>
+@* Render the base card; this component only adds the laser settings through ExtraSettings. *@
+@{ base.BuildRenderTree(__builder); }
+
+@code {
+    protected override RenderFragment ExtraSettings => @<LabeledSlider Label="Laser blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="Mapping.Blur" />;
+}

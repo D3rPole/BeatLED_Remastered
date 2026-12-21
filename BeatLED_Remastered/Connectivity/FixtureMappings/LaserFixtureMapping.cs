@@ -1,4 +1,5 @@
 ﻿using BeatLED_Remastered.Lighting.Fixtures;
+using BeatLED_Remastered.Components.Elements.BeatmapPage;
 using BeatmapPlayer.Beatsaber;
 
 namespace BeatLED_Remastered.Connectivity.FixtureMappings;
@@ -9,6 +10,7 @@ public class LaserFixtureMapping : BaseFixtureMapping
     public float Blur { get; set; } = 5.0f;
 
     public override string Name => "Laser mapping";
+    public override Type PositionComponent => typeof(LaserFixtureMapperPosition);
 
     public static List<Type> CompatibleFixtures = new List<Type>
     {

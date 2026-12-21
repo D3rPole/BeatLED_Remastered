@@ -23,6 +23,14 @@ namespace BeatLED_Remastered.Connectivity
         [JsonIgnore]
         public virtual string Name { get; }
 
+        /// <summary>
+        /// The card component editing this mapping in the Configurator, derived from
+        /// FixtureMapperPositionBase&lt;TMapping&gt; for the concrete mapping type.
+        /// </summary>
+        [JsonIgnore]
+        [Newtonsoft.Json.JsonIgnore]
+        public abstract Type PositionComponent { get; }
+
         public void LinkToSegment(Segment segment)
         {
             SegmentId = segment.Id;

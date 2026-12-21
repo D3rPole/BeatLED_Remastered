@@ -7,6 +7,8 @@
 @using MudBlazor.Extensions.Helper
 @using Nextended.Core.Contracts
 @using Nextended.Core.Types
+@typeparam TMapping where TMapping : BaseFixtureMapping
+@* Shared UI of every fixture mapping card. Mapping types add their own settings through ExtraSettings. *@
 <div class="fixture-mapping">
 <MudCard Class="fixture-mapping-card" Elevation="0">
     <div class="mapping-card-header">
@@ -95,13 +97,7 @@
                     <MudCheckBox @bind-Value="Mapping.Reverse" T="bool" Label="Reverse" Color="Color.Primary" Disabled="@IsLinked" />
                     <MudCheckBox @bind-Value="Mapping.Mirror" T="bool" Label="Mirror" Color="Color.Primary" Disabled="@IsLinked" />
                 </div>
-                @if (Mapping is LaserFixtureMapping laserFixtureMapping)
-                {
-                    <div class="mapping-blur-setting">
-                        <MudText Typo="Typo.subtitle2">Laser blur</MudText>
-                        <LabeledSlider Label="Blur" T="float" Step="0.1f" Precision="1" Min="1" Max="10" @bind-Value="@laserFixtureMapping.Blur" />
-                    </div>
-                }
+                @ExtraSettings
             </MudCardContent>
         </details>
         <MudIconButton OnClick="@(() => OnRemoveMapping.InvokeAsync(Mapping))" Icon="@Icons.Material.Filled.DeleteOutline" Color="Color.Primary" aria-label="@($"Remove {Mapping.Name}")" />
@@ -109,8 +105,8 @@
 </MudCard>
 </div>
 
-    @code {
-    [Parameter] public BaseFixtureMapping Mapping { get; set; }
+@code {
+    [Parameter] public TMapping Mapping { get; set; } = default!;
     [Parameter] public string FixtureName { get; set; }
     [Parameter] public IDevice Device { get; set; }
     [Parameter] public EventCallback<BaseFixtureMapping> OnRemoveMapping { get; set; }
@@ -119,6 +115,12 @@
 
     /// <summary>True while Shift is held: dragging the range slider snaps to segment edges.</summary>
     [Parameter] public bool SnapToSegments { get; set; }
+
+    /// <summary>
+    /// Settings specific to a mapping type, rendered below the shared settings (range, reverse, mirror).
+    /// Override in a derived component; a mapping type without extra settings leaves it empty.
+    /// </summary>
+    protected virtual RenderFragment? ExtraSettings => null;
 
     /// <summary>Start and end LEDs of all device segments, ascending.</summary>
     private List<int> SegmentBoundaries => (Segments ?? [])
