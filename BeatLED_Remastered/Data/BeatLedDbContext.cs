@@ -52,7 +52,12 @@ namespace BeatLED_Remastered.Data
                 settings.ToTable("Settings");
                 settings.Property(s => s.Id).ValueGeneratedNever();
                 // The domain classes are not nullable-annotated: say explicitly which columns may be null.
-                settings.OwnsOne(s => s.General, general => general.Property(g => g.BeatmapDirectory).IsRequired(false));
+                settings.OwnsOne(s => s.General, general =>
+                {
+                    general.Property(g => g.BeatmapDirectory).IsRequired(false);
+                    // Existing settings rows get the option switched on, like new installs.
+                    general.Property(g => g.AutoBeatmapEffect).HasDefaultValue(true).HasSentinel(true);
+                });
                 settings.Navigation(s => s.General).IsRequired();
                 settings.OwnsOne(s => s.Audio, audio => audio.Property(a => a.CaptureDeviceId).IsRequired(false));
                 settings.Navigation(s => s.Audio).IsRequired();

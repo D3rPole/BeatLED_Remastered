@@ -22,6 +22,12 @@
             </div>
         </div>
         <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" Variant="Variant.Outlined" />
+        <MudSwitch T="bool" @bind-Value="@config.General.AutoBeatmapEffect" Color="Color.Primary"
+                   Label="Use the beatmap effect while a beatmap plays" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Switches all devices to the beatmap effect (and starts the LEDs if they are off) during playback.
+            When playback stops or pauses, the previous effects come back and the LEDs return to their previous state.
+        </MudText>
     </MudPaper>
 
     <MudPaper Class="settings-panel" Elevation="1">

@@ -81,6 +81,7 @@ namespace BeatLED_Remastered.Services
                         db.Settings.Add(stored);
                     }
                     stored.General.BeatmapDirectory = settings.General?.BeatmapDirectory;
+                    stored.General.AutoBeatmapEffect = settings.General?.AutoBeatmapEffect ?? true;
                     stored.Audio.BufferSize = settings.Audio?.BufferSize ?? stored.Audio.BufferSize;
                     stored.Audio.CaptureDeviceId = settings.Audio?.CaptureDeviceId;
                     db.SaveChanges();

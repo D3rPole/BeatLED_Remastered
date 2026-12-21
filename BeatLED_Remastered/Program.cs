@@ -46,6 +46,8 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<AudioCaptureService>();
             builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapService>();
+            builder.Services.AddSingleton<BeatmapAutoEffectService>();
+            builder.Services.AddScoped<EffectSelectionStorage>();
             builder.WebHost.UseStaticWebAssets();
 
             builder.Services.AddServerSideBlazor(options =>
@@ -60,6 +62,8 @@ namespace BeatLED_Remastered
             var dbFactory = app.Services.GetRequiredService<IDbContextFactory<BeatLedDbContext>>();
             using (var db = dbFactory.CreateDbContext())
                 db.Database.Migrate();
+            // Created now so it follows playback from the start, not only once a page needs it.
+            app.Services.GetRequiredService<BeatmapAutoEffectService>();
             LegacyJsonImport.Run(dbFactory, app.Services.GetRequiredService<ConfigService>(), app.Services.GetRequiredService<ILogger<Program>>());
 
             // Configure the HTTP request pipeline.

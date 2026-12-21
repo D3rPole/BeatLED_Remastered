@@ -9,6 +9,7 @@ namespace BeatLED_Remastered.Effects
     {
         public virtual bool Selectable => true;
         public virtual bool Visible => true;
+        public Guid? PresetId { get; set; }
         public abstract string Name { get; }
 
         public abstract string Description { get; }

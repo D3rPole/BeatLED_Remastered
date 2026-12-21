@@ -34,6 +34,9 @@ namespace BeatLED_Remastered.Effects
         // Instance type
         public Type EffectInstance { get; }
 
+        /// <summary>The preset last applied to this effect (shown as selected on Home), if any.</summary>
+        public Guid? PresetId { get; set; }
+
         public event Action<EffectParameterChangedEventArgs> OnChanged;
         public IEffectConfig Clone();
         public void Initialize();

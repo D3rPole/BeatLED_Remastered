@@ -3,6 +3,7 @@
 @inherits LayoutComponentBase
 @inject DeviceService DeviceService
 @inject IJSRuntime JSRuntime
+@inject EffectSelectionStorage SelectionStorage
 @implements IDisposable
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
@@ -253,6 +254,11 @@
         _isDarkMode = savedTheme != "light";
         if (savedTheme is not "dark" and not "light")
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", ThemeStorageKey, "dark");
+
+        // Bring back the effects stored in this browser, on whichever page opens first after the app started:
+        // the server cannot read the browser later, e.g. when playback ends after the window was closed.
+        // Nothing is started, and while a beatmap plays they wait until playback stops (Home refreshes itself).
+        await SelectionStorage.RestoreOnceAsync(await DeviceService.GetDevices());
 
         await InvokeAsync(StateHasChanged);
     }

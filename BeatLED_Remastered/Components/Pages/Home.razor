@@ -8,6 +8,8 @@
 @using static BeatLED_Remastered.Connectivity.WLED.WLED
 @inject DeviceService DeviceService
 @inject EffectService EffectServive
+@inject EffectSelectionStorage SelectionStorage
+@inject BeatmapAutoEffectService AutoEffect
 @implements IDisposable
 
 <PageTitle>Home</PageTitle>
@@ -85,7 +87,7 @@
             }
             else
             {
-                <MudList T="EffectMetadata" Class="home-effects-list" @bind-SelectedValue="selectedEffectMetadata">
+                <MudList T="EffectMetadata" Class="home-effects-list" SelectedValue="@CurrentEffectMetadata" SelectedValueChanged="OnEffectClicked">
                     @foreach (EffectMetadata effect in availableEffects)
                     {
                         if (effect.Visible)
@@ -182,9 +184,15 @@
             if (field is null)
                 return;
             editingName = false;
+            if (showingStoredPreset)
+                return; // only displaying the effect's preset, its parameters may differ on purpose
             LoadPreset(field);
+            if (selectedEffect is not null)
+                selectedEffect.PresetId = field.Id;
+            ScheduleSelectionSave();
         }
     }
+    private bool showingStoredPreset;
     private IDevice allDevices = AllDevices.Instance;
     private bool effectChanged = true;
 
@@ -211,17 +219,21 @@
     private List<EffectMetadata>? availableEffects;
 
     private Segment? selectedSegment;
-    private EffectMetadata? selectedEffectMetadata
+    /// <summary>
+    /// The list highlight follows the effect the selected level uses (own or inherited), so it is right after
+    /// a reload, navigation, switching device/segment or a playback switch. EffectMetadata is a record,
+    /// so the entry matches by value.
+    /// </summary>
+    private EffectMetadata? CurrentEffectMetadata =>
+        selectedEffect is null ? null : availableEffects?.FirstOrDefault(effect => effect.Name == selectedEffect.Name);
+
+    // Only a click creates a new effect; showing the highlight never does.
+    private void OnEffectClicked(EffectMetadata? effect)
     {
-        get => _selectedEffectMetadata;
-        set
-        {
-            _selectedEffectMetadata = value;
-            OnEffectSelected(value);
-            StateHasChanged();
-        }
+        if (effect is null)
+            return;
+        OnEffectSelected(effect);
     }
-    private EffectMetadata? _selectedEffectMetadata;
     private IEffectConfig? _deviceSelectedEffect;
 
     private IEffectConfig? selectedEffect
@@ -248,6 +260,11 @@
 
             Presets = presets;
             field.OnChanged += SelectedEffect_OnChanged;
+
+            // Show the preset this effect was last set from, without re-applying it.
+            showingStoredPreset = true;
+            selectedPreset = Presets?.FirstOrDefault(p => p.Id == field.PresetId);
+            showingStoredPreset = false;
         }
     }
     public static IEffectConfig? globalEffect { get; set; }
@@ -276,6 +293,7 @@
         effectChanged = true;
         if (selectedPreset is null)
             editingName = true;
+        ScheduleSelectionSave();
         _ = InvokeAsync(StateHasChanged);
     }
 
@@ -322,6 +340,8 @@
 
     public void Dispose()
     {
+        AutoEffect.EffectsChanged -= AutoEffect_EffectsChanged;
+        // A pending selection save still runs (it does not need this component), so it is not cancelled here.
         if (selectedEffect is not null)
             selectedEffect.OnChanged -= SelectedEffect_OnChanged;
         DetachDeviceSelectedEffectHandler();
@@ -333,10 +353,42 @@
         availableEffects = EffectServive.GetAvailableEffects().ToList();
         selectedDevice = allDevices;
         selectedEffect = globalEffect;
+        AutoEffect.EffectsChanged += AutoEffect_EffectsChanged;
+    }
+
+    // Playback switched to the beatmap effect or back: show what the selected level uses now.
+    private void AutoEffect_EffectsChanged() => _ = InvokeAsync(() =>
+    {
+        selectedEffect = GetCurrentEffect();
+        StateHasChanged();
+    });
+
+    private CancellationTokenSource? selectionSaveDelay;
+
+    /// <summary>Stores the effect selection in the browser shortly after the last change (sliders fire often).</summary>
+    private void ScheduleSelectionSave()
+    {
+        selectionSaveDelay?.Cancel();
+        var delay = selectionSaveDelay = new CancellationTokenSource();
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(300, delay.Token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+            if (devices is not null)
+                await SelectionStorage.SaveAsync(devices);
+        });
     }
 
     private void OnEffectSelected(EffectMetadata args)
     {
+        // An active choice during auto beatmap playback wins over restoring the previous effects.
+        AutoEffect.HandOver();
         selectedEffect = EffectServive.CreateEffect(args.Name);
 
         if (selectedDevice is null || selectedDevice is AllDevices)
@@ -367,6 +419,7 @@
             selectedSegment.EffectInstance = selectedEffect?.CreateInstance(selectedSegment, selectedDevice);
         }
 
+        ScheduleSelectionSave();
         StateHasChanged();
     }
 
@@ -415,6 +468,9 @@
     {
         selectedPreset = null;
         presetName = string.Empty;
+        if (selectedEffect is not null)
+            selectedEffect.PresetId = null;
+        ScheduleSelectionSave();
     }
 }
 

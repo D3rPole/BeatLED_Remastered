@@ -29,6 +29,13 @@ public class EffectService
         return null;
     }
 
+    /// <summary>Creates an effect by its class name (e.g. "RainbowEffect").</summary>
+    public IEffectConfig? CreateEffectOfType(string typeName)
+    {
+        var type = _effectRegistry.Values.FirstOrDefault(t => t.Name == typeName);
+        return type is null ? null : (IEffectConfig?)Activator.CreateInstance(type);
+    }
+
     // 2. Get list of available effects (Metadata only)
     public List<EffectMetadata> GetAvailableEffects()
     {

@@ -23,6 +23,8 @@ public class BeatmapService : IDisposable
     public event Action OnRefreshStop;
     public event Action OnBeatmapStartedPlaying;
     public event Action OnBeatmapStoppedPlaying;
+    /// <summary>Playback paused (true) or resumed (false) through <see cref="PauseBeatmap"/>.</summary>
+    public event Action<bool>? OnBeatmapPauseChanged;
 
     #endregion // Events
 
@@ -380,8 +382,11 @@ public class BeatmapService : IDisposable
 
     public void PauseBeatmap()
     {
+        // Pause() toggles and the player changes state asynchronously, so decide from the state before.
+        bool pausing = !beatmapPlayer.IsPaused;
         beatmapPlayer.Pause();
-        if (beatmapPlayer.IsPaused)
+        OnBeatmapPauseChanged?.Invoke(pausing);
+        if (pausing)
         {
             loopActive = false;
             return;
