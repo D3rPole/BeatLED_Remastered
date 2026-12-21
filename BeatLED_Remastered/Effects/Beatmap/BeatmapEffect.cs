@@ -93,53 +93,15 @@ namespace BeatLED_Remastered.Effects.Beatmap
             {
                 // Linked mappings follow their device segment, including unsaved edits on the Devices page.
                 binding.SyncWithSegment(device.Segments);
-                if (binding.StartIndex < segment.Start && binding.EndIndex < segment.Start)
-                    continue;
-                if (binding.StartIndex > segment.Stop && binding.EndIndex > segment.Stop)
-                    continue;
-                RenderFixture(buffer, binding);
+                FixtureMappingRenderer.Render(
+                    buffer,
+                    device.LEDCount,
+                    segment.Start,
+                    segment.Stop,
+                    binding,
+                    beatmapService.Scene,
+                    beatmapService);
             }
-        }
-
-        /// <summary>
-        /// Generic renderer for every mapping type: walks the LEDs of the mapping range inside this segment,
-        /// turns each into a position from 0 to 1 along the mapping, applies mirror and reverse, and asks
-        /// the mapping for the color there. Mappings only describe their look along a plain strip.
-        /// </summary>
-        private void RenderFixture(byte[] buffer, BaseFixtureMapping mapping)
-        {
-            int length = mapping.Length;
-            if (length <= 0)
-                return;
-            int start = Math.Max(segment.Start, mapping.StartIndex);
-            int end = Math.Min(segment.Stop, mapping.EndIndex);
-
-            foreach (var fixture in beatmapService.Scene)
-            {
-                if (fixture.Type != mapping.beatmapEventType || fixture.Lamps.Length == 0)
-                    continue;
-
-                mapping.PrepareFrame(fixture, beatmapService);
-                for (int i = start; i < end; i++)
-                {
-                    // LED centers, so the range is symmetric: reverse/mirror map LED n exactly onto LED Length-1-n.
-                    double position = (i - mapping.StartIndex + 0.5) / length;
-                    var color = mapping.GetColor(fixture, TransformMappingPosition(mapping, position));
-                    if (color is not null)
-                        AddBufferColor(buffer, i, color);
-                }
-            }
-        }
-
-        private static double TransformMappingPosition(BaseFixtureMapping mapping, double position)
-        {
-            // Mirror first, then reverse: matches WLED, where a reversed mirrored segment
-            // starts in the middle. Reversing first would cancel out against the mirror.
-            if (mapping.Mirror)
-                position = 1 - Math.Abs(2 * position - 1);
-            if (mapping.Reverse)
-                position = 1 - position;
-            return position;
         }
     }
 }

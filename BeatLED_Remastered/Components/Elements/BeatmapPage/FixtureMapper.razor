@@ -2,7 +2,9 @@
 @using BeatLED_Remastered.Connectivity
 @using BeatLED_Remastered.Connectivity.FixtureMappings
 @using BeatLED_Remastered.Connectivity.WLED
+@using BeatLED_Remastered.Effects.Beatmap
 @using BeatLED_Remastered.Lighting
+@using BeatLED_Remastered.Lighting.Fixtures
 @using BeatLED_Remastered.Services
 @using BeatmapPlayer.Beatsaber
 @using Color = MudBlazor.Color
@@ -280,45 +282,103 @@
         fixtureMappings.Remove(baseFixtureMapping);
     }
 
+    private CancellationTokenSource? previewCancellation;
+
     private void StopPreview()
     {
         livePreview = false;
+        CancelPreviewLoop();
     }
 
-    Task? previewTask;
+    private void CancelPreviewLoop()
+    {
+        var cancellation = previewCancellation;
+        previewCancellation = null;
+        cancellation?.Cancel();
+    }
 
     private void InitiatePreview()
     {
+        CancelPreviewLoop();
         DeviceService.StopLoops();
-        previewTask = Task.Run(async () =>
+
+        if (selectedBaseDevice is not { } device || fixtureMappings is not { } mappings)
+            return;
+
+        BeatmapService.InitializeScene(selectedEnvironment ?? "DefaultEnvironment");
+
+        var cancellation = new CancellationTokenSource();
+        previewCancellation = cancellation;
+        _ = Task.Run(() => RunPreviewAsync(device, mappings, cancellation));
+    }
+
+    private async Task RunPreviewAsync(BaseDevice device, List<BaseFixtureMapping> mappings, CancellationTokenSource cancellation)
+    {
+        try
         {
-            if (selectedBaseDevice is null)
-                return;
-            if (fixtureMappings is null)
-                return;
-            while (livePreview)
+            while (livePreview && !cancellation.IsCancellationRequested)
             {
-                for (int i = 0; i < selectedBaseDevice.LEDs.Count(); i++)
+                Array.Clear(device.LEDs);
+                var fixtures = BeatmapService.Scene;
+                if (fixtures is { Count: > 0 })
                 {
-                    selectedBaseDevice.LEDs[i] = 0;
-                }
-                int index = 0;
-                foreach (var mapping in fixtureMappings)
-                {
-                    mapping.SyncWithSegment(selectedBaseDevice.Segments);
-                    RGB color = RGB.FromHsv(index * 360.0 / fixtureMappings.Count(), 1, 1);
-                    for (int j = Math.Max(mapping.StartIndex, 0); j < Math.Min(mapping.EndIndex, selectedBaseDevice.LEDCount); j++)
+                    EnsureFixturePreviewColors(fixtures);
+                    foreach (var laser in fixtures.OfType<LaserFixture>())
+                        laser.LaserSpeed = 4f;
+
+                    foreach (var mapping in mappings.ToArray())
                     {
-                        selectedBaseDevice.LEDs[j * 3] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3] + color.R), (byte)255);
-                        selectedBaseDevice.LEDs[j * 3 + 1] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3 + 1] + color.G), (byte)255);
-                        selectedBaseDevice.LEDs[j * 3 + 2] = Math.Min((byte)(selectedBaseDevice.LEDs[j * 3 + 2] + color.B), (byte)255);
+                        mapping.SyncWithSegment(device.Segments.ToArray());
+                        FixtureMappingRenderer.Render(
+                            device.LEDs,
+                            device.LEDCount,
+                            0,
+                            device.LEDCount,
+                            mapping,
+                            fixtures,
+                            BeatmapService);
                     }
-                    index++;
                 }
-                await selectedBaseDevice.SendData();
-                Thread.Sleep(20);
+
+                await device.SendData();
+                await Task.Delay(20, cancellation.Token);
             }
-        });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(previewCancellation, cancellation))
+                previewCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private static void EnsureFixturePreviewColors(IEnumerable<BaseFixture> fixtures)
+    {
+        foreach (var fixture in fixtures)
+        {
+            if (fixture.Lamps.Length == 0 || fixture.Lamps.Any(lamp => lamp.Color.R != 0 || lamp.Color.G != 0 || lamp.Color.B != 0))
+                continue;
+
+            for (int i = 0; i < fixture.Lamps.Length; i++)
+            {
+                RGB previewColor = RGB.FromHsv(i * 360.0 / fixture.Lamps.Length, 1, 1);
+                fixture.ApplyEvent(new BeatmapLightEvent
+                {
+                    Type = fixture.Type,
+                    Action = BeatmapEventAction.ON,
+                    LightIds = [i],
+                    Color = new global::BeatmapPlayer.Beatsaber.Color(
+                        previewColor.R / 255f,
+                        previewColor.G / 255f,
+                        previewColor.B / 255f)
+                });
+            }
+
+            fixture.Render();
+        }
     }
 
     private void OnInput(BaseFixtureMapping mapping, IRange<int> range)
