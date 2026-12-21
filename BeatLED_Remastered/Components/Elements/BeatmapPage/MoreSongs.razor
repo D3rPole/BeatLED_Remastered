@@ -2,6 +2,8 @@
 @using BeatSaverSharp
 @inject BeatSaverService beatSaverService;
 @inject BeatmapService beatmapService;
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 <div class="more-songs-layout">
     <section class="song-results-panel">
         <div class="song-toolbar">
@@ -56,13 +58,13 @@
         }
         else
         {
-            <div class="beatmap-results">
+            <div class="beatmap-results bl-scroll" @ref="resultsElement">
                 <MudList T="BeatSaverSharp.Models.Beatmap" @bind-SelectedValue="@selection">
                     @foreach (var beatmap in beatmapList)
                     {
-                        <MudListItem Value="@beatmap" Class="song-result-item" Style="margin-bottom:8px;padding:8px;min-height:72px;">
+                        <MudListItem Value="@beatmap" Class="song-result-item">
                             <div class="song-result-content">
-                                <MudImage Src="@beatmap.LatestVersion.CoverURL" Class="song-result-cover" Style="width:56px;height:56px;object-fit:cover;border-radius:8px;" />
+                                <MudImage Src="@beatmap.LatestVersion.CoverURL" Class="song-result-cover" />
                                 <div class="song-result-title">
                                     <MudText Typo="Typo.subtitle1">@beatmap.Name</MudText>
                                     <MudText Typo="Typo.caption">@beatmap.Metadata.LevelAuthorName</MudText>
@@ -79,14 +81,22 @@
                         </MudListItem>
                     }
                 </MudList>
-                @if (currentPage is not null)
-                {
-                    <div class="song-load-more">
-                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadMore" Disabled="isLoadingMore">
-                            @(isLoadingMore ? "Loading..." : "Load more songs")
-                        </MudButton>
-                    </div>
-                }
+                @* Scrolling this marker into view loads the next page (see MoreSongs.razor.js). *@
+                <div class="song-load-more" @ref="sentinelElement">
+                    @if (isLoadingMore)
+                    {
+                        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Small" />
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Loading more songs...</MudText>
+                    }
+                    else if (loadMoreFailed)
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="RetryLoadMore">Retry loading songs</MudButton>
+                    }
+                    else if (currentPage is null)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">No more songs</MudText>
+                    }
+                </div>
             </div>
         }
     </section>
@@ -141,7 +151,19 @@
     private SortingOptions selectedSort = SortingOptions.Latest;
     private string? searchQuery;
     private bool isLoadingMore;
+    private bool loadMoreFailed;
     private bool showAdvancedFilters;
+
+    // Infinite scrolling: the JS module watches sentinelElement inside resultsElement.
+    private ElementReference resultsElement;
+    private ElementReference sentinelElement;
+    private IJSObjectReference? scrollModule;
+    private IJSObjectReference? scrollObserver;
+    private DotNetObjectReference<MoreSongs>? dotNetRef;
+    // Incremented on every new search; the result list elements are recreated each time.
+    private int listVersion;
+    private int observedListVersion = -1;
+    private bool checkScrollAfterRender;
 
     protected override async Task OnInitializedAsync()
     {
@@ -173,12 +195,65 @@
 
     private async Task ReloadList()
     {
+        var version = ++listVersion;
         beatmapList = null;
+        currentPage = null;
+        loadMoreFailed = false;
         searchTextFilterOption.Query = string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery.Trim();
         searchTextFilterOption.SortOrder = selectedSort;
         await InvokeAsync(StateHasChanged);
-        currentPage = await beatSaverService.GetPageAsync(searchTextFilterOption, 0);
-        beatmapList = currentPage?.Beatmaps.ToList() ?? [];
+        var page = await beatSaverService.GetPageAsync(searchTextFilterOption, 0);
+
+        // A newer search started while this one was loading.
+        if (version != listVersion)
+            return;
+
+        currentPage = page;
+        beatmapList = page?.Beatmaps.ToList() ?? [];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (beatmapList is not { Count: > 0 })
+            return;
+
+        try
+        {
+            if (observedListVersion != listVersion)
+            {
+                // The result list was recreated: observe the new elements.
+                observedListVersion = listVersion;
+                checkScrollAfterRender = false;
+                await DisposeScrollObserver();
+                scrollModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Elements/BeatmapPage/MoreSongs.razor.js");
+                dotNetRef ??= DotNetObjectReference.Create(this);
+                scrollObserver = await scrollModule.InvokeAsync<IJSObjectReference>("observeEndOfList", resultsElement, sentinelElement, dotNetRef);
+            }
+            else if (checkScrollAfterRender && scrollObserver is not null)
+            {
+                // A page was added but may not fill the list; load another one if the end is still visible.
+                checkScrollAfterRender = false;
+                await scrollObserver.InvokeVoidAsync("check");
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task LoadMoreFromScroll()
+    {
+        // After a failure, only the retry button loads again, so scrolling does not hammer a failing API.
+        if (loadMoreFailed)
+            return;
+        await LoadMore();
+    }
+
+    private async Task RetryLoadMore()
+    {
+        loadMoreFailed = false;
+        await LoadMore();
     }
 
     private async Task SearchQueryChanged(string? query)
@@ -215,11 +290,18 @@
         if (currentPage is null || isLoadingMore)
             return;
 
+        var version = listVersion;
         isLoadingMore = true;
+        StateHasChanged();
         try
         {
             var nextPage = await currentPage.Next();
-            if (nextPage is null)
+
+            // A new search replaced the list while this page was loading.
+            if (version != listVersion)
+                return;
+
+            if (nextPage is null || !nextPage.Beatmaps.Any())
             {
                 currentPage = null;
                 return;
@@ -227,10 +309,49 @@
 
             currentPage = nextPage;
             beatmapList?.AddRange(nextPage.Beatmaps);
+            checkScrollAfterRender = true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Loading more songs failed: {ex.Message}");
+            if (version == listVersion)
+                loadMoreFailed = true;
         }
         finally
         {
             isLoadingMore = false;
+            StateHasChanged();
         }
+    }
+
+    private async Task DisposeScrollObserver()
+    {
+        if (scrollObserver is null)
+            return;
+
+        var observer = scrollObserver;
+        scrollObserver = null;
+        try
+        {
+            await observer.InvokeVoidAsync("dispose");
+            await observer.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeScrollObserver();
+        try
+        {
+            if (scrollModule is not null)
+                await scrollModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        dotNetRef?.Dispose();
     }
 }
