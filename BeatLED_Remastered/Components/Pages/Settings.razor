@@ -4,6 +4,7 @@
 @using NAudio.CoreAudioApi
 @inject ConfigService configService
 @inject AudioCaptureService AudioCaptureService
+@inject OneClickProtocolService OneClickProtocolService
 
 <div class="settings-page">
     <div class="settings-heading">
@@ -22,6 +23,11 @@
             </div>
         </div>
         <MudTextField Label="Beatmap directory" @bind-Value="@config.General.BeatmapDirectory" Variant="Variant.Outlined" />
+        <MudSwitch T="bool" @bind-Value="@config.General.EnableOneClickDownloads" Color="Color.Primary"
+                   Label="Enable one-click downloads" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Show download buttons in More songs and open BeatSaver beatsaver:// map and bsplaylist:// playlist links from your browser. Playlists are saved to the playlists folder inside your beatmap directory.
+        </MudText>
         <MudSwitch T="bool" @bind-Value="@config.General.AutoBeatmapEffect" Color="Color.Primary"
                    Label="Use the beatmap effect while a beatmap plays" />
         <MudText Typo="Typo.caption" Color="Color.Secondary">
@@ -47,19 +53,21 @@
     </MudPaper>
 
     <div class="settings-actions">
-        <MudButton StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled" Disabled="@(hash != config.GetHashCode())" OnClick="SaveConfig">Save settings</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled" Disabled="@(savedConfig == SerializeConfig())" OnClick="SaveConfig">Save settings</MudButton>
     </div>
 </div>
 
 @code {
     private AppSettings config;
-    private int hash;
+    private string savedConfig;
     private List<MMDevice> devices = new();
+
+    private string SerializeConfig() => System.Text.Json.JsonSerializer.Serialize(config);
 
     protected override async Task OnInitializedAsync()
     {
         config = configService.GetSettings();
-        hash = config.GetHashCode();
+        savedConfig = SerializeConfig();
 
         var enumerator = new MMDeviceEnumerator();
         devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active).ToList();
@@ -69,6 +77,8 @@
     {
         // Saves only the settings row; devices are stored separately by DeviceService.
         configService.SaveSettings(config);
+        OneClickProtocolService.RefreshProtocolRegistration();
+        savedConfig = SerializeConfig();
         AudioCaptureService.RestartAudioCapture();
     }
 

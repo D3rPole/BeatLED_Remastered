@@ -8,6 +8,8 @@ namespace BeatmapPlayer.Beatsaber
     {
         public List<IDirectoryItem> Items { get; private set; }
         public BeatmapList? ParentList { get; private set; }
+        public BeatmapPlaylist? Playlist { get; private set; }
+        public bool IsPlaylist => Playlist is not null;
         public string DirectoryPath { get; private set; }
         public Dictionary<string, BeatmapInfo> Beatmaps { get; private set; }
         private bool beatmapHashesIndexed;
@@ -32,14 +34,59 @@ namespace BeatmapPlayer.Beatsaber
 
         public BeatmapList(BeatmapPlaylist beatmapPlaylist, BeatmapList parent)
         {
-            Items = new();
             ParentList = parent;
+            Playlist = beatmapPlaylist;
             Beatmaps = parent.Beatmaps;
             parent.EnsureBeatmapHashIndex();
-            foreach (var song in beatmapPlaylist.songs)
+            Items = CreatePlaylistItems();
+        }
+
+        private List<IDirectoryItem> CreatePlaylistItems()
+        {
+            var items = new List<IDirectoryItem>();
+            foreach (var song in Playlist?.songs ?? Enumerable.Empty<PlaylistItem>())
             {
-                if (Beatmaps.TryGetValue(song.hash, out var beatmapInfo))
-                    Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
+                if (!string.IsNullOrWhiteSpace(song.hash) && Beatmaps.TryGetValue(song.hash, out var beatmapInfo))
+                {
+                    items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
+                    continue;
+                }
+
+                string key = !string.IsNullOrWhiteSpace(song.key) ? song.key : song.hash ?? string.Empty;
+                var unavailableBeatmap = new BeatmapInfo
+                {
+                    Key = key,
+                    Title = !string.IsNullOrWhiteSpace(song.songName) ? song.songName : key,
+                    NotDownloaded = true
+                };
+                items.Add(new BeatmapDirectoryItem(unavailableBeatmap.Title, unavailableBeatmap));
+            }
+            return items;
+        }
+
+        public void RefreshPlaylistItems(BeatmapList? playlistSource = null)
+        {
+            if (Playlist is not null)
+            {
+                Items = CreatePlaylistItems();
+                return;
+            }
+
+            if (playlistSource?.Playlist is null)
+                return;
+
+            for (int i = 0; i < Items.Count; i++)
+            {
+                if (Items[i] is not BeatmapDirectoryItem currentItem)
+                    continue;
+
+                var refreshedItem = playlistSource.Items
+                    .OfType<BeatmapDirectoryItem>()
+                    .FirstOrDefault(item =>
+                        string.Equals(item.BeatmapInfo.Key, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(item.BeatmapInfo.Hash, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase));
+                if (refreshedItem is not null)
+                    Items[i] = refreshedItem;
             }
         }
 
@@ -233,11 +280,32 @@ namespace BeatmapPlayer.Beatsaber
             }
             else
             {
-                foreach (var item in Items.Where(i => i is DirectoryDirectoryItem))
+                foreach (var item in Items.OfType<DirectoryDirectoryItem>())
                 {
-                    DirectoryDirectoryItem? directoryItem = item as DirectoryDirectoryItem;
-                    if (directoryItem is not null && await directoryItem.Directory.LoadMap(mapDirectory))
+                    if (await item.Directory.LoadMap(mapDirectory))
                         return true;
+                }
+
+                string relativeDirectory = Path.GetRelativePath(DirectoryPath, directory);
+                string[] pathSegments = relativeDirectory.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (pathSegments.Length > 0 && pathSegments[0] is not "." and not "..")
+                {
+                    string childPath = Path.Combine(DirectoryPath, pathSegments[0]);
+                    if (Directory.Exists(childPath))
+                    {
+                        var childList = Items.OfType<DirectoryDirectoryItem>()
+                            .Select(item => item.Directory)
+                            .FirstOrDefault(child => string.Equals(
+                                Path.GetFullPath(child.DirectoryPath),
+                                Path.GetFullPath(childPath),
+                                StringComparison.OrdinalIgnoreCase));
+                        if (childList is null)
+                        {
+                            childList = new BeatmapList(childPath, this);
+                            Items.Add(new DirectoryDirectoryItem(Path.GetFileName(childPath), childList));
+                        }
+                        return await childList.LoadMap(mapDirectory);
+                    }
                 }
             }
             return false;

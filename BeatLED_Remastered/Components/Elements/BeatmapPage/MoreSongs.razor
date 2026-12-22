@@ -1,15 +1,23 @@
 ﻿@using BeatLED_Remastered.Services
+@using BeatLED_Remastered.Configuration
 @using BeatSaverSharp
 @inject BeatSaverService beatSaverService;
 @inject BeatmapService beatmapService;
+@inject ConfigService configService
+@inject ISnackbar Snackbar
+@inject ILogger<MoreSongs> Logger
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 <div class="more-songs-layout">
     <section class="song-results-panel">
+        <div class="song-mode-switch">
+            <MudButton Variant="@(showPlaylists ? Variant.Outlined : Variant.Filled)" Color="Color.Primary" OnClick="@(() => SetSearchModeAsync(false))">Beatmaps</MudButton>
+            <MudButton Variant="@(showPlaylists ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" OnClick="@(() => SetSearchModeAsync(true))">Playlists</MudButton>
+        </div>
         <div class="song-toolbar">
             <MudTextField T="string" Value="@searchQuery" ValueChanged="SearchQueryChanged" DebounceInterval="500"
-                          Variant="Variant.Outlined" Margin="Margin.Dense" Label="Search songs"
-                          Placeholder="Song, artist, or mapper" Adornment="Adornment.Start"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Label="@(showPlaylists ? "Search playlists" : "Search songs")"
+                          Placeholder="@(showPlaylists ? "Playlist name or author" : "Song, artist, or mapper")" Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" />
             <div class="song-sort-controls">
                 <MudSelect T="SortingOptions" Value="@selectedSort" ValueChanged="SortingOptionChanged"
@@ -19,12 +27,15 @@
                     <MudSelectItem Value="SortingOptions.Rating">Rating</MudSelectItem>
                     <MudSelectItem Value="SortingOptions.Curated">Curated</MudSelectItem>
                 </MudSelect>
-                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Color="@(showAdvancedFilters ? Color.Primary : Color.Default)"
-                               Variant="@(showAdvancedFilters ? Variant.Filled : Variant.Outlined)"
-                               OnClick="ToggleAdvancedFilters" aria-label="Toggle advanced filters" />
+                @if (!showPlaylists)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.FilterList" Color="@(showAdvancedFilters ? Color.Primary : Color.Default)"
+                                   Variant="@(showAdvancedFilters ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="ToggleAdvancedFilters" aria-label="Toggle advanced filters" />
+                }
             </div>
         </div>
-        <MudCollapse Expanded="showAdvancedFilters" Class="song-advanced-filters">
+        <MudCollapse Expanded="@(!showPlaylists && showAdvancedFilters)" Class="song-advanced-filters">
             <div class="song-filter-panel">
                 <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2">Checked requires a feature, unchecked excludes it, and indeterminate leaves it unchanged.</MudText>
                 <div class="song-filter-options">
@@ -42,7 +53,66 @@
                 </div>
             </div>
         </MudCollapse>
-        @if (beatmapList is null)
+        @if (showPlaylists)
+        {
+            @if (playlistList is null)
+            {
+                <div class="song-loading">
+                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                    <MudText>Loading playlists...</MudText>
+                </div>
+            }
+            else if (playlistList.Count == 0)
+            {
+                <div class="song-loading">
+                    <MudIcon Icon="@Icons.Material.Filled.SearchOff" Color="Color.Secondary" Size="Size.Large" />
+                    <MudText>No playlists found. Try another search.</MudText>
+                </div>
+            }
+            else
+            {
+                <div class="beatmap-results bl-scroll">
+                    <MudList T="BeatSaverSharp.Models.Playlist">
+                        @foreach (var playlist in playlistList)
+                        {
+                            <MudListItem Class="song-result-item">
+                                <div class="song-result-content">
+                                    <MudImage Src="@playlist.CoverURL" Class="song-result-cover" />
+                                    <div class="song-result-title">
+                                        <MudText Typo="Typo.subtitle1">@playlist.Name</MudText>
+                                        <MudText Typo="Typo.caption">@playlist.Owner?.Name</MudText>
+                                    </div>
+                                    @if (oneClickDownloadsEnabled && !downloadedPlaylistIds.Contains(playlist.ID))
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary"
+                                                       Disabled="@downloadingPlaylistIds.Contains(playlist.ID)"
+                                                       OnClick="@(() => DownloadPlaylist(playlist))"
+                                                       aria-label="@($"Download playlist {playlist.Name}")" />
+                                    }
+                                    else if (downloadedPlaylistIds.Contains(playlist.ID))
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" aria-label="Playlist downloaded" />
+                                    }
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                    @if (isLoadingPlaylistMore)
+                    {
+                        <div class="song-load-more"><MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Small" /></div>
+                    }
+                    else if (playlistLoadMoreFailed)
+                    {
+                        <div class="song-load-more"><MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="RetryLoadMorePlaylists">Retry loading playlists</MudButton></div>
+                    }
+                    else if (playlistPage is not null)
+                    {
+                        <div class="song-load-more"><MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="LoadMorePlaylists">Load more playlists</MudButton></div>
+                    }
+                </div>
+            }
+        }
+        else if (beatmapList is null)
         {
             <div class="song-loading">
                 <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
@@ -69,9 +139,16 @@
                                     <MudText Typo="Typo.subtitle1">@beatmap.Name</MudText>
                                     <MudText Typo="Typo.caption">@beatmap.Metadata.LevelAuthorName</MudText>
                                 </div>
-                                @if (beatmapService.MainDirectory?.FindBeatmapByKey(beatmap.ID) is null)
+                                @if (beatmapService.MainDirectory?.FindBeatmapByKey(beatmap.ID) is not null)
                                 {
-                                    <MudIconButton OnClick="@(() => DownloadBeatmap(beatmap))" Icon="@Icons.Material.Filled.Download" Color="Color.Primary" aria-label="@($"Download {beatmap.Name}")" />
+                                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" aria-label="Beatmap downloaded" />
+                                }
+                                else if (oneClickDownloadsEnabled)
+                                {
+                                    <MudIconButton OnClick="@(() => DownloadBeatmap(beatmap))"
+                                                   Icon="@Icons.Material.Filled.Download" Color="Color.Primary"
+                                                   Disabled="@downloadingBeatmaps.Contains(beatmap.LatestVersion.Hash)"
+                                                   aria-label="@($"Download {beatmap.Name}")" />
                                 }
                             </div>
                             @if (downloadProgress.ContainsKey(beatmap.LatestVersion.Hash))
@@ -102,12 +179,14 @@
     </section>
 
     <section class="song-details-panel">
-        @if (selection is null)
+        @if (showPlaylists || selection is null)
         {
             <div class="song-empty-state">
-                <MudIcon Icon="@Icons.Material.Filled.LibraryMusic" Color="Color.Primary" Size="Size.Large" />
-                <MudText Typo="Typo.h6">Choose a map</MudText>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">Select a song to view details and download it.</MudText>
+                <MudIcon Icon="@(showPlaylists ? Icons.Material.Filled.FeaturedPlayList : Icons.Material.Filled.LibraryMusic)" Color="Color.Primary" Size="Size.Large" />
+                <MudText Typo="Typo.h6">@(showPlaylists ? "Find a playlist" : "Choose a map")</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @(showPlaylists ? "Use the download button to save a playlist to your beatmap library." : "Select a song to view details and download it.")
+                </MudText>
             </div>
         }
         else
@@ -145,7 +224,16 @@
 @code {
     private BeatSaverSharp.Models.Pages.Page? currentPage;
     private List<BeatSaverSharp.Models.Beatmap>? beatmapList;
+    private BeatSaverSharp.Models.Pages.PlaylistPage? playlistPage;
+    private List<BeatSaverSharp.Models.Playlist>? playlistList;
     private BeatSaverSharp.Models.Beatmap? selection { get; set; }
+    private readonly HashSet<string> downloadingBeatmaps = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<int> downloadingPlaylistIds = [];
+    private readonly HashSet<int> downloadedPlaylistIds = [];
+    private bool oneClickDownloadsEnabled;
+    private bool showPlaylists;
+    private bool isLoadingPlaylistMore;
+    private bool playlistLoadMoreFailed;
     private Dictionary<string, float> downloadProgress = [];
     private SearchTextFilterOption searchTextFilterOption = new();
     private SortingOptions selectedSort = SortingOptions.Latest;
@@ -168,12 +256,68 @@
     protected override async Task OnInitializedAsync()
     {
         searchTextFilterOption.SortOrder = selectedSort;
+        oneClickDownloadsEnabled = configService.GetSettings().General.EnableOneClickDownloads;
+        downloadedPlaylistIds.UnionWith(beatSaverService.GetDownloadedPlaylistIds());
         await ReloadList();
     }
 
-    private async void DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap)
+    private async Task DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap)
     {
-        await beatSaverService.DownloadBeatmap(beatmap, progress: UpdateDownloadProgress);
+        if (!downloadingBeatmaps.Add(beatmap.LatestVersion.Hash))
+            return;
+
+        try
+        {
+            await beatSaverService.DownloadBeatmap(beatmap, progress: UpdateDownloadProgress);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not download beatmap {BeatmapId} ({BeatmapName}).", beatmap.ID, beatmap.Name);
+            Snackbar.Add($"Could not download {beatmap.Name}. Check the application log for details.", Severity.Error);
+        }
+        finally
+        {
+            downloadingBeatmaps.Remove(beatmap.LatestVersion.Hash);
+            downloadProgress.Remove(beatmap.LatestVersion.Hash);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task SetSearchModeAsync(bool playlists)
+    {
+        if (showPlaylists == playlists)
+            return;
+
+        showPlaylists = playlists;
+        showAdvancedFilters = false;
+        if (showPlaylists)
+            await ReloadPlaylists();
+        else
+            await ReloadList();
+    }
+
+    private async Task DownloadPlaylist(BeatSaverSharp.Models.Playlist playlist)
+    {
+        if (!downloadingPlaylistIds.Add(playlist.ID))
+            return;
+
+        try
+        {
+            await beatSaverService.DownloadPlaylistAsync(playlist);
+            downloadedPlaylistIds.Add(playlist.ID);
+            await beatmapService.RefreshBeatmaps();
+            Snackbar.Add($"Saved playlist {playlist.Name} to the beatmap library.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not download playlist {PlaylistId} ({PlaylistName}).", playlist.ID, playlist.Name);
+            Snackbar.Add($"Could not download playlist {playlist.Name}. Check the application log for details.", Severity.Error);
+        }
+        finally
+        {
+            downloadingPlaylistIds.Remove(playlist.ID);
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task UpdateDownloadProgress(float progress, BeatSaverSharp.Models.Beatmap beatmap)
@@ -204,7 +348,6 @@
         await InvokeAsync(StateHasChanged);
         var page = await beatSaverService.GetPageAsync(searchTextFilterOption, 0);
 
-        // A newer search started while this one was loading.
         if (version != listVersion)
             return;
 
@@ -212,9 +355,30 @@
         beatmapList = page?.Beatmaps.ToList() ?? [];
     }
 
+    private async Task ReloadPlaylists()
+    {
+        var version = ++listVersion;
+        playlistList = null;
+        playlistPage = null;
+        playlistLoadMoreFailed = false;
+        var filter = new SearchTextPlaylistFilterOptions
+        {
+            Query = string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery.Trim(),
+            SortOrder = selectedSort
+        };
+        await InvokeAsync(StateHasChanged);
+        var page = await beatSaverService.SearchPlaylistsAsync(filter, 0);
+
+        if (version != listVersion)
+            return;
+
+        playlistPage = page;
+        playlistList = page?.Playlists.ToList() ?? [];
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (beatmapList is not { Count: > 0 })
+        if (showPlaylists || beatmapList is not { Count: > 0 })
             return;
 
         try
@@ -245,7 +409,7 @@
     public async Task LoadMoreFromScroll()
     {
         // After a failure, only the retry button loads again, so scrolling does not hammer a failing API.
-        if (loadMoreFailed)
+        if (showPlaylists || loadMoreFailed)
             return;
         await LoadMore();
     }
@@ -259,7 +423,10 @@
     private async Task SearchQueryChanged(string? query)
     {
         searchQuery = query;
-        await ReloadList();
+        if (showPlaylists)
+            await ReloadPlaylists();
+        else
+            await ReloadList();
     }
 
     private void ToggleAdvancedFilters()
@@ -270,7 +437,10 @@
     private async Task SortingOptionChanged(SortingOptions sortingOptions)
     {
         selectedSort = sortingOptions;
-        await ReloadList();
+        if (showPlaylists)
+            await ReloadPlaylists();
+        else
+            await ReloadList();
     }
 
     private async Task ClearAdvancedFilters()
@@ -283,6 +453,48 @@
         searchTextFilterOption.NoodleExtensions = null;
         searchTextFilterOption.IncludeAutomappers = null;
         await ReloadList();
+    }
+
+    private async Task RetryLoadMorePlaylists()
+    {
+        playlistLoadMoreFailed = false;
+        await LoadMorePlaylists();
+    }
+
+    private async Task LoadMorePlaylists()
+    {
+        if (playlistPage is null || isLoadingPlaylistMore)
+            return;
+
+        var version = listVersion;
+        isLoadingPlaylistMore = true;
+        playlistLoadMoreFailed = false;
+        try
+        {
+            var nextPage = await playlistPage.Next();
+            if (version != listVersion || !showPlaylists)
+                return;
+
+            if (nextPage is null || !nextPage.Playlists.Any())
+            {
+                playlistPage = null;
+                return;
+            }
+
+            playlistPage = nextPage;
+            playlistList?.AddRange(nextPage.Playlists);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading more playlists failed.");
+            if (version == listVersion)
+                playlistLoadMoreFailed = true;
+        }
+        finally
+        {
+            isLoadingPlaylistMore = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task LoadMore()

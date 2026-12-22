@@ -2,6 +2,9 @@
 @using global::BeatmapPlayer.Beatsaber
 @using Color = MudBlazor.Color
 @inject BeatmapService beatmapService
+@inject BeatSaverService beatSaverService
+@inject ISnackbar Snackbar
+@inject ILogger<BeatmapExplorer> Logger
 @implements IDisposable
 
 <div class="beatmap-explorer">
@@ -70,6 +73,16 @@
     }
     else
     {
+        @if (beatmapService.CurrentList?.IsPlaylist == true)
+        {
+            <div class="playlist-download-toolbar">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
+                           Disabled="@(isDownloadingPlaylist || downloadingPlaylistSongs.Count > 0 || unavailableSongCount == 0)"
+                           OnClick="DownloadAllPlaylistSongsAsync">
+                    Download all songs (@unavailableSongCount)
+                </MudButton>
+            </div>
+        }
         <div class="beatmap-explorer-list bl-scroll">
             <MudList T="IDirectoryItem">
                 @if (beatmapService.CurrentList.ParentList is not null)
@@ -99,7 +112,10 @@
                             }
                             else if (item is BeatmapDirectoryItem beatmapDirectoryItem)
                             {
-                                <div class="browser-entry @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "selection" : string.Empty)">
+                                string songKey = beatmapDirectoryItem.BeatmapInfo.Key;
+                                bool unavailable = beatmapDirectoryItem.BeatmapInfo.NotDownloaded;
+                                <div class="playlist-song-entry @(downloadingPlaylistSongs.Contains(songKey) ? "downloading" : string.Empty)">
+                                    <div class="browser-entry @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "selection" : string.Empty) @(unavailable ? "not-downloaded" : string.Empty)">
                                     @if (!string.IsNullOrEmpty(beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64))
                                     {
                                         <MudImage Class="browser-entry-thumbnail browser-entry-image" Style="width:56px;height:56px;max-width:56px;max-height:56px;object-fit:cover;border-radius:8px;" Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" />
@@ -112,8 +128,31 @@
                                     }
                                     <div class="browser-entry-title">
                                         <MudText Typo="Typo.subtitle1">@beatmapDirectoryItem.Name</MudText>
-                                        <MudText Typo="Typo.caption">@beatmapDirectoryItem.BeatmapInfo.Artist | Mapped by @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
+                                        <MudText Typo="Typo.caption">@(unavailable ? "Not downloaded" : $"{beatmapDirectoryItem.BeatmapInfo.Artist} | Mapped by {beatmapDirectoryItem.BeatmapInfo.Mapper}")</MudText>
                                     </div>
+                                    @if (unavailable && !string.IsNullOrWhiteSpace(songKey))
+                                    {
+                                        @if (downloadingPlaylistSongs.Contains(songKey))
+                                        {
+                                            <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary" Disabled="true" aria-label="@($"Downloading {beatmapDirectoryItem.Name}")" />
+                                        }
+                                        else
+                                        {
+                                            <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary"
+                                                           Disabled="isDownloadingPlaylist"
+                                                           OnClick="@(() => DownloadPlaylistSongAsync(beatmapDirectoryItem.BeatmapInfo))"
+                                                           aria-label="@($"Download {beatmapDirectoryItem.Name}")" />
+                                        }
+                                    }
+                                </div>
+                                    @if (downloadingPlaylistSongs.Contains(songKey) && playlistDownloadProgress.TryGetValue(songKey, out var songProgress))
+                                    {
+                                        <MudProgressLinear Value="@(songProgress.TotalBytes is > 0 ? (double)songProgress.DownloadedBytes / songProgress.TotalBytes.Value * 100 : 0)"
+                                                           Indeterminate="@(songProgress.TotalBytes is null or <= 0)" Color="Color.Primary" Class="playlist-song-progress" />
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="playlist-song-progress-info">
+                                            @FormatMegabytes(songProgress.DownloadedBytes) of @FormatOptionalSize(songProgress.TotalBytes) (@FormatSpeed(songProgress.BytesPerSecond))
+                                        </MudText>
+                                    }
                                 </div>
                             }
                             else if (item is PlaylistDirectoryItem playlistDirectoryItem)
@@ -156,6 +195,12 @@
     private bool scanningChroma;
     private bool showFilters;
     private int filterRequestVersion;
+    private readonly HashSet<string> downloadingPlaylistSongs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, BeatmapDownloadProgress> playlistDownloadProgress = new(StringComparer.OrdinalIgnoreCase);
+    private bool isDownloadingPlaylist;
+    private int unavailableSongCount => beatmapService.CurrentList?.Items
+        .OfType<BeatmapDirectoryItem>()
+        .Count(item => item.BeatmapInfo.NotDownloaded) ?? 0;
 
     private string sort
     {
@@ -203,6 +248,106 @@
         SelectedItemChanged.InvokeAsync(SelectedItem);
         beatmapService.NavigateTo(item);
     }
+
+    private async Task DownloadAllPlaylistSongsAsync()
+    {
+        var unavailableSongs = beatmapService.CurrentList?.Items
+            .OfType<BeatmapDirectoryItem>()
+            .Where(item => item.BeatmapInfo.NotDownloaded && !string.IsNullOrWhiteSpace(item.BeatmapInfo.Key))
+            .Select(item => item.BeatmapInfo)
+            .ToList() ?? [];
+
+        if (unavailableSongs.Count == 0 || isDownloadingPlaylist || downloadingPlaylistSongs.Count > 0)
+            return;
+
+        isDownloadingPlaylist = true;
+        int failedCount = 0;
+        int downloadedCount = 0;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            foreach (var beatmapInfo in unavailableSongs)
+            {
+                if (await DownloadPlaylistSongAsync(beatmapInfo, showError: false))
+                    downloadedCount++;
+                else
+                    failedCount++;
+            }
+
+            if (failedCount == 0)
+                Snackbar.Add($"Downloaded all {downloadedCount} playlist songs.", Severity.Success);
+            else
+                Snackbar.Add($"Downloaded {downloadedCount} of {unavailableSongs.Count} playlist songs. {failedCount} failed; check the application log for details.", Severity.Warning);
+        }
+        finally
+        {
+            isDownloadingPlaylist = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task<BeatSaverSharp.Models.Beatmap> GetPlaylistBeatmapAsync(string key) => key.Length == 40
+        ? await beatSaverService.GetBeatmapByHashAsync(key.ToLowerInvariant())
+        : await beatSaverService.GetBeatmapByKeyAsync(key);
+
+    private async Task<bool> DownloadPlaylistSongAsync(BeatmapInfo beatmapInfo, bool showError = true)
+    {
+        string key = beatmapInfo.Key;
+        if (string.IsNullOrWhiteSpace(key) || !downloadingPlaylistSongs.Add(key))
+            return false;
+
+        playlistDownloadProgress[key] = new BeatmapDownloadProgress(0, null, 0);
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            var beatmap = await GetPlaylistBeatmapAsync(key);
+            await beatSaverService.DownloadBeatmap(
+                beatmap,
+                downloadProgress: progress => UpdatePlaylistDownloadProgressAsync(key, progress));
+
+            var downloadedItem = beatmapService.CurrentList?.Items
+                .OfType<BeatmapDirectoryItem>()
+                .FirstOrDefault(item =>
+                    !item.BeatmapInfo.NotDownloaded &&
+                    (string.Equals(item.BeatmapInfo.Key, key, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(item.BeatmapInfo.Hash, key, StringComparison.OrdinalIgnoreCase)));
+            if (downloadedItem is not null &&
+                SelectedItem is BeatmapDirectoryItem selectedItem &&
+                selectedItem.BeatmapInfo.NotDownloaded &&
+                string.Equals(selectedItem.BeatmapInfo.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedItem = downloadedItem;
+                await SelectedItemChanged.InvokeAsync(downloadedItem);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not download playlist beatmap {BeatmapKey} ({BeatmapTitle}).", key, beatmapInfo.Title);
+            if (showError)
+                Snackbar.Add($"Could not download {beatmapInfo.Title}. Check the application log for details.", Severity.Error);
+            return false;
+        }
+        finally
+        {
+            downloadingPlaylistSongs.Remove(key);
+            playlistDownloadProgress.Remove(key);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task UpdatePlaylistDownloadProgressAsync(string key, BeatmapDownloadProgress progress)
+    {
+        playlistDownloadProgress[key] = progress;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string FormatMegabytes(long bytes) => $"{bytes / (1024d * 1024d):F1} MB";
+
+    private static string FormatOptionalSize(long? bytes) => bytes.HasValue ? FormatMegabytes(bytes.Value) : "? MB";
+
+    private static string FormatSpeed(double bytesPerSecond) => $"{bytesPerSecond / (1024d * 1024d):F1} MB/s";
 
     private void ToggleFilters()
     {

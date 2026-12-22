@@ -26,6 +26,13 @@
     background: var(--mud-palette-surface);
 }
 
+.song-mode-switch {
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--bl-gap-sm);
+    padding-bottom: var(--bl-gap-md);
+}
+
 .song-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);

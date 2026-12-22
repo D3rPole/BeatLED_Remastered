@@ -22,11 +22,30 @@ namespace BeatLED_Remastered
             }
         }
         public static IServiceProvider Services { get; private set; }
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
+            string? startupProtocolUri = null;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (!string.Equals(args[i], "--protocol", StringComparison.Ordinal))
+                    continue;
+
+                if (i + 1 >= args.Length || !OneClickProtocolService.TryParse(args[i + 1], out _))
+                    return;
+
+                startupProtocolUri = args[i + 1];
+                if (await OneClickProtocolService.TryForwardToRunningInstanceAsync(startupProtocolUri))
+                    return;
+                break;
+            }
+
             if (!Directory.Exists(ConfigService.AppDataFolder))
                 Directory.CreateDirectory(ConfigService.AppDataFolder);
-            var builder = WebApplication.CreateBuilder(args);
+            var builderArgs = args.Where((argument, index) =>
+                !string.Equals(argument, "--protocol", StringComparison.Ordinal) &&
+                (index == 0 || !string.Equals(args[index - 1], "--protocol", StringComparison.Ordinal)))
+                .ToArray();
+            var builder = WebApplication.CreateBuilder(builderArgs);
 
             // Add MudBlazor services
             builder.Services.AddMudServices();
@@ -43,6 +62,13 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<ConfigService>();
             builder.Services.AddSingleton<EffectService>();
             builder.Services.AddSingleton<BeatSaverService>();
+            builder.Services.AddSingleton(sp => new OneClickProtocolService(
+                sp.GetRequiredService<BeatSaverService>(),
+                sp.GetRequiredService<BeatmapService>(),
+                sp.GetRequiredService<ConfigService>(),
+                sp.GetRequiredService<ILogger<OneClickProtocolService>>(),
+                startupProtocolUri));
+            builder.Services.AddHostedService<OneClickProtocolService>(sp => sp.GetRequiredService<OneClickProtocolService>());
             builder.Services.AddSingleton<AudioCaptureService>();
             builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapService>();
@@ -55,7 +81,7 @@ namespace BeatLED_Remastered
                 options.DetailedErrors = true;
             });
 
-            var app = builder.Build();
+            await using var app = builder.Build();
             Services = app.Services;
 
             // Create or upgrade the database schema, then take over the old JSON files once.
@@ -82,7 +108,17 @@ namespace BeatLED_Remastered
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();
 
-            app.Run();
+            if (startupProtocolUri is null)
+            {
+                await app.RunAsync();
+            }
+            else
+            {
+                await app.StartAsync();
+                var protocolService = app.Services.GetRequiredService<OneClickProtocolService>();
+                await protocolService.StartupRequestCompleted;
+                await app.StopAsync();
+            }
 
         }
     }

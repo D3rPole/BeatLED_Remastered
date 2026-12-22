@@ -168,7 +168,15 @@ public class BeatmapService : IDisposable
         if (MainDirectory is null)
             return false;
 
-        return await MainDirectory.LoadMap(mapDirectory);
+        bool loaded = await MainDirectory.LoadMap(mapDirectory);
+        if (!loaded)
+            return false;
+
+        CurrentList?.RefreshPlaylistItems();
+        if (!ReferenceEquals(CurrentList, DisplayedList))
+            DisplayedList?.RefreshPlaylistItems(CurrentList);
+        OnDirectoryChanged?.Invoke();
+        return true;
     }
 
     public async Task RefreshBeatmaps()

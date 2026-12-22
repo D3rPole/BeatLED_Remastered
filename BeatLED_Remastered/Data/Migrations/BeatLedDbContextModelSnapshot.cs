@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221135640_AutoBeatmapEffect";
+    public override string LastMigrationId => "20261222184101_OneClickDownloads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -264,6 +264,11 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
 
                         b1.Property<string>("BeatmapDirectory")
                             .HasColumnType("TEXT");
+
+                        b1.Property<bool>("EnableOneClickDownloads")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("INTEGER")
+                            .HasDefaultValue(true);
 
                         b1.HasKey("AppSettingsId");
 

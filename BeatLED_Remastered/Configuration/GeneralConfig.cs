@@ -9,5 +9,7 @@ namespace BeatLED_Remastered.Configuration
         /// effects (and loop state) when playback stops or pauses.
         /// </summary>
         public bool AutoBeatmapEffect { get; set; } = true;
+
+        public bool EnableOneClickDownloads { get; set; } = true;
     }
 }

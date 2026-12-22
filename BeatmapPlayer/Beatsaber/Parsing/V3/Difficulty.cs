@@ -30,14 +30,14 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
                 lightEvent.FloatValue = e.f;
                 if (e.customData is not null)
                 {
-                    if (e.customData.color is not null)
+                    if (e.customData.color is { Length: >= 3 })
                     {
                         lightEvent.Color = new()
                         {
                             R = e.customData.color[0],
                             G = e.customData.color[1],
                             B = e.customData.color[2],
-                            A = e.customData.color.Count() > 3 ? e.customData.color[3] : 1f
+                            A = e.customData.color.Length > 3 ? e.customData.color[3] : 1f
                         };
                         difficulty.IsChroma = true;
                     }
@@ -54,20 +54,8 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
                             Duration = (long)(e.customData.lightGradient.duration * 1000 / (difficulty.BeatmapInfo.BPM / 60)),
                             Easing = e.customData.lightGradient.easing ?? "easeLinear",
                             LerpType = e.customData.lightGradient.lerpType ?? "RGB",
-                            StartColor = new()
-                            {
-                                G = e.customData.lightGradient.startColor[1],
-                                R = e.customData.lightGradient.startColor[0],
-                                B = e.customData.lightGradient.startColor[2],
-                                A = e.customData.lightGradient.startColor.Length > 3 ? e.customData.lightGradient.startColor[3] : 1f
-                            },
-                            EndColor = new()
-                            {
-                                R = e.customData.lightGradient.endColor[0],
-                                G = e.customData.lightGradient.endColor[1],
-                                B = e.customData.lightGradient.endColor[2],
-                                A = e.customData.lightGradient.endColor.Length > 3 ? e.customData.lightGradient.endColor[3] : 1f
-                            }
+                            StartColor = CreateColor(e.customData.lightGradient.startColor),
+                            EndColor = CreateColor(e.customData.lightGradient.endColor)
                         };
                     }
                 }
@@ -77,6 +65,16 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
             difficulty.BeatmapLightEvents = events.ToArray();
             return difficulty;
         }
+
+        private static global::BeatmapPlayer.Beatsaber.Color CreateColor(float[]? components) => components is { Length: >= 3 }
+            ? new global::BeatmapPlayer.Beatsaber.Color
+            {
+                R = components[0],
+                G = components[1],
+                B = components[2],
+                A = components.Length > 3 ? components[3] : 1f
+            }
+            : new global::BeatmapPlayer.Beatsaber.Color();
     }
 
     public class BasicEvent
@@ -91,8 +89,9 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
 
     public class CustomData
     {
-        [JsonConverter(typeof(IntArrayConverter))]
+        [JsonConverter(typeof(global::BeatmapPlayer.Beatsaber.Parsing.IntArrayConverter))]
         public int[]? lightID { get; set; }
+        [JsonConverter(typeof(global::BeatmapPlayer.Beatsaber.Parsing.FloatArrayConverter))]
         public float[]? color { get; set; }
         public Gradient? lightGradient { get; set; }
         public int? easing { get; set; }
@@ -102,36 +101,12 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
     public class Gradient
     {
         public float duration { get; set; }
+        [JsonConverter(typeof(global::BeatmapPlayer.Beatsaber.Parsing.FloatArrayConverter))]
         public float[] startColor { get; set; }
+        [JsonConverter(typeof(global::BeatmapPlayer.Beatsaber.Parsing.FloatArrayConverter))]
         public float[] endColor { get; set; }
         public string? easing { get; set; }
         public string? lerpType { get; set; }
     }
 
-    public class IntArrayConverter : JsonConverter<int[]>
-    {
-        public override int[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            if (reader.TokenType == JsonTokenType.Number)
-                return new[] { reader.GetInt32() };
-
-            if (reader.TokenType == JsonTokenType.StartArray)
-            {
-                var list = new List<int>();
-                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
-                    list.Add(reader.GetInt32());
-                return list.ToArray();
-            }
-
-            throw new JsonException($"Unexpected token {reader.TokenType} for int[]");
-        }
-
-        public override void Write(Utf8JsonWriter writer, int[] value, JsonSerializerOptions options)
-        {
-            writer.WriteStartArray();
-            foreach (var v in value)
-                writer.WriteNumberValue(v);
-            writer.WriteEndArray();
-        }
-    }
 }

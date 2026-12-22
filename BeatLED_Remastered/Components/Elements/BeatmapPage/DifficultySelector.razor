@@ -28,35 +28,42 @@
                         </div>
                     </div>
                     <div class="selected-map-controls">
-                        <MudSelect T="Difficulty" Label="Select difficulty" Variant="Variant.Outlined" Margin="Margin.Dense" @bind-Value="SelectedDifficulty">
-                            @foreach (var difficulty in beatmapDirectoryItem.BeatmapInfo.Difficulties)
-                            {
-                                <MudSelectItem Value="@difficulty">@difficulty</MudSelectItem>
-                            }
-                        </MudSelect>
-                        @if (SelectedDifficulty is not null)
+                        @if (beatmapDirectoryItem.BeatmapInfo.NotDownloaded)
                         {
-                            @if (SelectedDifficulty.BeatmapLightEvents is null)
-                            {
-                                <MudText Align="Align.Center">Parsing...</MudText>
-                            }
-                            else
-                            {
-                                <div class="selected-difficulty-info">
-                                    <MudText>@SelectedDifficulty.Name</MudText>
-                                    <MudText>@SelectedDifficulty.Version</MudText>
-                                    <MudText>@SelectedDifficulty.BeatmapInfo.EnvironmentName</MudText>
-                                    <MudText>@SelectedDifficulty.BeatmapLightEvents.Count() light events</MudText>
-                                </div>
-                            }
+                            <MudText Align="Align.Center" Color="Color.Secondary">This song is not downloaded. Use its download button in the playlist.</MudText>
                         }
                         else
                         {
-                            <MudText Align="Align.Center">No difficulty selected</MudText>
+                            <MudSelect T="Difficulty" Label="Select difficulty" Variant="Variant.Outlined" Margin="Margin.Dense" @bind-Value="SelectedDifficulty">
+                                @foreach (var difficulty in beatmapDirectoryItem.BeatmapInfo.Difficulties ?? [])
+                                {
+                                    <MudSelectItem Value="@difficulty">@difficulty</MudSelectItem>
+                                }
+                            </MudSelect>
+                            @if (SelectedDifficulty is not null)
+                            {
+                                @if (SelectedDifficulty.BeatmapLightEvents is null)
+                                {
+                                    <MudText Align="Align.Center">Parsing...</MudText>
+                                }
+                                else
+                                {
+                                    <div class="selected-difficulty-info">
+                                        <MudText>@SelectedDifficulty.Name</MudText>
+                                        <MudText>@SelectedDifficulty.Version</MudText>
+                                        <MudText>@SelectedDifficulty.BeatmapInfo.EnvironmentName</MudText>
+                                        <MudText>@SelectedDifficulty.BeatmapLightEvents.Count() light events</MudText>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <MudText Align="Align.Center">No difficulty selected</MudText>
+                            }
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="PlayBeatmap">
+                                Play beatmap
+                            </MudButton>
                         }
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="PlayBeatmap">
-                            Play beatmap
-                        </MudButton>
                     </div>
                     break;
                 }

@@ -57,6 +57,7 @@ namespace BeatLED_Remastered.Data
                     general.Property(g => g.BeatmapDirectory).IsRequired(false);
                     // Existing settings rows get the option switched on, like new installs.
                     general.Property(g => g.AutoBeatmapEffect).HasDefaultValue(true).HasSentinel(true);
+                    general.Property(g => g.EnableOneClickDownloads).HasDefaultValue(true).HasSentinel(true);
                 });
                 settings.Navigation(s => s.General).IsRequired();
                 settings.OwnsOne(s => s.Audio, audio => audio.Property(a => a.CaptureDeviceId).IsRequired(false));

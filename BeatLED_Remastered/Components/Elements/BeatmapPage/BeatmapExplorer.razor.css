@@ -102,8 +102,38 @@
     white-space: nowrap;
 }
 
-.browser-entry.selection {
+ .browser-entry.selection {
     border-color: var(--mud-palette-primary);
+}
+
+.browser-entry.not-downloaded .browser-entry-thumbnail {
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
+.beatmap-explorer ::deep .browser-entry.not-downloaded .mud-typography {
+    color: var(--mud-palette-text-disabled);
+}
+
+.playlist-download-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--bl-gap-md);
+    padding-bottom: var(--bl-gap-sm);
+}
+
+.playlist-song-entry {
+    width: 100%;
+}
+
+.playlist-song-progress {
+    width: 100%;
+    margin: 0;
+}
+
+.playlist-song-progress-info {
+    display: block;
+    padding: 2px 8px 6px;
 }
 
 @media (max-width: 900px) {
