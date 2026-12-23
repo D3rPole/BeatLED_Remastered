@@ -148,6 +148,8 @@ namespace BeatLED_Remastered.Services
                     discoveredDevices.Add(device);
                     continue;
                 }
+
+                var discoveredSegments = new List<Segment>();
                 foreach (var segment in preset.seg)
                 {
                     if (segment.stop == 0)
@@ -164,9 +166,12 @@ namespace BeatLED_Remastered.Services
                     if (s.Start >= s.Stop)
                         continue;
 
-                    device.Segments.Add(s);
+                    discoveredSegments.Add(s);
                 }
 
+                device.Segments.AddRange(discoveredSegments
+                    .OrderBy(segment => segment.Start)
+                    .ThenBy(segment => segment.Stop));
                 discoveredDevices.Add(device);
             }
 

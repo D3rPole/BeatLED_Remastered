@@ -48,7 +48,7 @@ namespace BeatLED_Remastered.Lighting
             int closestIndex = (int)Math.Round(lampPos);
             float distance = lampPos - closestIndex;
 
-            RGB closestColor = Lamps[closestIndex].Color;
+            position = Math.Clamp(position, 0f, 1f);RGB closestColor = Lamps[closestIndex].Color;
             if (Math.Abs(distance) < 0.01 || (closestIndex >= Lamps.Count() - 1 && distance > 0) || (closestIndex < 0 && distance < 0))
                 return closestColor;
 

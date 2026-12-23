@@ -13,6 +13,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
     public class WLED : BaseDevice
     {
         public const int ChunkSize = 490;
+        private const int DNRGBChunkSize = 489;
         public override string DeviceType => "WLED";
         public override string ID { get; set; }
         public override string Name { get; set; }
@@ -65,43 +66,40 @@ namespace BeatLED_Remastered.Connectivity.WLED
 
         public override async Task SendData()
         {
+            if (LEDCount == 0)
+                return;
+
+            if (LEDCount > ushort.MaxValue + 1)
+                throw new ArgumentOutOfRangeException(nameof(LEDCount), "DNRGB supports at most 65536 LEDs.");
+
             using (UdpClient udpClient = new UdpClient(AddressFamily.InterNetwork))
             {
-                try
+                if (LEDCount <= ChunkSize)
                 {
-                    if (LEDCount == 0)
-                        return;
+                    byte[] bytes = new byte[LEDs.Length + 2];
+                    bytes[0] = 0x02;
+                    bytes[1] = 0x01;
+                    Array.Copy(LEDs, 0, bytes, 2, LEDs.Length);
 
-                    if (LEDCount <= ChunkSize)
-                    {
-                        byte[] bytes = new byte[LEDs.Length + 2];
-                        bytes[0] = 0x02;
-                        bytes[1] = 0x01;
-                        Array.Copy(LEDs, 0, bytes, 2, LEDs.Length);
-
-                        await udpClient.SendAsync(bytes, bytes.Length, IPAddress, Port);
-                    }
-                    else
-                    {
-                        int chunks = (int)Math.Ceiling((double)LEDs.Length / ChunkSize);
-                        for (int i = 0; i < chunks; i++)
-                        {
-                            int startIndex = i * ChunkSize;
-                            int length = Math.Min(ChunkSize, LEDs.Length - startIndex);
-                            byte[] chunk = new byte[length + 4];
-                            ushort startIndexUInt16 = (ushort)startIndex;
-                            chunk[0] = 4;                          // DNRGB
-                            chunk[1] = 2;                          // Timeout 2 s
-                            chunk[2] = (byte)(startIndex >> 8);    // High Byte
-                            chunk[3] = (byte)(startIndex & 0xFF);  // Low Byte
-                            Array.Copy(LEDs, startIndex, chunk, 4, length);
-                            await udpClient.SendAsync(chunk, chunk.Length, IPAddress, Port);
-                        }
-                    }
+                    await udpClient.SendAsync(bytes, bytes.Length, IPAddress, Port);
                 }
-                catch (Exception e)
+                else
                 {
-                    // TODO: Handle exceptions (logging, user message)
+                    int chunks = (LEDCount + DNRGBChunkSize - 1) / DNRGBChunkSize;
+                    for (int i = 0; i < chunks; i++)
+                    {
+                        int startLedIndex = i * DNRGBChunkSize;
+                        int ledsInChunk = Math.Min(DNRGBChunkSize, LEDCount - startLedIndex);
+                        int startByteIndex = startLedIndex * 3;
+                        int byteLength = ledsInChunk * 3;
+                        byte[] chunk = new byte[byteLength + 4];
+                        chunk[0] = 4;                               // DNRGB
+                        chunk[1] = 2;                               // Timeout 2 s
+                        chunk[2] = (byte)(startLedIndex >> 8);      // High Byte
+                        chunk[3] = (byte)(startLedIndex & 0xFF);    // Low Byte
+                        Array.Copy(LEDs, startByteIndex, chunk, 4, byteLength);
+                        await udpClient.SendAsync(chunk, chunk.Length, IPAddress, Port);
+                    }
                 }
             }
         }

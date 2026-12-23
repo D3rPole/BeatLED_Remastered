@@ -4,10 +4,44 @@
     <div style="min-width: 0;">
         <MudText Typo="Typo.subtitle1" Class="mud-typography-nowrap" Style="font-weight: 600;">@Device.Name</MudText>
         <MudText Typo="Typo.caption" Color="Color.Secondary">@Device.ToString() · @($"{Device.Segments.Count} Segment{(Device.Segments.Count > 1 ? "s" : "")}")</MudText>
+        @for (int index = 0; index < Device.Segments.Count; index++)
+        {
+            var segment = Device.Segments[index];
+            <div>
+                <MudText Typo="Typo.caption">@segment.Description</MudText>
+                @if (GetSegmentWarning(index) is { } warning)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Warning">@warning</MudText>
+                }
+            </div>
+        }
     </div>
 </div>
 
 @code {
     [Parameter]
     public IDevice Device { get; set; }
+
+    private string? GetSegmentWarning(int index)
+    {
+        var segment = Device.Segments[index];
+        int coveredUntil = 0;
+        for (int previousIndex = 0; previousIndex < index; previousIndex++)
+            coveredUntil = Math.Max(coveredUntil, Device.Segments[previousIndex].Stop);
+
+        var warnings = new List<string>();
+        int gapBefore = segment.Start - coveredUntil - 1;
+        if (gapBefore > 0)
+            warnings.Add($"Gap before this segment ({gapBefore} LED{(gapBefore == 1 ? "" : "s")}).");
+        else if (segment.Start < coveredUntil)
+            warnings.Add($"Overlaps previous segments ({Math.Min(segment.Stop, coveredUntil) - segment.Start} LED{(Math.Min(segment.Stop, coveredUntil) - segment.Start == 1 ? "" : "s")}).");
+
+        int furthestStop = Device.Segments.Max(candidate => candidate.Stop);
+        int furthestSegmentIndex = Device.Segments.FindLastIndex(candidate => candidate.Stop == furthestStop);
+        int gapAfter = Device.LEDCount - furthestStop - 1;
+        if (index == furthestSegmentIndex && gapAfter > 0)
+            warnings.Add($"Gap after this segment ({gapAfter} LED{(gapAfter == 1 ? "" : "s")}).");
+
+        return warnings.Count == 0 ? null : string.Join(" ", warnings);
+    }
 }
