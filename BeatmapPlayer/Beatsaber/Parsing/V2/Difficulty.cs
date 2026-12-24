@@ -92,6 +92,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
         [JsonConverter(typeof(global::BeatmapPlayer.Beatsaber.Parsing.FloatArrayConverter))]
         public float[]? _color { get; set; }
         public Gradient? _lightGradient { get; set; }
+        [JsonConverter(typeof(global::BeatmapPlayer.Beatsaber.Parsing.NullableIntConverter))]
         public int? _easing { get; set; }
         public string? _lerpType { get; set; }
     }

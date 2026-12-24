@@ -1,0 +1,17 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<AudioEffectSettings Effect="effect">
+    <LabeledSlider Min="0.1" Max="4.0" Step="0.1" Precision="1" Label="Speed" @bind-Value="@effect.Speed" />
+    <LabeledSlider Min="1.0" Max="10.0" Step="0.5" Precision="1" Label="Curtains" @bind-Value="@effect.Curtains" />
+    <LabeledSlider Min="0.0" Max="1.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Shimmer" @bind-Value="@effect.Shimmer" />
+</AudioEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as AuroraEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(AuroraEffect)}");
+    }
+    private AuroraEffect effect = default!;
+}

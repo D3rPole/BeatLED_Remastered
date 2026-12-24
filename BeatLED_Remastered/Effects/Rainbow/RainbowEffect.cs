@@ -35,48 +35,24 @@ namespace BeatLED_Remastered.Effects.Rainbow
         }
     }
 
-    public class RainbowInstance : BaseEffectInstance
+    public class RainbowInstance : BaseEffectInstance<RainbowEffect>
     {
+        private double hueOffset;
+
         public RainbowInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 
-        RainbowEffect? rainbowEffect
+        protected override void BeginFrame(double deltaSeconds)
         {
-            get
-            {
-                if (field == null)
-                {
-                    if (EffectConfig is RainbowEffect effect)
-                        field = effect;
-                }
-                return field;
-
-            }
+            // Wall clock, so all segments and devices slide in sync.
+            hueOffset = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)Effect.Speed % 360000 / 100.0;
         }
 
-        public override void Initialize()
+        protected override RGB? GetColor(double position, int ledIndex)
         {
-            
-        }
-
-        public override void Render(byte[] buffer)
-        {
-            if (segment is null)
-                return;
-            float size = rainbowEffect?.Size ?? 10.0f;
-            float speed = rainbowEffect?.Speed ?? 1.0f;
-            for (int i = 0; i < segment.Length; i++)
-            {
-                Color.FillRGBfromHSV(
-                    i / ((float)segment.Length * size / 10) * 360 +
-                    (((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)speed) % 360000) / 100f),
-                    1.0f,
-                    1.0f,
-                    buffer,
-                    segment.Start * 3 + (segment.Reverse ? (segment.Length - i - 1) * 3 : i * 3)
-                );
-            }
+            double hue = position / (Effect.Size / 10) * 360 + hueOffset;
+            return RGB.FromHsv(hue % 360, 1, 1);
         }
     }
 }

@@ -1,17 +1,6 @@
-﻿using BeatLED_Remastered.Components.Elements.ConfigComponents;
-using BeatLED_Remastered.Configuration;
+﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
-using BeatLED_Remastered.Connectivity.WLED;
-using BeatLED_Remastered.Effects.Strobe;
-using BeatLED_Remastered.Services;
-using Microsoft.AspNetCore.Components;
-using NAudio.CoreAudioApi;
-using NAudio.Dsp;
-using NAudio.Wave;
-using Newtonsoft.Json.Linq;
-using System.Collections;
-using System.Reflection.Metadata;
-using System.Runtime.InteropServices;
+using BeatLED_Remastered.Lighting;
 
 namespace BeatLED_Remastered.Effects.FFT
 {
@@ -35,6 +24,9 @@ namespace BeatLED_Remastered.Effects.FFT
         public double ValueMultiplier { get { return field; } set { field = SetProperty(nameof(ValueMultiplier), value); } }
         [EffectParameter]
         public bool EnableLog { get { return field; } set { field = SetProperty(nameof(EnableLog), value); } }
+        /// <summary>Frequency in Hz shown at the end of the segment (the start is 0 Hz).</summary>
+        [EffectParameter]
+        public double MaxFrequency { get { return field; } set { field = SetProperty(nameof(MaxFrequency), value); } }
         [EffectParameter]
         public Lighting.ColorSpectrum Spectrum
         {
@@ -62,6 +54,7 @@ namespace BeatLED_Remastered.Effects.FFT
             PeakRecovery = 0.01;
             ValueMultiplier = 10;
             EnableLog = true;
+            MaxFrequency = 5000;
             if (Spectrum is null)
             {
                 Spectrum = new();
@@ -84,35 +77,29 @@ namespace BeatLED_Remastered.Effects.FFT
         }
     }
 
-    public class FFTInstance : BaseEffectInstance
+    public class FFTInstance : BaseEffectInstance<FFTEffect>
     {
-        public double peakValue = 0;
-        private double[] fftData;
+        // Set on the audio capture thread; every update is a new array, so swapping the reference is enough.
+        private volatile double[]? fftData;
+        private double[]? frameData;
+        private double binsPerPosition;
         private Services.FFT? fft;
 
         public FFTInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 
-        FFTEffect? fftEffect
-        {
-            get
-            {
-                if (field == null)
-                {
-                    if (EffectConfig is FFTEffect effect)
-                        field = effect;
-                }
-                return field;
-            }
-        }
-
         public override void Initialize()
         {
-            fft = new Services.FFT().EnableHammingWindow(true).EnableLog(true).SetLength(1024).SetPower(1);
+            fft = new Services.FFT()
+                .EnableHammingWindow(true)
+                .EnableLog(Effect.EnableLog)
+                .SetLength(1024)
+                .SetPower(Effect.Power)
+                .SetPeakRecovery(Effect.PeakRecovery);
             fft.OnFFTUpdate += FFT_OnFFTUpdate;
             fft.Start();
-            fftEffect?.OnChanged += FftEffect_OnChanged;
+            Effect.OnChanged += FftEffect_OnChanged;
         }
 
         private void FFT_OnFFTUpdate(object? sender, double[] data)
@@ -122,16 +109,16 @@ namespace BeatLED_Remastered.Effects.FFT
 
         private void FftEffect_OnChanged(EffectParameterChangedEventArgs args)
         {
-            switch(args.Field)
+            switch (args.Field)
             {
                 case nameof(FFTEffect.Power):
-                    fft?.SetPower((double)args.Value);
+                    fft?.SetPower((double)args.Value!);
                     break;
                 case nameof(FFTEffect.PeakRecovery):
-                    fft?.SetPeakRecovery((double)args.Value);
+                    fft?.SetPeakRecovery((double)args.Value!);
                     break;
                 case nameof(FFTEffect.EnableLog):
-                    fft?.EnableLog((bool)args.Value);
+                    fft?.EnableLog((bool)args.Value!);
                     break;
             }
         }
@@ -142,28 +129,39 @@ namespace BeatLED_Remastered.Effects.FFT
                 return;
 
             fft.OnFFTUpdate -= FFT_OnFFTUpdate;
-            if (fftEffect is not null)
-                fftEffect.OnChanged -= FftEffect_OnChanged;
+            Effect.OnChanged -= FftEffect_OnChanged;
             fft.Dispose();
             fft = null;
         }
 
-        public override void Render(byte[] buffer)
+        protected override void BeginFrame(double deltaSeconds)
         {
-            double brightness = fftEffect?.Brightness ?? 1.0;
-            double multiplier = fftEffect?.ValueMultiplier ?? 1.0f;
-            if (fftData == null)
+            frameData = fftData;
+            var source = fft; // can be disposed from the UI thread meanwhile
+            if (frameData is null || source is null)
                 return;
 
-            for (int i = 0; i < segment.Length; i += 1)
-            {
-                float e = (float)(fftData[i] * multiplier);
+            // Only the first half of the bins is usable, the second half mirrors it.
+            double binWidth = (double)source.SampleRate / frameData.Length;
+            binsPerPosition = Math.Min(Effect.MaxFrequency / binWidth, frameData.Length / 2 - 1);
+        }
 
-                var color = fftEffect?.Spectrum.GetColorAtPosition((float)e);
-                buffer[segment.Start * 3 + (segment.Reverse ? (segment.Length - 1) * 3 - i * 3 : i * 3)] = (byte)(Math.Min(255, e * color.R * brightness));
-                buffer[segment.Start * 3 + (segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 1 : i * 3 + 1)] = (byte)(Math.Min(255, e * color.G * brightness));
-                buffer[segment.Start * 3 + (segment.Reverse ? (segment.Length - 1) * 3 - i * 3 + 2 : i * 3 + 2)] = (byte)(Math.Min(255, e * color.B * brightness));
-            }
+        protected override RGB? GetColor(double position, int ledIndex)
+        {
+            if (frameData is null)
+                return null;
+
+            double bin = position * binsPerPosition;
+            int lower = (int)bin;
+            double value = frameData[lower] + (frameData[lower + 1] - frameData[lower]) * (bin - lower);
+
+            float e = (float)(value * Effect.ValueMultiplier);
+            double brightness = e * Effect.Brightness;
+            var color = Effect.Spectrum.GetColorAtPosition(e);
+            return new RGB(
+                (byte)Math.Min(255, color.R * brightness),
+                (byte)Math.Min(255, color.G * brightness),
+                (byte)Math.Min(255, color.B * brightness));
         }
     }
 }

@@ -31,6 +31,7 @@ namespace BeatLED_Remastered.Services
         {
             var device = _configService.GetMMDevice();
             capture = new WasapiLoopbackCapture(device);
+            SampleRate = capture.WaveFormat.SampleRate;
             waveProvider = new BufferedWaveProvider(capture.WaveFormat);
             sampleProvider = waveProvider.ToSampleProvider();
             capture.DataAvailable += Capture_DataAvailable;
@@ -114,6 +115,11 @@ namespace BeatLED_Remastered.Services
         public bool UseLog { get; private set; }
         public bool UseHammingWindow { get; private set; }
         public double FallRate { get; private set; }
+        /// <summary>Hann window over the whole block. Takes precedence over <see cref="UseHammingWindow"/>.</summary>
+        public bool UseHannWindow { get; private set; }
+        /// <summary>Scale the output so the loudest recent bin is 1 (default). Off: plain magnitudes.</summary>
+        public bool UsePeakNormalization { get; private set; } = true;
+        public int SampleRate => capture.SampleRate;
         public event EventHandler<double[]>? OnFFTUpdate;
 
         private double peak;
@@ -151,6 +157,18 @@ namespace BeatLED_Remastered.Services
         public FFT EnableHammingWindow(bool useHammingWindow)
         {
             UseHammingWindow = useHammingWindow;
+            return this;
+        }
+
+        public FFT EnableHannWindow(bool useHannWindow)
+        {
+            UseHannWindow = useHannWindow;
+            return this;
+        }
+
+        public FFT EnablePeakNormalization(bool usePeakNormalization)
+        {
+            UsePeakNormalization = usePeakNormalization;
             return this;
         }
 
@@ -230,7 +248,9 @@ namespace BeatLED_Remastered.Services
             {
                 double p = (double)i / FFTLength;
                 double mul = 1;
-                if (UseHammingWindow)
+                if (UseHannWindow)
+                    mul = 0.5 * (1 - Math.Cos(p * 2 * Math.PI));
+                else if (UseHammingWindow)
                     mul = 0.5 * (1 - Math.Cos(p * Math.PI));
                 fftBuffer[i].X = (float)(audio[i] * mul);
                 fftBuffer[i].Y = 0;
@@ -257,7 +277,7 @@ namespace BeatLED_Remastered.Services
                 fft = new double[fftBuffer.Length];
             for (int i = 0; i < tempFFT.Length; i++)
             {
-                double value = tempFFT[i] / (peak == 0 ? 1 : peak);
+                double value = tempFFT[i] / (!UsePeakNormalization || peak == 0 ? 1 : peak);
                 if (fft[i] < value || FallRate <= 0)
                     fft[i] = value;
                 else

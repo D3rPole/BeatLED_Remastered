@@ -1,0 +1,17 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<AudioEffectSettings Effect="effect">
+    <LabeledSlider Min="0.2" Max="3.0" Step="0.05" Precision="2" Label="Speed" @bind-Value="@effect.Speed" />
+    <LabeledSlider Min="0.02" Max="0.4" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Ring width" @bind-Value="@effect.Width" />
+    <MudCheckBox Label="Random origin" Color="MudBlazor.Color.Primary" @bind-Value="@effect.RandomOrigin" />
+</AudioEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as ShockwaveEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(ShockwaveEffect)}");
+    }
+    private ShockwaveEffect effect = default!;
+}

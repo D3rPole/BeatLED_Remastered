@@ -10,7 +10,7 @@ namespace BeatLED_Remastered.Connectivity
         public int Start { get; set; }
         public int Stop { get; set; }
         public bool Reverse { get; set; }
-        /// <summary>Mirror the output at the segment center. Currently only used by fixture mappings.</summary>
+        /// <summary>Mirror the output at the segment center, for effects and fixture mappings.</summary>
         public bool Mirror { get; set; }
         public int Length { get => Stop - Start; }
 

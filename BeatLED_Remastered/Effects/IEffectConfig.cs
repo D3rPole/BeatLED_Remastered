@@ -49,8 +49,8 @@ namespace BeatLED_Remastered.Effects
     /// </summary>
     public interface IEffectInstance : IDisposable
     {
-        // Render method
         public IEffectConfig EffectConfig { get; }
+        /// <summary>Draws one frame of the segment into the device's RGB buffer (3 bytes per LED).</summary>
         public void Render(byte[] buffer);
         public void Initialize();
     }

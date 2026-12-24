@@ -1,0 +1,16 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<AudioEffectSettings Effect="effect">
+    <LabeledSlider Min="0.2" Max="2.0" Step="0.05" DisplayMultiplier="100" Unit="%" Label="Flame height" @bind-Value="@effect.Height" />
+    <MudCheckBox Label="Burn from center" Color="MudBlazor.Color.Primary" @bind-Value="@effect.Centered" />
+</AudioEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as InfernoEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(InfernoEffect)}");
+    }
+    private InfernoEffect effect = default!;
+}

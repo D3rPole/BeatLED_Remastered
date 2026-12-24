@@ -51,7 +51,7 @@
                                     <MudNumericField OnBlur="@(() => DeviceChanged.InvokeAsync(WLED))" Class="flex-grow-1" @bind-Value="@segment.Stop" Label="End LED"></MudNumericField>
                                     <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" @bind-Value="@segment.Reverse" Label="Reversed" Color="Color.Primary"></MudCheckBox>
                                     <MudCheckBox onblur="@(() => DeviceChanged.InvokeAsync(WLED))" T="bool" @bind-Value="@segment.Mirror" Label="Mirrored" Color="Color.Primary"
-                                                 title="Mirrors the output at the segment center (used by Beatmap fixture mappings)"></MudCheckBox>
+                                                 title="Mirrors the output at the segment center"></MudCheckBox>
                                     <MudIconButton Color="Color.Error" OnClick="@(() => DeleteSegment(segment))" Icon="@Icons.Material.Filled.DeleteOutline" aria-label="@($"Remove segment {segment.Start} - {segment.Stop}")" />
                                 </div>
                             }

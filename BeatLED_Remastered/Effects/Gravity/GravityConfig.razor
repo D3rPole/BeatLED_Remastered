@@ -1,0 +1,17 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<AudioEffectSettings Effect="effect">
+    <LabeledSlider Min="0.3" Max="5.0" Step="0.1" Precision="1" Label="Gravity" @bind-Value="@effect.Pull" />
+    <LabeledSlider Min="0.0" Max="1.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Bounce" @bind-Value="@effect.Bounce" />
+    <MudCheckBox Label="Grow from center" Color="MudBlazor.Color.Primary" @bind-Value="@effect.Centered" />
+</AudioEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as GravityEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(GravityEffect)}");
+    }
+    private GravityEffect effect = default!;
+}

@@ -1,0 +1,17 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<AudioEffectSettings Effect="effect">
+    <LabeledSlider Min="5.0" Max="150.0" Step="5.0" Unit="/s" Label="Star density" @bind-Value="@effect.Density" />
+    <LabeledSlider Min="0.1" Max="3.0" Step="0.1" Precision="1" Unit="s" Label="Lifetime" @bind-Value="@effect.Lifetime" />
+    <LabeledSlider Min="0.0" Max="1.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Bass glow" @bind-Value="@effect.Nebula" />
+</AudioEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as StardustEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(StardustEffect)}");
+    }
+    private StardustEffect effect = default!;
+}

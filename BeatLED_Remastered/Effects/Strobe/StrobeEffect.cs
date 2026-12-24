@@ -41,60 +41,22 @@ namespace BeatLED_Remastered.Effects.Strobe
         }
     }
 
-    public class StrobeInstance : BaseEffectInstance
+    public class StrobeInstance : BaseEffectInstance<StrobeEffect>
     {
+        private RGB frameColor = new();
+
         public StrobeInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
         }
 
-        StrobeEffect? strobeEffect
+        protected override void BeginFrame(double deltaSeconds)
         {
-            get
-            {
-                if (field == null)
-                {
-                    if (EffectConfig is StrobeEffect effect)
-                        field = effect;
-                }
-                return field;
-
-            }
+            // Wall clock, so all segments and devices flash together.
+            float duty = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)Effect.Speed % 1000 / 1000.0f;
+            byte[] color = Effect.color;
+            frameColor = duty > Effect.DutyCycle ? new RGB() : new RGB(color[0], color[1], color[2]);
         }
 
-        public override void Initialize()
-        {
-            
-        }
-
-        public override void Render(byte[] buffer)
-        {
-            byte[] rgbs = new byte[segment.Length * 3];
-            float speed = strobeEffect?.Speed ?? 7f;
-            float dutyCycle = strobeEffect?.DutyCycle ?? 0.25f;
-            byte[] color = strobeEffect?.color ?? [255, 255, 255]; 
-            for (int i = 0; i < segment.Length; i++)
-            {
-                try
-                {
-                    float duty = ((DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond * (int)(speed)) % 1000) / 1000.0f;
-                    if (duty > dutyCycle)
-                    {
-                        buffer[segment.Start * 3 + i * 3] = 0;
-                        buffer[segment.Start * 3 + i * 3 + 1] = 0;
-                        buffer[segment.Start * 3 + i * 3 + 2] = 0;
-                    }
-                    else
-                    {
-                        buffer[segment.Start * 3 + i * 3] = color[0];
-                        buffer[segment.Start * 3 + i * 3 + 1] = color[1];
-                        buffer[segment.Start * 3 + i * 3 + 2] = color[2];
-                    }
-                }
-                catch
-                {
-                    return;
-                }
-            }
-        }
+        protected override RGB? GetColor(double position, int ledIndex) => frameColor;
     }
 }

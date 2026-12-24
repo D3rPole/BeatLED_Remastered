@@ -36,65 +36,40 @@ namespace BeatLED_Remastered.Effects.Beatmap
         }
     }
 
-    public class BeatmapEffectInstance : BaseEffectInstance
+    /// <summary>
+    /// Fixture mappings address real LEDs of the device and add up where they overlap, independent of the
+    /// segment. So the frame is composed up front and the LEDs are looked up by their real index.
+    /// </summary>
+    public class BeatmapEffectInstance : BaseEffectInstance<BeatmapEffect>
     {
-        private BeatmapService beatmapService;
+        private readonly BeatmapService beatmapService;
+        private byte[] frame = [];
 
         public BeatmapEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
             beatmapService = Program.Services.GetRequiredService<BeatmapService>();
         }
 
-        ~BeatmapEffectInstance()
+        protected override void BeginFrame(double deltaSeconds)
         {
+            if (frame.Length != device.LEDCount * 3)
+                frame = new byte[device.LEDCount * 3];
+            else
+                Array.Clear(frame);
 
-        }
-
-        BeatmapEffect? beatmapEffect
-        {
-            get
-            {
-                if (field == null)
-                {
-                    if (EffectConfig is BeatmapEffect effect)
-                        field = effect;
-                }
-                return field;
-
-            }
-        }
-
-        public override void Initialize()
-        {
-
-        }
-
-        public override void Render(byte[] buffer)
-        {
-            if (segment is null)
+            if (beatmapService.Scene is null || beatmapService.Scene.Count() == 0)
                 return;
 
-            for(int i = segment.Start * 3; i < segment.Stop * 3; i++)
-            {
-                buffer[i] = 0;
-            }
-            if (beatmapEffect is null || beatmapService is null || beatmapService.Scene is null || beatmapService.Scene.Count() == 0)
+            if (!device.FixtureMappings.TryGetValue(beatmapService.currentEnvironment, out var bindings) &&
+                !device.FixtureMappings.TryGetValue("DefaultEnvironment", out bindings))
                 return;
 
-            List<BaseFixtureMapping> bindings;
-            if (!device.FixtureMappings.TryGetValue(beatmapService.currentEnvironment, out bindings))
-            {
-                if (!device.FixtureMappings.TryGetValue("DefaultEnvironment", out bindings))
-                {
-                    return;
-                }
-            }
             foreach (var binding in bindings)
             {
                 // Linked mappings follow their device segment, including unsaved edits on the Devices page.
                 binding.SyncWithSegment(device.Segments);
                 FixtureMappingRenderer.Render(
-                    buffer,
+                    frame,
                     device.LEDCount,
                     segment.Start,
                     segment.Stop,
@@ -102,6 +77,12 @@ namespace BeatLED_Remastered.Effects.Beatmap
                     beatmapService.Scene,
                     beatmapService);
             }
+        }
+
+        protected override RGB? GetColor(double position, int ledIndex)
+        {
+            int index = ledIndex * 3;
+            return index + 2 < frame.Length ? new RGB(frame[index], frame[index + 1], frame[index + 2]) : null;
         }
     }
 }
