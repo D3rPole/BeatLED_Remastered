@@ -2,7 +2,8 @@
 @using global::BeatmapPlayer.Beatsaber
 @using Color = MudBlazor.Color
 @inject BeatmapService beatmapService
-@inject BeatSaverService beatSaverService
+@inject BeatmapDownloadQueue downloadQueue
+@inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject ILogger<BeatmapExplorer> Logger
 @implements IDisposable
@@ -75,11 +76,22 @@
     {
         @if (beatmapService.CurrentList?.IsPlaylist == true)
         {
+            var missingSongs = unavailableSongs;
             <div class="playlist-download-toolbar">
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
-                           Disabled="@(isDownloadingPlaylist || downloadingPlaylistSongs.Count > 0 || unavailableSongCount == 0)"
-                           OnClick="DownloadAllPlaylistSongsAsync">
-                    Download all songs (@unavailableSongCount)
+                           Disabled="@(missingSongs.Count == 0)"
+                           OnClick="@(() => Download(missingSongs))">
+                    Download all songs (@missingSongs.Count)
+                </MudButton>
+            </div>
+        }
+        else if (hasPlaylists)
+        {
+            <div class="playlist-download-toolbar">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAddCheck"
+                           Disabled="isCheckingPlaylists"
+                           OnClick="DownloadMissingOfAllPlaylistsAsync">
+                    @(isCheckingPlaylists ? "Checking playlists…" : "Download missing songs of all playlists")
                 </MudButton>
             </div>
         }
@@ -114,7 +126,9 @@
                             {
                                 string songKey = beatmapDirectoryItem.BeatmapInfo.Key;
                                 bool unavailable = beatmapDirectoryItem.BeatmapInfo.NotDownloaded;
-                                <div class="playlist-song-entry @(downloadingPlaylistSongs.Contains(songKey) ? "downloading" : string.Empty)">
+                                var download = unavailable ? downloadQueue.Find(songKey, beatmapDirectoryItem.BeatmapInfo.MissingHash) : null;
+                                bool isQueued = download is { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading };
+                                <div class="playlist-song-entry @(isQueued ? "downloading" : string.Empty)">
                                     <div class="browser-entry @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "selection" : string.Empty) @(unavailable ? "not-downloaded" : string.Empty)">
                                     @if (!string.IsNullOrEmpty(beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64))
                                     {
@@ -132,22 +146,21 @@
                                     </div>
                                     @if (unavailable && !string.IsNullOrWhiteSpace(songKey))
                                     {
-                                        @if (downloadingPlaylistSongs.Contains(songKey))
+                                        @if (isQueued)
                                         {
                                             <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary" Disabled="true" aria-label="@($"Downloading {beatmapDirectoryItem.Name}")" />
                                         }
                                         else
                                         {
                                             <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary"
-                                                           Disabled="isDownloadingPlaylist"
-                                                           OnClick="@(() => DownloadPlaylistSongAsync(beatmapDirectoryItem.BeatmapInfo))"
+                                                           OnClick="@(() => Download([beatmapDirectoryItem.BeatmapInfo]))"
                                                            aria-label="@($"Download {beatmapDirectoryItem.Name}")" />
                                         }
                                     }
                                 </div>
-                                    @if (downloadingPlaylistSongs.Contains(songKey) && playlistDownloadProgress.TryGetValue(songKey, out var songProgress))
+                                    @if (download is { State: BeatmapDownloadState.Downloading, Progress: var songProgress })
                                     {
-                                        <MudProgressLinear Value="@(songProgress.TotalBytes is > 0 ? (double)songProgress.DownloadedBytes / songProgress.TotalBytes.Value * 100 : 0)"
+                                        <MudProgressLinear Value="@(download.Fraction * 100)"
                                                            Indeterminate="@(songProgress.TotalBytes is null or <= 0)" Color="Color.Primary" Class="playlist-song-progress" />
                                         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="playlist-song-progress-info">
                                             @FormatMegabytes(songProgress.DownloadedBytes) of @FormatOptionalSize(songProgress.TotalBytes) (@FormatSpeed(songProgress.BytesPerSecond))
@@ -195,12 +208,15 @@
     private bool scanningChroma;
     private bool showFilters;
     private int filterRequestVersion;
-    private readonly HashSet<string> downloadingPlaylistSongs = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, BeatmapDownloadProgress> playlistDownloadProgress = new(StringComparer.OrdinalIgnoreCase);
-    private bool isDownloadingPlaylist;
-    private int unavailableSongCount => beatmapService.CurrentList?.Items
+    private bool isCheckingPlaylists;
+    private bool hasPlaylists => beatmapService.MainDirectory?.GetPlaylists().Any() == true;
+    /// <summary>Songs of the open playlist that are missing and not on their way yet.</summary>
+    private List<BeatmapInfo> unavailableSongs => beatmapService.CurrentList?.Items
         .OfType<BeatmapDirectoryItem>()
-        .Count(item => item.BeatmapInfo.NotDownloaded) ?? 0;
+        .Select(item => item.BeatmapInfo)
+        .Where(info => info.NotDownloaded && info.Key.Length > 0
+            && downloadQueue.Find(info.Key, info.MissingHash) is not { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading })
+        .ToList() ?? [];
 
     private string sort
     {
@@ -249,98 +265,43 @@
         beatmapService.NavigateTo(item);
     }
 
-    private async Task DownloadAllPlaylistSongsAsync()
-    {
-        var unavailableSongs = beatmapService.CurrentList?.Items
-            .OfType<BeatmapDirectoryItem>()
-            .Where(item => item.BeatmapInfo.NotDownloaded && !string.IsNullOrWhiteSpace(item.BeatmapInfo.Key))
-            .Select(item => item.BeatmapInfo)
-            .ToList() ?? [];
+    private void Download(IEnumerable<BeatmapInfo> songs) =>
+        downloadQueue.Add(songs.Select(song => (song.Key, song.MissingHash, song.Title)));
 
-        if (unavailableSongs.Count == 0 || isDownloadingPlaylist || downloadingPlaylistSongs.Count > 0)
+    private async Task DownloadMissingOfAllPlaylistsAsync()
+    {
+        if (beatmapService.MainDirectory is not { } library || isCheckingPlaylists)
             return;
 
-        isDownloadingPlaylist = true;
-        int failedCount = 0;
-        int downloadedCount = 0;
-        await InvokeAsync(StateHasChanged);
-
+        isCheckingPlaylists = true;
+        List<BeatmapInfo> missing;
+        int playlistCount;
         try
         {
-            foreach (var beatmapInfo in unavailableSongs)
-            {
-                if (await DownloadPlaylistSongAsync(beatmapInfo, showError: false))
-                    downloadedCount++;
-                else
-                    failedCount++;
-            }
-
-            if (failedCount == 0)
-                Snackbar.Add($"Downloaded all {downloadedCount} playlist songs.", Severity.Success);
-            else
-                Snackbar.Add($"Downloaded {downloadedCount} of {unavailableSongs.Count} playlist songs. {failedCount} failed; check the application log for details.", Severity.Warning);
-        }
-        finally
-        {
-            isDownloadingPlaylist = false;
-            await InvokeAsync(StateHasChanged);
-        }
-    }
-
-    private async Task<BeatSaverSharp.Models.Beatmap> GetPlaylistBeatmapAsync(string key) => key.Length == 40
-        ? await beatSaverService.GetBeatmapByHashAsync(key.ToLowerInvariant())
-        : await beatSaverService.GetBeatmapByKeyAsync(key);
-
-    private async Task<bool> DownloadPlaylistSongAsync(BeatmapInfo beatmapInfo, bool showError = true)
-    {
-        string key = beatmapInfo.Key;
-        if (string.IsNullOrWhiteSpace(key) || !downloadingPlaylistSongs.Add(key))
-            return false;
-
-        playlistDownloadProgress[key] = new BeatmapDownloadProgress(0, null, 0);
-        await InvokeAsync(StateHasChanged);
-        try
-        {
-            var beatmap = await GetPlaylistBeatmapAsync(key);
-            await beatSaverService.DownloadBeatmap(
-                beatmap,
-                downloadProgress: progress => UpdatePlaylistDownloadProgressAsync(key, progress));
-
-            var downloadedItem = beatmapService.CurrentList?.Items
-                .OfType<BeatmapDirectoryItem>()
-                .FirstOrDefault(item =>
-                    !item.BeatmapInfo.NotDownloaded &&
-                    (string.Equals(item.BeatmapInfo.Key, key, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(item.BeatmapInfo.Hash, key, StringComparison.OrdinalIgnoreCase)));
-            if (downloadedItem is not null &&
-                SelectedItem is BeatmapDirectoryItem selectedItem &&
-                selectedItem.BeatmapInfo.NotDownloaded &&
-                string.Equals(selectedItem.BeatmapInfo.Key, key, StringComparison.OrdinalIgnoreCase))
-            {
-                SelectedItem = downloadedItem;
-                await SelectedItemChanged.InvokeAsync(downloadedItem);
-            }
-            return true;
+            (missing, playlistCount) = await Task.Run(() => (library.FindMissingPlaylistSongs(), library.GetPlaylists().Count()));
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Could not download playlist beatmap {BeatmapKey} ({BeatmapTitle}).", key, beatmapInfo.Title);
-            if (showError)
-                Snackbar.Add($"Could not download {beatmapInfo.Title}. Check the application log for details.", Severity.Error);
-            return false;
+            Logger.LogError(ex, "Could not check the playlists for missing songs.");
+            Snackbar.Add("Could not check the playlists. Check the application log for details.", Severity.Error);
+            return;
         }
         finally
         {
-            downloadingPlaylistSongs.Remove(key);
-            playlistDownloadProgress.Remove(key);
-            await InvokeAsync(StateHasChanged);
+            isCheckingPlaylists = false;
+            StateHasChanged();
         }
-    }
 
-    private async Task UpdatePlaylistDownloadProgressAsync(string key, BeatmapDownloadProgress progress)
-    {
-        playlistDownloadProgress[key] = progress;
-        await InvokeAsync(StateHasChanged);
+        if (missing.Count == 0)
+        {
+            Snackbar.Add($"All songs of your {playlistCount} playlists are downloaded.", Severity.Success);
+            return;
+        }
+
+        bool? confirmed = await DialogService.ShowMessageBoxAsync("Download missing songs",
+            $"{missing.Count} songs from {playlistCount} playlists are missing. Download them now?", yesText: "Download", cancelText: "Cancel");
+        if (confirmed == true)
+            Download(missing);
     }
 
     private static string FormatMegabytes(long bytes) => $"{bytes / (1024d * 1024d):F1} MB";
@@ -390,12 +351,13 @@
 
     protected override void OnInitialized()
     {
-        beatmapService.OnDirectoryChanged += BeatmapService_OnChanged;
+        beatmapService.OnDirectoryChanged += BeatmapService_OnDirectoryChanged;
         beatmapService.OnRefreshStop += BeatmapService_OnChanged;
         beatmapService.OnBeatmapStartedPlaying += BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying += BeatmapService_OnChanged;
         beatmapService.OnRefreshStart += BeatmapService_OnRefreshStart;
         beatmapService.OnRefreshProgress += BeatmapService_OnChanged;
+        downloadQueue.Changed += BeatmapService_OnChanged;
         base.OnInitialized();
     }
 
@@ -403,6 +365,22 @@
     {
         _ = InvokeAsync(StateHasChanged);
     }
+
+    private void BeatmapService_OnDirectoryChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        // The selected song may just have been downloaded: select the real map in its place.
+        if (SelectedItem is not BeatmapDirectoryItem { BeatmapInfo: { NotDownloaded: true } missing })
+            return;
+        var downloaded = beatmapService.CurrentList?.Items.OfType<BeatmapDirectoryItem>().FirstOrDefault(item =>
+            !item.BeatmapInfo.NotDownloaded &&
+            (string.Equals(item.BeatmapInfo.Key, missing.Key, StringComparison.OrdinalIgnoreCase) ||
+             (missing.MissingHash.Length > 0 && string.Equals(item.BeatmapInfo.Hash, missing.MissingHash, StringComparison.OrdinalIgnoreCase))));
+        if (downloaded is null)
+            return;
+        SelectedItem = downloaded;
+        await SelectedItemChanged.InvokeAsync(downloaded);
+    });
 
     private void BeatmapService_OnRefreshStart()
     {
@@ -412,11 +390,12 @@
 
     public void Dispose()
     {
-        beatmapService.OnDirectoryChanged -= BeatmapService_OnChanged;
+        beatmapService.OnDirectoryChanged -= BeatmapService_OnDirectoryChanged;
         beatmapService.OnRefreshStop -= BeatmapService_OnChanged;
         beatmapService.OnBeatmapStartedPlaying -= BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying -= BeatmapService_OnChanged;
         beatmapService.OnRefreshStart -= BeatmapService_OnRefreshStart;
         beatmapService.OnRefreshProgress -= BeatmapService_OnChanged;
+        downloadQueue.Changed -= BeatmapService_OnChanged;
     }
 }

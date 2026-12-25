@@ -96,6 +96,8 @@ public class BeatmapInfo
     public string ThumbnailPath = "";
     public string ThumbnailBase64 => field ??= CreateBase64Thumbnail();
     public bool NotDownloaded;
+    /// <summary>Hash of the version a playlist asks for, while the map is not downloaded.</summary>
+    public string MissingHash = "";
 
     public List<Difficulty>? Difficulties;
     public string EnvironmentName = "DefaultEnvironment";

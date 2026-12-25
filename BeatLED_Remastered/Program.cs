@@ -62,8 +62,10 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<ConfigService>();
             builder.Services.AddSingleton<EffectService>();
             builder.Services.AddSingleton<BeatSaverService>();
+            builder.Services.AddSingleton<BeatmapDownloadQueue>();
             builder.Services.AddSingleton(sp => new OneClickProtocolService(
                 sp.GetRequiredService<BeatSaverService>(),
+                sp.GetRequiredService<BeatmapDownloadQueue>(),
                 sp.GetRequiredService<BeatmapService>(),
                 sp.GetRequiredService<ConfigService>(),
                 sp.GetRequiredService<ILogger<OneClickProtocolService>>(),

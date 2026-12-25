@@ -16,6 +16,7 @@ public sealed class OneClickProtocolService : IHostedService, IDisposable
     private static readonly Regex PlaylistUriPattern = new(@"^bsplaylist://playlist/https://api\.beatsaver\.com/playlists/id/(?<id>[0-9]+)/download(?:/[^/?#]+)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private readonly BeatSaverService beatSaverService;
+    private readonly BeatmapDownloadQueue downloadQueue;
     private readonly BeatmapService beatmapService;
     private readonly ConfigService configService;
     private readonly ILogger<OneClickProtocolService> logger;
@@ -28,12 +29,14 @@ public sealed class OneClickProtocolService : IHostedService, IDisposable
 
     public OneClickProtocolService(
         BeatSaverService beatSaverService,
+        BeatmapDownloadQueue downloadQueue,
         BeatmapService beatmapService,
         ConfigService configService,
         ILogger<OneClickProtocolService> logger,
         string? startupUri = null)
     {
         this.beatSaverService = beatSaverService;
+        this.downloadQueue = downloadQueue;
         this.beatmapService = beatmapService;
         this.configService = configService;
         this.logger = logger;
@@ -169,9 +172,8 @@ public sealed class OneClickProtocolService : IHostedService, IDisposable
 
                     if (request.Kind == OneClickKind.Beatmap)
                     {
-                        var beatmap = await beatSaverService.GetBeatmapByKeyAsync(request.Value, cancellationToken);
-                        await beatSaverService.DownloadBeatmap(beatmap, ct: cancellationToken);
-                        logger.LogInformation("Downloaded BeatSaver map {BeatmapKey} from a browser link.", request.Value);
+                        downloadQueue.Add(request.Value, "", "");
+                        logger.LogInformation("Queued BeatSaver map {BeatmapKey} from a browser link.", request.Value);
                     }
                     else
                     {

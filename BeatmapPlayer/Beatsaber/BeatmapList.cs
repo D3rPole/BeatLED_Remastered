@@ -1,5 +1,6 @@
 ﻿using BeatLED.Beatsaber;
 using BeatmapPlayer.Beatsaber.Parsing;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace BeatmapPlayer.Beatsaber
@@ -11,7 +12,10 @@ namespace BeatmapPlayer.Beatsaber
         public BeatmapPlaylist? Playlist { get; private set; }
         public bool IsPlaylist => Playlist is not null;
         public string DirectoryPath { get; private set; }
-        public Dictionary<string, BeatmapInfo> Beatmaps { get; private set; }
+        /// <summary>All maps of the library by hash. Shared by all lists of the library, like <see cref="BeatmapsByKey"/>.</summary>
+        public ConcurrentDictionary<string, BeatmapInfo> Beatmaps { get; private set; }
+        /// <summary>All maps of the library by BeatSaver id. Finds maps whose version is not the one of the playlist.</summary>
+        public ConcurrentDictionary<string, BeatmapInfo> BeatmapsByKey { get; private set; }
         private bool beatmapHashesIndexed;
         private static readonly SemaphoreSlim MetadataReadThrottle = new(4);
 
@@ -27,7 +31,9 @@ namespace BeatmapPlayer.Beatsaber
                 throw new DirectoryNotFoundException(directoryPath);
             }
             Beatmaps = new(StringComparer.OrdinalIgnoreCase);
-            DirectoryPath = directoryPath;
+            BeatmapsByKey = new(StringComparer.OrdinalIgnoreCase);
+            // Paths are compared as text later on, so "C:/Maps" has to become "C:\Maps".
+            DirectoryPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directoryPath));
             ParentList = null;
             Items = new();
         }
@@ -37,6 +43,7 @@ namespace BeatmapPlayer.Beatsaber
             ParentList = parent;
             Playlist = beatmapPlaylist;
             Beatmaps = parent.Beatmaps;
+            BeatmapsByKey = parent.BeatmapsByKey;
             parent.EnsureBeatmapHashIndex();
             Items = CreatePlaylistItems();
         }
@@ -46,22 +53,65 @@ namespace BeatmapPlayer.Beatsaber
             var items = new List<IDirectoryItem>();
             foreach (var song in Playlist?.songs ?? Enumerable.Empty<PlaylistItem>())
             {
-                if (!string.IsNullOrWhiteSpace(song.hash) && Beatmaps.TryGetValue(song.hash, out var beatmapInfo))
+                if (FindDownloaded(song) is { } beatmapInfo)
                 {
                     items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
                     continue;
                 }
 
-                string key = !string.IsNullOrWhiteSpace(song.key) ? song.key : song.hash ?? string.Empty;
-                var unavailableBeatmap = new BeatmapInfo
-                {
-                    Key = key,
-                    Title = !string.IsNullOrWhiteSpace(song.songName) ? song.songName : key,
-                    NotDownloaded = true
-                };
+                var unavailableBeatmap = CreateMissing(song);
                 items.Add(new BeatmapDirectoryItem(unavailableBeatmap.Title, unavailableBeatmap));
             }
             return items;
+        }
+
+        private BeatmapInfo? FindDownloaded(PlaylistItem song)
+        {
+            if (song.MapHash.Length > 0 && Beatmaps.TryGetValue(song.MapHash, out var byHash))
+                return byHash;
+            return !string.IsNullOrWhiteSpace(song.key) && BeatmapsByKey.TryGetValue(song.key, out var byKey) ? byKey : null;
+        }
+
+        private static BeatmapInfo CreateMissing(PlaylistItem song)
+        {
+            string key = !string.IsNullOrWhiteSpace(song.key) ? song.key : song.MapHash;
+            return new BeatmapInfo
+            {
+                Key = key,
+                MissingHash = song.MapHash,
+                Title = !string.IsNullOrWhiteSpace(song.songName) ? song.songName : key,
+                NotDownloaded = true
+            };
+        }
+
+        /// <summary>All playlists in this directory and the ones below.</summary>
+        public IEnumerable<BeatmapPlaylist> GetPlaylists() => Items.SelectMany(item => item switch
+        {
+            PlaylistDirectoryItem playlist => [playlist.Playlist],
+            DirectoryDirectoryItem directory => directory.Directory.GetPlaylists(),
+            _ => Enumerable.Empty<BeatmapPlaylist>()
+        });
+
+        /// <summary>
+        /// Songs of all playlists that are not in the library, each one once. Hashes the whole library the first
+        /// time, which can take a while.
+        /// </summary>
+        public List<BeatmapInfo> FindMissingPlaylistSongs()
+        {
+            EnsureBeatmapHashIndex();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var missing = new List<BeatmapInfo>();
+            foreach (var song in GetPlaylists().SelectMany(playlist => playlist.songs ?? []))
+            {
+                // Without key and hash it is a song of the game itself.
+                if (song is null || FindDownloaded(song) is not null || CreateMissing(song) is not { Key.Length: > 0 } info)
+                    continue;
+                bool isNewKey = seen.Add(info.Key);
+                bool isNewHash = info.MissingHash.Length == 0 || info.MissingHash == info.Key || seen.Add(info.MissingHash);
+                if (isNewKey && isNewHash)
+                    missing.Add(info);
+            }
+            return missing;
         }
 
         public void RefreshPlaylistItems(BeatmapList? playlistSource = null)
@@ -75,9 +125,11 @@ namespace BeatmapPlayer.Beatsaber
             if (playlistSource?.Playlist is null)
                 return;
 
-            for (int i = 0; i < Items.Count; i++)
+            // A copy, because the UI may be reading the old list right now.
+            var items = Items.ToList();
+            for (int i = 0; i < items.Count; i++)
             {
-                if (Items[i] is not BeatmapDirectoryItem currentItem)
+                if (items[i] is not BeatmapDirectoryItem currentItem)
                     continue;
 
                 var refreshedItem = playlistSource.Items
@@ -86,8 +138,9 @@ namespace BeatmapPlayer.Beatsaber
                         string.Equals(item.BeatmapInfo.Key, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(item.BeatmapInfo.Hash, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase));
                 if (refreshedItem is not null)
-                    Items[i] = refreshedItem;
+                    items[i] = refreshedItem;
             }
+            Items = items;
         }
 
         private BeatmapList(string directoryPath, BeatmapList parent)
@@ -97,6 +150,7 @@ namespace BeatmapPlayer.Beatsaber
                 throw new DirectoryNotFoundException(directoryPath);
             }
             Beatmaps = parent.Beatmaps;
+            BeatmapsByKey = parent.BeatmapsByKey;
             DirectoryPath = directoryPath;
             ParentList = parent;
             Items = new();
@@ -156,6 +210,13 @@ namespace BeatmapPlayer.Beatsaber
                         try
                         {
                             beatmapInfo = await BsParser.GetBeatmapInfo(directory);
+                        }
+                        catch (Exception ex)
+                        {
+                            // Skips only this map, not the whole directory.
+                            Console.WriteLine($"Could not read the map in {directory}: {ex.Message}");
+                            onBeatmapProcessed?.Invoke();
+                            return;
                         }
                         finally
                         {
@@ -237,9 +298,7 @@ namespace BeatmapPlayer.Beatsaber
             {
                 if (item is BeatmapDirectoryItem beatmapItem)
                 {
-                    string? hash = beatmapItem.BeatmapInfo.Hash;
-                    if (!string.IsNullOrEmpty(hash))
-                        Beatmaps.TryAdd(hash, beatmapItem.BeatmapInfo);
+                    AddBeatmapToIndex(beatmapItem.BeatmapInfo);
                 }
                 else if (item is DirectoryDirectoryItem directoryItem)
                 {
@@ -248,16 +307,21 @@ namespace BeatmapPlayer.Beatsaber
             }
         }
 
-        private void AddBeatmapToIndexIfInitialized(BeatmapInfo beatmapInfo)
+        private void AddBeatmapToIndex(BeatmapInfo beatmapInfo)
         {
-            BeatmapList root = this;
-            while (root.ParentList is not null)
-                root = root.ParentList;
+            if (!string.IsNullOrEmpty(beatmapInfo.Key))
+                BeatmapsByKey.TryAdd(beatmapInfo.Key, beatmapInfo);
 
-            if (!root.beatmapHashesIndexed)
-                return;
-
-            string? hash = beatmapInfo.Hash;
+            string? hash = null;
+            try
+            {
+                hash = beatmapInfo.Hash;
+            }
+            catch (IOException ex)
+            {
+                // One broken map must not keep the playlists from opening.
+                Console.WriteLine($"Could not hash {beatmapInfo.BeatmapPath}: {ex.Message}");
+            }
             if (!string.IsNullOrEmpty(hash))
                 Beatmaps.TryAdd(hash, beatmapInfo);
         }
@@ -273,8 +337,11 @@ namespace BeatmapPlayer.Beatsaber
                 var beatmapInfo = await BsParser.GetBeatmapInfo(mapDirectory);
                 if (beatmapInfo is not null)
                 {
-                    Items.Add(new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo));
-                    AddBeatmapToIndexIfInitialized(beatmapInfo);
+                    // A new list, because the UI may be reading the old one. Replaces the map if it was there already.
+                    Items = [.. Items.Where(item => item is not BeatmapDirectoryItem existing
+                                || !string.Equals(existing.BeatmapInfo.BeatmapPath, mapDirectory, StringComparison.OrdinalIgnoreCase)),
+                        new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo)];
+                    AddBeatmapToIndex(beatmapInfo);
                 }
                 return true;
             }
@@ -302,7 +369,7 @@ namespace BeatmapPlayer.Beatsaber
                         if (childList is null)
                         {
                             childList = new BeatmapList(childPath, this);
-                            Items.Add(new DirectoryDirectoryItem(Path.GetFileName(childPath), childList));
+                            Items = [.. Items, new DirectoryDirectoryItem(Path.GetFileName(childPath), childList)];
                         }
                         return await childList.LoadMap(mapDirectory);
                     }

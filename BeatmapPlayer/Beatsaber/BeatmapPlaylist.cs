@@ -26,5 +26,20 @@ namespace BeatLED.Beatsaber
         public string key { get; set; }
         public string hash { get; set; }
         public string levelid { get; set; }
+
+        /// <summary>Hash of the map, also taken from the level id if the playlist has no separate one. Empty for built-in songs.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string MapHash
+        {
+            get
+            {
+                const string Prefix = "custom_level_";
+                if (!string.IsNullOrWhiteSpace(hash))
+                    return hash.Trim();
+                return levelid?.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) == true && levelid.Length >= Prefix.Length + 40
+                    ? levelid.Substring(Prefix.Length, 40)
+                    : "";
+            }
+        }
     }
 }

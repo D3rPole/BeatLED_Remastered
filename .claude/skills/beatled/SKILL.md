@@ -121,6 +121,15 @@ For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat
 - Intense must not mean less light: faster things leave the strip sooner, so make them larger or more numerous as well.
 - Checked against the note density of 80 local Beat Saber maps (a rough stand-in for intensity): clear agreement in about half of the songs. Treating missing bass as a build-up found more drops, but mostly wrong ones.
 
+## Downloads
+
+Every map download goes through `BeatmapDownloadQueue` (singleton, three at once, retries, progress, `Changed` event). Never call `BeatSaverService.DownloadBeatmapAsync` directly, or it is missing in the queue in the header (`Components/Layout/DownloadQueue.razor`).
+
+- Playlists name a version by hash. The queue loads exactly that one and falls back to the latest; the library matches by hash, then by BeatSaver id.
+- Write map files only inside `BeatmapService.LoadMap(directory, writeFiles)`: it keeps a library refresh from reading half a map.
+- Lists in `BeatmapList.Items` are replaced, not changed, once the UI can see them.
+- For tests pass an `HttpMessageHandler` to `BeatSaverService` instead of loading real maps.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.

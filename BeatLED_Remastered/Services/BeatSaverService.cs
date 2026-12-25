@@ -3,6 +3,7 @@ using BeatLED_Remastered.Configuration;
 using BeatSaverSharp;
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Net;
 using System.Text.Json;
 
 namespace BeatLED_Remastered.Services;
@@ -14,8 +15,14 @@ public class BeatSaverService
     private readonly ConfigService configService;
     private readonly BeatSaver beatSaver;
     private readonly BeatmapService beatmapService;
-    public BeatSaverService(ConfigService configService, BeatmapService beatmapService)
+    private readonly HttpClient downloadClient;
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+
+    /// <param name="downloadHandler">Replaces the network for map downloads in tests.</param>
+    public BeatSaverService(ConfigService configService, BeatmapService beatmapService, HttpMessageHandler? downloadHandler = null)
     {
+        downloadClient = downloadHandler is null ? new HttpClient() : new HttpClient(downloadHandler);
+        downloadClient.Timeout = Timeout.InfiniteTimeSpan; // see StallTimeout
         this.configService = configService;
         this.beatmapService = beatmapService;
 
@@ -111,54 +118,69 @@ public class BeatSaverService
         return destinationPath;
     }
 
-    public async Task<BeatSaverSharp.Models.Beatmap> GetBeatmapByKeyAsync(string key, CancellationToken ct = default) => await beatSaver.Beatmap(key, ct);
+    /// <summary>Looks a map up by its BeatSaver id, or by its hash if it has the length of one. Null if BeatSaver does not have it.</summary>
+    public async Task<BeatSaverSharp.Models.Beatmap?> FindBeatmapAsync(string keyOrHash, CancellationToken ct = default) =>
+        keyOrHash.Length == 40
+            ? await beatSaver.BeatmapByHash(keyOrHash.ToLowerInvariant(), ct)
+            : await beatSaver.Beatmap(keyOrHash.ToLowerInvariant(), ct);
 
-    public async Task<BeatSaverSharp.Models.Beatmap> GetBeatmapByHashAsync(string hash, CancellationToken ct = default) => await beatSaver.BeatmapByHash(hash, ct);
-
-    public async Task DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap, Func<float, BeatSaverSharp.Models.Beatmap, Task>? progress = null, CancellationToken ct = default, Func<BeatmapDownloadProgress, Task>? downloadProgress = null)
+    /// <summary>
+    /// Downloads one version of a map into the library. Only for <see cref="BeatmapDownloadQueue"/>: everything else
+    /// adds to the queue, so that every download is shown there.
+    /// </summary>
+    /// <returns>False if there is no file for this version.</returns>
+    internal async Task<bool> DownloadBeatmapAsync(string key, string name, string hash, Action<BeatmapDownloadProgress> progress, CancellationToken ct)
     {
-        string downloadLink = $"https://r2cdn.beatsaver.com/{beatmap.LatestVersion.Hash}.zip";
         // Read on every download, so a beatmap folder changed in Settings applies without a restart.
-        var config = configService.GetSettings();
-        string downloadsDirectory = Path.Combine(config.General.BeatmapDirectory, "downloads");
+        string beatmapDirectory = configService.GetSettings().General.BeatmapDirectory;
+        if (string.IsNullOrWhiteSpace(beatmapDirectory))
+            throw new InvalidOperationException("Set a beatmap directory in the settings first.");
+
+        string downloadsDirectory = Path.Combine(beatmapDirectory, "downloads");
         Directory.CreateDirectory(downloadsDirectory);
-        string folderName = CreateSafeFolderName(beatmap.ID, beatmap.Name);
-        string destinationDir = Path.Combine(downloadsDirectory, folderName);
+        string destinationDir = Path.Combine(downloadsDirectory, CreateSafeFolderName(key, name));
         string tempZipPath = Path.Combine(downloadsDirectory, $"{Guid.NewGuid():N}.zip");
         try
         {
-            using HttpClient httpClient = new();
-            using (var response = await httpClient.GetAsync(downloadLink, HttpCompletionOption.ResponseHeadersRead))
+            // Cancels when nothing arrives for a while, so a dead connection does not block the queue.
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            stall.CancelAfter(StallTimeout);
+            try
             {
+                using var response = await downloadClient.GetAsync($"https://r2cdn.beatsaver.com/{hash.ToLowerInvariant()}.zip", HttpCompletionOption.ResponseHeadersRead, stall.Token);
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                    return false;
                 response.EnsureSuccessStatusCode();
+
                 long? totalBytes = response.Content.Headers.ContentLength;
-                await using var sourceStream = await response.Content.ReadAsStreamAsync();
+                await using var sourceStream = await response.Content.ReadAsStreamAsync(stall.Token);
                 await using var fileStream = new FileStream(tempZipPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
 
-                byte[] buffer = new byte[81920]; // 80 KB chunk
+                byte[] buffer = new byte[81920];
                 long totalRead = 0;
                 int bytesRead;
-                var downloadTimer = Stopwatch.StartNew();
-
-                while ((bytesRead = await sourceStream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+                var timer = Stopwatch.StartNew();
+                while ((bytesRead = await sourceStream.ReadAsync(buffer, stall.Token)) > 0)
                 {
+                    stall.CancelAfter(StallTimeout);
                     await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
                     totalRead += bytesRead;
-                    double bytesPerSecond = totalRead / Math.Max(downloadTimer.Elapsed.TotalSeconds, 0.001);
-                    if (downloadProgress is not null)
-                        await downloadProgress(new BeatmapDownloadProgress(totalRead, totalBytes, bytesPerSecond));
-
-                    if (totalBytes is > 0 && progress is not null)
-                        await progress((float)totalRead / totalBytes.Value, beatmap);
+                    progress(new BeatmapDownloadProgress(totalRead, totalBytes, totalRead / Math.Max(timer.Elapsed.TotalSeconds, 0.001)));
                 }
-                downloadTimer.Stop();
             }
-            Directory.CreateDirectory(destinationDir);
-            ZipFile.ExtractToDirectory(tempZipPath, destinationDir, overwriteFiles: true);
-            Directory.SetCreationTimeUtc(destinationDir, DateTime.UtcNow);
-            await beatmapService.LoadMap(destinationDir);
-            if (progress is not null)
-                await progress(1.0f, beatmap);
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new TimeoutException("BeatSaver stopped sending data.");
+            }
+
+            await beatmapService.LoadMap(destinationDir, async () =>
+            {
+                // Not canceled half way, that would leave a broken map.
+                Directory.CreateDirectory(destinationDir);
+                await ZipFile.ExtractToDirectoryAsync(tempZipPath, destinationDir, overwriteFiles: true);
+                Directory.SetCreationTimeUtc(destinationDir, DateTime.UtcNow);
+            }, ct);
+            return true;
         }
         finally
         {

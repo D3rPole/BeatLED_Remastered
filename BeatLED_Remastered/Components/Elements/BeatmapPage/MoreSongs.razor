@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Configuration
 @using BeatSaverSharp
 @inject BeatSaverService beatSaverService;
+@inject BeatmapDownloadQueue downloadQueue
 @inject BeatmapService beatmapService;
 @inject ConfigService configService
 @inject ISnackbar Snackbar
@@ -132,6 +133,7 @@
                 <MudList T="BeatSaverSharp.Models.Beatmap" @bind-SelectedValue="@selection">
                     @foreach (var beatmap in beatmapList)
                     {
+                        var download = FindDownload(beatmap);
                         <MudListItem Value="@beatmap" Class="song-result-item">
                             <div class="song-result-content">
                                 <MudImage Src="@beatmap.LatestVersion.CoverURL" Class="song-result-cover" />
@@ -147,13 +149,13 @@
                                 {
                                     <MudIconButton OnClick="@(() => DownloadBeatmap(beatmap))"
                                                    Icon="@Icons.Material.Filled.Download" Color="Color.Primary"
-                                                   Disabled="@downloadingBeatmaps.Contains(beatmap.LatestVersion.Hash)"
+                                                   Disabled="@(download is not null)"
                                                    aria-label="@($"Download {beatmap.Name}")" />
                                 }
                             </div>
-                            @if (downloadProgress.ContainsKey(beatmap.LatestVersion.Hash))
+                            @if (download is not null)
                             {
-                                <MudProgressLinear Value="@(downloadProgress[beatmap.LatestVersion.Hash] * 100)" Color="Color.Primary" />
+                                <MudProgressLinear Value="@(download.Fraction * 100)" Color="Color.Primary" />
                             }
                         </MudListItem>
                     }
@@ -207,12 +209,12 @@
                 <div class="song-description-scroll">
                     <MudText>@selection.Description</MudText>
                 </div>
-                @if (downloadProgress.ContainsKey(selection.LatestVersion.Hash))
+                @if (FindDownload(selection) is { } selectedDownload)
                 {
-                    <MudProgressLinear Value="@(downloadProgress[selection.LatestVersion.Hash] * 100)" Color="Color.Primary" Class="my-2" />
+                    <MudProgressLinear Value="@(selectedDownload.Fraction * 100)" Color="Color.Primary" Class="my-2" />
                 }
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
-                           Disabled="@(beatmapService.MainDirectory?.FindBeatmapByKey(selection.ID) is not null)"
+                           Disabled="@(beatmapService.MainDirectory?.FindBeatmapByKey(selection.ID) is not null || FindDownload(selection) is not null)"
                            OnClick="@(() => DownloadBeatmap(selection))">
                     Download map
                 </MudButton>
@@ -227,14 +229,12 @@
     private BeatSaverSharp.Models.Pages.PlaylistPage? playlistPage;
     private List<BeatSaverSharp.Models.Playlist>? playlistList;
     private BeatSaverSharp.Models.Beatmap? selection { get; set; }
-    private readonly HashSet<string> downloadingBeatmaps = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> downloadingPlaylistIds = [];
     private readonly HashSet<int> downloadedPlaylistIds = [];
     private bool oneClickDownloadsEnabled;
     private bool showPlaylists;
     private bool isLoadingPlaylistMore;
     private bool playlistLoadMoreFailed;
-    private Dictionary<string, float> downloadProgress = [];
     private SearchTextFilterOption searchTextFilterOption = new();
     private SortingOptions selectedSort = SortingOptions.Latest;
     private string? searchQuery;
@@ -255,33 +255,21 @@
 
     protected override async Task OnInitializedAsync()
     {
+        downloadQueue.Changed += OnDownloadsChanged;
         searchTextFilterOption.SortOrder = selectedSort;
         oneClickDownloadsEnabled = configService.GetSettings().General.EnableOneClickDownloads;
         downloadedPlaylistIds.UnionWith(beatSaverService.GetDownloadedPlaylistIds());
         await ReloadList();
     }
 
-    private async Task DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap)
-    {
-        if (!downloadingBeatmaps.Add(beatmap.LatestVersion.Hash))
-            return;
+    private void DownloadBeatmap(BeatSaverSharp.Models.Beatmap beatmap) =>
+        downloadQueue.Add(beatmap.ID, beatmap.LatestVersion.Hash, beatmap.Name);
 
-        try
-        {
-            await beatSaverService.DownloadBeatmap(beatmap, progress: UpdateDownloadProgress);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Could not download beatmap {BeatmapId} ({BeatmapName}).", beatmap.ID, beatmap.Name);
-            Snackbar.Add($"Could not download {beatmap.Name}. Check the application log for details.", Severity.Error);
-        }
-        finally
-        {
-            downloadingBeatmaps.Remove(beatmap.LatestVersion.Hash);
-            downloadProgress.Remove(beatmap.LatestVersion.Hash);
-            await InvokeAsync(StateHasChanged);
-        }
-    }
+    /// <summary>The download of this map if it is waiting or running.</summary>
+    private BeatmapDownload? FindDownload(BeatSaverSharp.Models.Beatmap beatmap) =>
+        downloadQueue.Find(beatmap.ID, beatmap.LatestVersion.Hash) is { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading } download ? download : null;
+
+    private void OnDownloadsChanged() => _ = InvokeAsync(StateHasChanged);
 
     private async Task SetSearchModeAsync(bool playlists)
     {
@@ -318,23 +306,6 @@
             downloadingPlaylistIds.Remove(playlist.ID);
             await InvokeAsync(StateHasChanged);
         }
-    }
-
-    private async Task UpdateDownloadProgress(float progress, BeatSaverSharp.Models.Beatmap beatmap)
-    {
-        if (downloadProgress.ContainsKey(beatmap.LatestVersion.Hash))
-        {
-            if (progress > 0.999f)
-                downloadProgress.Remove(beatmap.LatestVersion.Hash);
-            else
-                downloadProgress[beatmap.LatestVersion.Hash] = progress;
-        }
-        else
-        {
-            if (progress <= 0.999f)
-                downloadProgress.Add(beatmap.LatestVersion.Hash, progress);
-        }
-        await InvokeAsync(StateHasChanged);
     }
 
     private async Task ReloadList()
@@ -555,6 +526,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        downloadQueue.Changed -= OnDownloadsChanged;
         await DisposeScrollObserver();
         try
         {

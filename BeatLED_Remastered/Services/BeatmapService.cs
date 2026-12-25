@@ -163,7 +163,26 @@ public class BeatmapService : IDisposable
         OnDirectoryChanged?.Invoke();
     }
 
-    public async Task<bool> LoadMap(string mapDirectory)
+    /// <summary>Held while the library or its files change: several downloads can finish at once, also during a refresh.</summary>
+    private readonly SemaphoreSlim libraryLock = new(1, 1);
+
+    /// <summary>Adds a map to the library.</summary>
+    /// <param name="writeFiles">Creates the files. No refresh runs meanwhile, which would find half a map.</param>
+    public async Task<bool> LoadMap(string mapDirectory, Func<Task> writeFiles, CancellationToken ct = default)
+    {
+        await libraryLock.WaitAsync(ct);
+        try
+        {
+            await writeFiles();
+            return await LoadMapCore(mapDirectory);
+        }
+        finally
+        {
+            libraryLock.Release();
+        }
+    }
+
+    private async Task<bool> LoadMapCore(string mapDirectory)
     {
         if (MainDirectory is null)
             return false;
@@ -180,6 +199,19 @@ public class BeatmapService : IDisposable
     }
 
     public async Task RefreshBeatmaps()
+    {
+        await libraryLock.WaitAsync();
+        try
+        {
+            await RefreshBeatmapsCore();
+        }
+        finally
+        {
+            libraryLock.Release();
+        }
+    }
+
+    private async Task RefreshBeatmapsCore()
     {
         Stopwatch sw = new();
         sw.Start();

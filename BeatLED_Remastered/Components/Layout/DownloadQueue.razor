@@ -1,0 +1,131 @@
+﻿@using BeatLED_Remastered.Services
+@inject BeatmapDownloadQueue Queue
+@implements IDisposable
+@* Total of all map downloads for the header; a click opens the list. Hidden while the queue is empty. *@
+@if (summary.Total > 0)
+{
+    <div class="download-queue">
+        <button type="button" class="download-total" @onclick="() => isOpen = !isOpen" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@($"Downloads: {Status}")">
+            <MudIcon Icon="@StatusIcon" Color="@StatusColor" Size="Size.Small" />
+            <span class="download-total-text">
+                <span>@Status</span>
+                <MudProgressLinear Value="@(summary.Fraction * 100)" Color="@StatusColor" Size="Size.Small" Rounded="true" />
+            </span>
+        </button>
+        <MudOverlay Visible="isOpen" OnClick="() => isOpen = false" />
+        <MudPopover Open="isOpen" Fixed="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="mt-2">
+            <div class="download-list">
+                <div class="download-list-header">
+                    <div class="flex-grow-1">
+                        <MudText Typo="Typo.subtitle1">Downloads</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Details</MudText>
+                    </div>
+                    @if (summary.Failed > 0)
+                    {
+                        <MudButton Size="Size.Small" Color="Color.Primary" OnClick="Queue.RetryFailed">Retry failed</MudButton>
+                    }
+                    @if (summary.IsActive)
+                    {
+                        <MudButton Size="Size.Small" Color="Color.Error" OnClick="Queue.CancelAll">Cancel all</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" OnClick="Clear">Clear</MudButton>
+                    }
+                </div>
+                <div class="download-items">
+                    <Virtualize Items="items" ItemSize="58" Context="item">
+                        <div class="download-item" @key="item">
+                            <div class="download-item-row">
+                                <MudText Typo="Typo.body2" Class="download-item-title" title="@item.Title">@(item.Title.Length > 0 ? item.Title : item.Key)</MudText>
+                                @if (item.State == BeatmapDownloadState.Done)
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                                }
+                                else
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => Queue.Remove(item)" aria-label="@($"Remove {item.Title}")" />
+                                }
+                            </div>
+                            @if (item.State == BeatmapDownloadState.Downloading)
+                            {
+                                <MudProgressLinear Value="@(item.Fraction * 100)" Color="Color.Primary" Size="Size.Small" Rounded="true" />
+                            }
+                            <MudText Typo="Typo.caption" Color="@(item.State == BeatmapDownloadState.Failed ? Color.Error : Color.Secondary)" Class="download-item-title" title="@item.Error">@Describe(item)</MudText>
+                        </div>
+                    </Virtualize>
+                </div>
+            </div>
+        </MudPopover>
+    </div>
+}
+
+@code {
+    private DownloadSummary summary;
+    private List<BeatmapDownload> items = [];
+    private bool isOpen;
+
+    private string Status => summary switch
+    {
+        { IsActive: true } => $"{summary.Finished} / {summary.Total} · {Math.Floor(summary.Fraction * 100):F0} %",
+        { Failed: > 0 } => $"{summary.Failed} failed",
+        _ => $"{summary.Done} done"
+    };
+
+    private string Details
+    {
+        get
+        {
+            string text = $"{summary.Done} of {summary.Total} maps";
+            if (summary.Failed > 0)
+                text += $", {summary.Failed} failed";
+            return summary.IsActive ? $"{text} · {Megabytes(summary.BytesPerSecond)}/s" : text;
+        }
+    }
+
+    private Color StatusColor => summary.IsActive ? Color.Primary : summary.Failed > 0 ? Color.Error : Color.Success;
+
+    private string StatusIcon => summary.IsActive ? Icons.Material.Filled.Downloading
+        : summary.Failed > 0 ? Icons.Material.Filled.ErrorOutline
+        : Icons.Material.Filled.DownloadDone;
+
+    private static string Describe(BeatmapDownload item) => item.State switch
+    {
+        BeatmapDownloadState.Waiting => "Waiting",
+        BeatmapDownloadState.Failed => item.Error ?? "Failed",
+        BeatmapDownloadState.Done => "Downloaded",
+        _ when item.Progress.DownloadedBytes == 0 => "Starting…",
+        _ when item.Fraction >= 1 => "Unpacking…",
+        _ => $"{item.Fraction * 100:F0} % · {Megabytes(item.Progress.DownloadedBytes)} of {(item.Progress.TotalBytes is { } total ? Megabytes(total) : "? MB")} · {Megabytes(item.Progress.BytesPerSecond)}/s"
+    };
+
+    private static string Megabytes(double bytes) => $"{bytes / (1024 * 1024):F1} MB";
+
+    protected override void OnInitialized()
+    {
+        Queue.Changed += OnChanged;
+        Update();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        Update();
+        StateHasChanged();
+    });
+
+    private void Update()
+    {
+        summary = Queue.GetSummary();
+        items = Queue.GetItems();
+        if (items.Count == 0)
+            isOpen = false;
+    }
+
+    private void Clear()
+    {
+        isOpen = false;
+        Queue.ClearFinished();
+    }
+
+    public void Dispose() => Queue.Changed -= OnChanged;
+}
