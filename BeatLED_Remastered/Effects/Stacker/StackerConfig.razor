@@ -1,0 +1,15 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<BeatEffectSettings Effect="effect">
+    <LabeledSlider Min="4" Max="32" Step="4" Label="Blocks" @bind-Value="@effect.Blocks" />
+</BeatEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as StackerEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(StackerEffect)}");
+    }
+    private StackerEffect effect = default!;
+}

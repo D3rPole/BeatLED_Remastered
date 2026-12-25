@@ -1,0 +1,13 @@
+﻿@using BeatLED_Remastered.Effects.Beat
+@* Settings shared by all beat effects; the effect's own controls go in between as child content. *@
+<div class="effect-config">
+    <BpmDisplay />
+    <LabeledSlider Max="2.0" Min="0.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Brightness" @bind-Value="@Effect.Brightness" />
+    @ChildContent
+    <ColorSpectrum Spectrum="Effect.Spectrum" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BeatEffect Effect { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

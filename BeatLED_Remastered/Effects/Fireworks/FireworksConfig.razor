@@ -1,0 +1,16 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<BeatEffectSettings Effect="effect">
+    <LabeledSlider Min="1" Max="8" Step="1" Label="Beats per rocket" @bind-Value="@effect.BeatsPerRocket" />
+    <LabeledSlider Min="0.05" Max="0.6" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Burst size" @bind-Value="@effect.Size" />
+</BeatEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as FireworksEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(FireworksEffect)}");
+    }
+    private FireworksEffect effect = default!;
+}

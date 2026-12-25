@@ -1,0 +1,16 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<BeatEffectSettings Effect="effect">
+    <LabeledSlider Min="0.2" Max="3.0" Step="0.05" Precision="2" Label="Speed" @bind-Value="@effect.Speed" />
+    <LabeledSlider Min="0.2" Max="4.0" Step="0.1" DisplayMultiplier="100" Unit="%" Label="Stars" @bind-Value="@effect.Stars" />
+</BeatEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as WarpEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(WarpEffect)}");
+    }
+    private WarpEffect effect = default!;
+}

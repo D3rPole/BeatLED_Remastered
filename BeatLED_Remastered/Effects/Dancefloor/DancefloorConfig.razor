@@ -1,0 +1,16 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<BeatEffectSettings Effect="effect">
+    <LabeledSlider Min="2" Max="32" Step="1" Label="Tiles" @bind-Value="@effect.Tiles" />
+    <LabeledSlider Min="0.0" Max="1.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Afterglow" @bind-Value="@effect.Afterglow" />
+</BeatEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as DancefloorEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(DancefloorEffect)}");
+    }
+    private DancefloorEffect effect = default!;
+}

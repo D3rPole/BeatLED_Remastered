@@ -29,6 +29,10 @@ namespace BeatLED_Remastered.Effects
         public string Description { get; }
         // Effect Type or Category
         public string Type { get; }
+        /// <summary>Reacts to the frequencies or loudness of the audio (icon in the effect list).</summary>
+        public bool UsesFFT { get; }
+        /// <summary>Follows the beat found by BpmService (icon in the effect list).</summary>
+        public bool UsesBeatDetection { get; }
         // Configuration Component type
         public Type ConfigComponent { get; }
         // Instance type

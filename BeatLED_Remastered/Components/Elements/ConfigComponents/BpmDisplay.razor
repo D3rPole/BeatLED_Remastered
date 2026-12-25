@@ -1,0 +1,49 @@
+﻿@using BeatLED_Remastered.Services
+@using MudBlazor
+@implements IDisposable
+@inject BpmService BpmService
+@* Live tempo with a dot that blinks on every beat. *@
+<div class="d-flex align-center flex-wrap gap-3">
+    <div style="@($"width:18px;height:18px;flex-shrink:0;border-radius:50%;background:var(--mud-palette-primary);opacity:{(isLit ? "1" : "0.15")}")"></div>
+    @if (BpmService.Bpm > 0)
+    {
+        <MudText Typo="Typo.h5" Style="font-variant-numeric: tabular-nums; white-space: nowrap;">@BpmService.Bpm.ToString("F1") BPM</MudText>
+        <MudText Typo="Typo.caption" Style="white-space: nowrap;">@BpmService.Confidence.ToString("P0") sure</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.body1">Listening for a steady rhythm…</MudText>
+    }
+</div>
+
+@code {
+    private bool isLit;
+    private Timer? refresh;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        BpmService.Beat += OnBeat;
+        // Turns the dot off again, and keeps the numbers current while no beats arrive.
+        refresh = new Timer(_ => Show(false), null, 0, 500);
+    }
+
+    private void OnBeat(object? sender, BeatEventArgs e)
+    {
+        Show(true);
+        refresh?.Change(120, 500);
+    }
+
+    private void Show(bool lit) => _ = InvokeAsync(() =>
+    {
+        isLit = lit;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        BpmService.Beat -= OnBeat;
+        refresh?.Dispose();
+    }
+}

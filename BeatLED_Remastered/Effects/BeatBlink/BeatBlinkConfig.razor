@@ -1,0 +1,25 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+@using MudBlazor.Utilities
+@using Lighting
+<div class="effect-config">
+    <BpmDisplay />
+    <LabeledSlider Min="0.05" Max="0.5" Step="0.01" DisplayMultiplier="1000" Unit="ms" Label="Blink length" @bind-Value="@effect.Duration" />
+    <MudColorPicker Label="Color" @bind-Value="mudColor" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as BeatBlinkEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(BeatBlinkEffect)}");
+    }
+    private BeatBlinkEffect effect = default!;
+
+    private MudColor mudColor
+    {
+        get => new MudColor(effect.Color.R, effect.Color.G, effect.Color.B, (byte)255);
+        set => effect.Color = new RGB(value.R, value.G, value.B);
+    }
+}

@@ -1,0 +1,17 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<BeatEffectSettings Effect="effect">
+    <LabeledSlider Min="1" Max="4" Step="1" Label="Strands" @bind-Value="@effect.Strands" />
+    <LabeledSlider Min="0.5" Max="6.0" Step="0.25" Precision="2" Label="Twists" @bind-Value="@effect.Twists" />
+    <LabeledSlider Min="0.0" Max="1.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Snap" @bind-Value="@effect.Snap" />
+</BeatEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as HelixEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(HelixEffect)}");
+    }
+    private HelixEffect effect = default!;
+}

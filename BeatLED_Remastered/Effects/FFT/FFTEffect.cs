@@ -11,6 +11,7 @@ namespace BeatLED_Remastered.Effects.FFT
         public override string Description => "FFT Based Effect";
 
         public override string Type => "Audio reactive";
+        public override bool UsesFFT => true;
 
         public override Type ConfigComponent => typeof(FFTConfig);
 

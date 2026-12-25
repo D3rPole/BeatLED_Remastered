@@ -1,0 +1,16 @@
+﻿@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using MudBlazor
+<BeatEffectSettings Effect="effect">
+    <LabeledSlider Min="1" Max="6" Step="1" Label="Balls" @bind-Value="@effect.Balls" />
+    <LabeledSlider Min="0.02" Max="0.2" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Ball size" @bind-Value="@effect.Size" />
+</BeatEffectSettings>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as JugglerEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(JugglerEffect)}");
+    }
+    private JugglerEffect effect = default!;
+}
