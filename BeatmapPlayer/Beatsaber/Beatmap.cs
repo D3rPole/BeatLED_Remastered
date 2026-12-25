@@ -106,6 +106,19 @@ public class BeatmapInfo
     private Task<bool?>? chromaDetectionTask;
     public bool? IsChroma { get; private set; }
 
+    /// <summary>A difficulty names Chroma or Noodle in the info file, so nothing has to be parsed to know it.</summary>
+    public bool HasFancyLightingRequirements => Difficulties?.Any(difficulty => difficulty.UsesFancyLightingRequirements) == true;
+
+    /// <summary>Takes over a result of <see cref="DetectChromaAsync"/> that was stored earlier.</summary>
+    public void SetChroma(bool isChroma)
+    {
+        lock (chromaDetectionLock)
+        {
+            chromaDetectionTask = Task.FromResult<bool?>(isChroma);
+            IsChroma = isChroma;
+        }
+    }
+
     public Task<bool?> DetectChromaAsync()
     {
         lock (chromaDetectionLock)
@@ -114,12 +127,12 @@ public class BeatmapInfo
 
     private async Task<bool?> DetectChromaCoreAsync()
     {
+        if (HasFancyLightingRequirements)
+            return IsChroma = true;
+
         bool parseFailed = false;
         foreach (var difficulty in Difficulties ?? [])
         {
-            if (difficulty.UsesFancyLightingRequirements)
-                return IsChroma = true;
-
             if (difficulty.BeatmapLightEvents is null && await difficulty.Parse() is null)
             {
                 parseFailed = true;

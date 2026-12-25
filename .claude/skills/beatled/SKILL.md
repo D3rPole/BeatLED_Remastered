@@ -130,6 +130,12 @@ Every map download goes through `BeatmapDownloadQueue` (singleton, three at once
 - Lists in `BeatmapList.Items` are replaced, not changed, once the UI can see them.
 - For tests pass an `HttpMessageHandler` to `BeatSaverService` instead of loading real maps.
 
+## Chroma check of the maps
+
+`BeatmapChromaCache` stores per map whether it uses Chroma or Noodle (table `BeatmapChroma`), as finding out means parsing every difficulty. The key is a fingerprint of file names, sizes and dates; do not use `BeatmapInfo.Hash` for such lookups, it reads all files. If the detection changes, empty the table in a migration.
+
+If the app is running, its debug files are locked: create migrations with `dotnet ef migrations add <Name> -o Data/Migrations --configuration Release`.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.

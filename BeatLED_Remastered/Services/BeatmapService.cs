@@ -12,6 +12,7 @@ public class BeatmapService : IDisposable
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
+    private readonly BeatmapChromaCache chromaCache;
     private readonly ILogger<BeatmapService> logger;
 
     #region Events
@@ -91,8 +92,9 @@ public class BeatmapService : IDisposable
     private const int targetFPS = 60;
     private bool loopActive = false;
 
-    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, ILogger<BeatmapService> logger)
+    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapChromaCache chromaCache, ILogger<BeatmapService> logger)
     {
+        this.chromaCache = chromaCache;
         this.logger = logger;
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
@@ -260,13 +262,8 @@ public class BeatmapService : IDisposable
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
         if (chromaFilter.HasValue)
         {
-            await Parallel.ForEachAsync(
-                currentList.Items.OfType<BeatmapDirectoryItem>(),
-                new ParallelOptions { MaxDegreeOfParallelism = 4 },
-                async (item, _) =>
-                {
-                    await item.BeatmapInfo.DetectChromaAsync();
-                });
+            var maps = currentList.Items.OfType<BeatmapDirectoryItem>().Select(item => item.BeatmapInfo).ToList();
+            await Task.Run(() => chromaCache.DetectAsync(maps));
         }
 
         if (requestVersion != Volatile.Read(ref filterRequestVersion) || !ReferenceEquals(CurrentList, currentList))
