@@ -90,7 +90,8 @@ public class BeatmapService : IDisposable
     public string? LoadedEnvironmentName { get; private set; }
 
     private const int targetFPS = 60;
-    private bool loopActive = false;
+    // Only the loop started with the current version keeps running; a new version ends all others.
+    private int loopVersion;
 
     public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapChromaCache chromaCache, ILogger<BeatmapService> logger)
     {
@@ -142,6 +143,8 @@ public class BeatmapService : IDisposable
 
     private void BeatmapPlayer_OnBeatmapStartedPlaying()
     {
+        // Every start of a map ends up here, also next, previous and the queue while paused.
+        StartLoop();
         OnBeatmapStartedPlaying?.Invoke();
     }
 
@@ -436,7 +439,6 @@ public class BeatmapService : IDisposable
     {
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
         beatmapPlayer.Play(beatmap);
-        loopActive = true;
         CurrentPlaylist = new();
         foreach (var item in DisplayedList.Items)
         {
@@ -446,15 +448,11 @@ public class BeatmapService : IDisposable
             }
         }
         index = CurrentPlaylist.FindIndex(i => beatmap.BeatmapInfo.Hash == i.Hash);
-        Task.Run(() =>
-        {
-            Loop();
-        });
     }
 
     public async Task PlayNextBeatmap()
     {
-        if (CurrentPlaylist is null)
+        if (CurrentPlaylist is not { Count: > 0 })
         {
             StopBeatmap();
             return;
@@ -473,12 +471,13 @@ public class BeatmapService : IDisposable
 
     public async Task PlayPrevBeatmap()
     {
-        if (CurrentPlaylist is null)
+        if (CurrentPlaylist is not { Count: > 0 })
         {
             StopBeatmap();
             return;
         }
-        index = (index - 1) % CurrentPlaylist.Count();
+        // From the first map (or one that is not in the queue) to the last, like next wraps to the first.
+        index = index <= 0 ? CurrentPlaylist.Count - 1 : index - 1;
         var info = CurrentPlaylist[index];
         var diff = await info.Difficulties?[0].Parse();
         if (diff is null)
@@ -488,11 +487,6 @@ public class BeatmapService : IDisposable
         }
         InitializeScene(info.EnvironmentName);
         beatmapPlayer.Play(diff);
-        /*loopActive = true;
-        Task.Run(() =>
-        {
-            Loop();
-        });*/
     }
 
     public void PauseBeatmap()
@@ -503,25 +497,30 @@ public class BeatmapService : IDisposable
         OnBeatmapPauseChanged?.Invoke(pausing);
         if (pausing)
         {
-            loopActive = false;
+            StopLoop();
             return;
         }
-        Task.Run(() =>
-        {
-            Loop();
-        });
+        StartLoop();
     }
 
     public void StopBeatmap()
     {
         beatmapPlayer.Stop();
         CurrentPlaylist = null;
-        loopActive = false;
+        StopLoop();
     }
 
-    private void Loop()
+    private void StartLoop()
     {
-        while (loopActive)
+        int version = Interlocked.Increment(ref loopVersion);
+        Task.Run(() => Loop(version));
+    }
+
+    private void StopLoop() => Interlocked.Increment(ref loopVersion);
+
+    private void Loop(int version)
+    {
+        while (version == Volatile.Read(ref loopVersion))
         {
             RenderFixtures();
             Thread.Sleep(1000 / targetFPS);
