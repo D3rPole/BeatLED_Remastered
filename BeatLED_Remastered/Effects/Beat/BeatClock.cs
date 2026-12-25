@@ -17,6 +17,8 @@ namespace BeatLED_Remastered.Effects.Beat
         private const double ToDouble = 1.5, FromDouble = 1.25, ToHalf = 0.65, FromHalf = 0.72;
         /// <summary>A speed stays at least this long, except when a calm part ends in an intense one.</summary>
         private const int MinBeats = 8;
+        /// <summary>No double time above this tempo: the steps would come too fast to see, and flash unpleasantly.</summary>
+        private const double MaxDoubledBpm = 205;
 
         private readonly BpmService bpmService = Program.Services.GetRequiredService<BpmService>();
         private bool isStarted;
@@ -79,7 +81,7 @@ namespace BeatLED_Remastered.Effects.Beat
 
         private double ChooseSpeed(double drive)
         {
-            if (drive > (Speed == 2 ? FromDouble : ToDouble))
+            if (bpmService.Bpm <= MaxDoubledBpm && drive > (Speed == 2 ? FromDouble : ToDouble))
                 return 2;
             return drive < (Speed == 0.5 ? FromHalf : ToHalf) ? 0.5 : 1;
         }

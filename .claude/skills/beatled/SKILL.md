@@ -109,7 +109,9 @@ For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat
 - Test the tracker offline, never in real time: it counts samples, so feed `BeatTracker.Process` from a file as fast as it goes. Do not freeze the tempo while confidence is low: that made songs with a weak rhythm clearly worse.
 - `RepeatWeights` were fitted to real songs with known tempo. Do not tune them by ear on one song: use local Beat Saber maps (BPM in `Info.dat`, beat n at n * 60 / BPM), fit on one half, check on the other. Reference: 88 % exact tempo on unseen songs. Decode at the original sample rate, VLC's resampler shifts the timing.
 - The clock gains trust: the longer a tempo has held, the more evidence is needed to switch tempo, move the beats or give up. When changing this, count stutters (beat intervals more than 12 % off) as well as accuracy; reference: 69 in 23,700 beats of 140 songs.
-- Known limits: half or double tempo above about 180 BPM, and in some songs the beats lie between the real ones.
+- Tempos above 200 BPM are only found as the double of a slower one, by `DoubleWeights`. `DoubleBias` sets how readily: closer to 0 finds more fast songs but doubles slow ones around 90 to 110 BPM. -2.0 was the loosest value that kept the total of slow songs. Drum patterns (kick, snare and hi-hat bands) were tried as extra evidence and did not help.
+- Reference for that, on songs not used for tuning (60 s each, 2 % tolerance): above 180 BPM 26 of 44 right (19 before), up to 180 BPM 125 of 132 (as before). Compare with the map's BPM as it is; folding it into 70 to 200 hides the errors.
+- Known limits: many songs above 200 BPM are still reported at half tempo, a plain 100 BPM house beat may be reported as 200, and in some songs the beats lie between the real ones.
 
 ## Energy of the song
 
