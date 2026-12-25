@@ -44,8 +44,8 @@ namespace BeatLED_Remastered.Effects.Aurora
         protected override void Animate(double deltaSeconds)
         {
             Audio.ReleaseSeconds = 0.6; // swell and breathe instead of flicker
-            drift += deltaSeconds * Effect.Speed * (0.25 + 1.5 * Audio.Mid);
-            shimmerPhase += deltaSeconds * 14;
+            drift += deltaSeconds * Effect.Speed * Drive * Drive * (0.25 + 1.5 * Audio.Mid);
+            shimmerPhase += deltaSeconds * 14 * Drive;
         }
 
         protected override RGB? GetColor(double position, int ledIndex)
@@ -57,7 +57,7 @@ namespace BeatLED_Remastered.Effects.Aurora
 
             double intensity = curtain * curtain * (0.15 + 0.85 * Audio.Bass);
             double sparkle = Math.Sin(position * 97 + shimmerPhase) * Math.Sin(position * 61 - shimmerPhase * 0.73);
-            intensity += Math.Max(0, sparkle) * curtain * Audio.Treble * Effect.Shimmer;
+            intensity += Math.Max(0, sparkle) * curtain * Audio.Treble * Effect.Shimmer * Drive;
             return GetSpectrumColor(hue, Math.Min(intensity, 1));
         }
     }

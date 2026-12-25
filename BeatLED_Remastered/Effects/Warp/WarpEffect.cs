@@ -55,14 +55,16 @@ namespace BeatLED_Remastered.Effects.Warp
         protected override void Animate(double deltaSeconds)
         {
             audio.Update(deltaSeconds);
-            speed = Effect.Speed * (0.5 + 5 * Clock.Pulse(5) * Clock.Presence);
+            speed = Effect.Speed * Drive * (0.5 + 5 * Clock.Pulse(5) * Clock.Presence);
 
             // Things close by pass faster: the distance from the center grows exponentially.
             foreach (var star in stars)
                 star.Distance *= Math.Exp(speed * deltaSeconds);
             stars.RemoveAll(star => Tail(star) > 1);
 
-            nextStar += deltaSeconds * Effect.Stars * audio.Level * (4 + 5 * speed) * Clock.Presence;
+            nextStar += deltaSeconds * Effect.Stars * audio.Level * Drive * (4 + 5 * speed) * Clock.Presence;
+            if (IsDrop)
+                nextStar += 30;
             for (; nextStar >= 1; nextStar--)
             {
                 if (stars.Count < MaxStars)

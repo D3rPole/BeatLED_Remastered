@@ -50,8 +50,15 @@ namespace BeatLED_Remastered.Effects.Shockwave
         protected override void Animate(double deltaSeconds)
         {
             foreach (var wave in waves)
-                wave.Radius += deltaSeconds * Effect.Speed;
+                wave.Radius += deltaSeconds * Effect.Speed * Drive;
             waves.RemoveAll(wave => wave.Radius >= 1);
+
+            if (IsDrop)
+            {
+                // Three waves right after each other; a negative radius is a head start for the ones before.
+                for (int i = 0; i < 3; i++)
+                    waves.Add(new Wave(0.5, i / 2.0) { Radius = -0.15 * i });
+            }
 
             if (Audio.IsBeat)
             {
@@ -62,13 +69,14 @@ namespace BeatLED_Remastered.Effects.Shockwave
 
         protected override RGB? GetColor(double position, int ledIndex)
         {
-            double width = Math.Max(Effect.Width, LedSpacing);
+            // Faster waves are gone sooner; being wider makes up for it.
+            double width = Math.Max(Effect.Width * Drive, LedSpacing);
             RGB color = GetSpectrumColor(nextColor, 0.12 * Audio.Bass);
             foreach (var wave in waves)
             {
                 double glow = Glow(Math.Abs(position - wave.Origin) - wave.Radius, width);
                 if (glow > 0)
-                    color += GetSpectrumColor(wave.Color, glow * (1 - wave.Radius));
+                    color += GetSpectrumColor(wave.Color, glow * Math.Min(1 - wave.Radius, 1));
             }
             return color;
         }

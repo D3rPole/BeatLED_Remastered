@@ -39,6 +39,7 @@ namespace BeatLED_Remastered.Effects.Stardust
     {
         private const int MaxStars = 150;
         private const int StarsPerBeat = 6;
+        private const int StarsPerDrop = 60;
 
         private sealed record Star(double Position, double Drift, double Color)
         {
@@ -53,14 +54,16 @@ namespace BeatLED_Remastered.Effects.Stardust
 
         protected override void Animate(double deltaSeconds)
         {
-            nebulaPhase += deltaSeconds * 0.5;
+            nebulaPhase += deltaSeconds * 0.5 * Drive;
             foreach (var star in stars)
                 star.Age += deltaSeconds;
             stars.RemoveAll(star => star.Age >= Effect.Lifetime);
 
-            pendingStars += Audio.Treble * Audio.Treble * Effect.Density * deltaSeconds;
+            pendingStars += Audio.Treble * Audio.Treble * Effect.Density * Drive * Drive * deltaSeconds;
             if (Audio.IsBeat)
-                pendingStars += StarsPerBeat;
+                pendingStars += StarsPerBeat * Drive;
+            if (IsDrop)
+                pendingStars += StarsPerDrop;
             for (; pendingStars >= 1; pendingStars--)
             {
                 if (stars.Count < MaxStars)

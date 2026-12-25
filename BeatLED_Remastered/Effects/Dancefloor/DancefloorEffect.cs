@@ -47,7 +47,7 @@ namespace BeatLED_Remastered.Effects.Dancefloor
             var (hue, isLit) = Mod(dance, 4) switch
             {
                 // everyone on their own
-                0 => (Hash(tile, beat), Hash(beat, tile + 100) > 0.35),
+                0 => (Hash(tile, beat), Hash(beat, tile + 100) > 0.35 / Math.Max(Drive, 0.45)),
                 // left foot, right foot
                 1 => (shift + 0.5 * Mod(tile + beat, 2), true),
                 // a wave runs through

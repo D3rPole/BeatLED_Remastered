@@ -45,15 +45,15 @@ namespace BeatLED_Remastered.Effects.Gravity
 
         protected override void Animate(double deltaSeconds)
         {
-            bar = Audio.Level * 0.9; // leaves the ball some room to fly
+            bar = Math.Min(Audio.Level * (0.4 + 0.5 * Drive), 1) * 0.9; // leaves the ball some room to fly
 
-            ballVelocity -= Effect.Pull * deltaSeconds;
+            ballVelocity -= Effect.Pull * Drive * deltaSeconds;
             ball += ballVelocity * deltaSeconds;
             if (ball <= bar)
             {
                 double push = bar - ball;
                 ball = bar;
-                ballVelocity = Math.Min(push * 8, 1.2) * Effect.Bounce;
+                ballVelocity = Math.Min(push * 8, 1.2) * Effect.Bounce * Drive;
             }
             if (ball > 1)
             {

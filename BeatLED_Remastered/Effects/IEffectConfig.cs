@@ -33,6 +33,8 @@ namespace BeatLED_Remastered.Effects
         public bool UsesFFT { get; }
         /// <summary>Follows the beat found by BpmService (icon in the effect list).</summary>
         public bool UsesBeatDetection { get; }
+        /// <summary>Gets stronger in intense parts of a song, see EnergyService (icon in the effect list).</summary>
+        public bool UsesEnergy { get; }
         // Configuration Component type
         public Type ConfigComponent { get; }
         // Instance type

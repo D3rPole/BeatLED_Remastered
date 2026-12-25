@@ -8,7 +8,17 @@
     @if (BpmService.Bpm > 0)
     {
         <MudText Typo="Typo.h5" Style="font-variant-numeric: tabular-nums; white-space: nowrap;">@BpmService.Bpm.ToString("F1") BPM</MudText>
-        <MudText Typo="Typo.caption" Style="white-space: nowrap;">@BpmService.Confidence.ToString("P0") sure</MudText>
+        @if (BpmService.IsLost)
+        {
+            <div class="d-flex align-center gap-1" role="status">
+                <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Small" Color="MudBlazor.Color.Warning" />
+                <MudText Typo="Typo.caption" Color="MudBlazor.Color.Warning">Lost track, keeping the last tempo</MudText>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Style="white-space: nowrap;">@BpmService.Confidence.ToString("P0") sure</MudText>
+        }
     }
     else
     {

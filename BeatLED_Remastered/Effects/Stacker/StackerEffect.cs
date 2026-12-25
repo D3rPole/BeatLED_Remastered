@@ -45,7 +45,7 @@ namespace BeatLED_Remastered.Effects.Stacker
             {
                 // The newest block flashes, and the hit runs down through the ones below.
                 double shock = Math.Exp(-phase * 6 - (landed - 1 - slot) * 0.7);
-                color = GetSpectrumColor(Hue(slot), (0.45 + 0.9 * shock) * Clock.Presence * Edge());
+                color = GetSpectrumColor(Hue(slot), (0.45 + 0.9 * Drive * shock) * Clock.Presence * Edge());
             }
             else if (landed == 0)
             {

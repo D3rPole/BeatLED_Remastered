@@ -1,17 +1,23 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Connectivity;
 using BeatLED_Remastered.Lighting;
+using BeatLED_Remastered.Services;
 
 namespace BeatLED_Remastered.Effects
 {
     /// <summary>
-    /// Base of the effects colored by a spectrum: brightness and the colors.
+    /// Base of the effects that react to music: brightness, colors and how much they follow the song's energy.
     /// Abstract, so the effect registry does not list it.
     /// </summary>
     public abstract class SpectrumEffect : BaseEffect
     {
         [EffectParameter]
         public double Brightness { get { return field; } set { field = SetProperty(nameof(Brightness), value); } }
+
+        /// <summary>How much the effect calms down and intensifies with the song: 0 not at all, 1 fully.</summary>
+        [EffectParameter]
+        public double EnergyAmount { get { return field; } set { field = SetProperty(nameof(EnergyAmount), value); } }
+        public override bool UsesEnergy => true;
 
         [EffectParameter]
         public ColorSpectrum Spectrum
@@ -31,6 +37,30 @@ namespace BeatLED_Remastered.Effects
             }
         }
 
+        /// <summary>
+        /// Strength factor for an energy: 1 in usual parts, near 0 in calm and up to 2 in intense ones, depending
+        /// on <see cref="EnergyAmount"/>.
+        /// </summary>
+        public double GetDrive(double energy) =>
+            Math.Max(1 + Math.Clamp(EnergyAmount, 0, 1) * (2 * Stretch(energy) - 1), 0.15);
+
+        /// <summary>Brightness for an energy. Usual parts are dimmed too, which leaves room for the intense ones.</summary>
+        public double GetLight(double energy)
+        {
+            double level = Stretch(energy);
+            return Math.Pow(0.12 + 0.5 * level + 0.58 * level * level, Math.Clamp(EnergyAmount, 0, 1));
+        }
+
+        /// <summary>
+        /// Spreads the energy over the whole range. Measured on 40 songs: half of the time it is between 0.55 and
+        /// 0.77, intense parts reach 0.85 and calm ones go far down. So there is less room above the middle.
+        /// </summary>
+        private static double Stretch(double energy)
+        {
+            const double Middle = 0.6;
+            return Math.Clamp(0.5 + (energy > Middle ? 2 : 1) * (energy - Middle), 0, 1);
+        }
+
         /// <summary>The color stops a new effect starts with.</summary>
         protected abstract ColorSpectrumLine[] DefaultColors { get; }
 
@@ -38,6 +68,7 @@ namespace BeatLED_Remastered.Effects
         public override void Initialize()
         {
             Brightness = 1;
+            EnergyAmount = 0.8;
             if (Spectrum is null)
             {
                 var spectrum = new ColorSpectrum();
@@ -60,14 +91,57 @@ namespace BeatLED_Remastered.Effects
         }
     }
 
-    /// <summary>Drawing helpers for effects colored by a spectrum.</summary>
+    /// <summary>
+    /// Follows the energy of the song and offers drawing helpers. The brightness follows by itself; effects use
+    /// <see cref="Drive"/> for speed, size or number of things.
+    /// </summary>
     public abstract class SpectrumEffectInstance<TEffect> : BaseEffectInstance<TEffect> where TEffect : SpectrumEffect
     {
-        protected SpectrumEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
+        private const double DropSeconds = 0.5;
 
-        /// <summary>Color of the effect's spectrum at 0..1, dimmed by <paramref name="intensity"/> and the brightness.</summary>
+        private readonly EnergyService energyService = Program.Services.GetRequiredService<EnergyService>();
+        private int seenDrops;
+        private double dropFlash;
+        private double light = 1;
+
+        /// <summary>
+        /// Strength factor from the song's energy right now, see <see cref="SpectrumEffect.GetDrive"/>.
+        /// </summary>
+        protected double Drive { get; private set; } = 1;
+        /// <summary>True for one frame when the song drops (never if the effect does not follow the energy).</summary>
+        protected bool IsDrop { get; private set; }
+
+        protected SpectrumEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
+        {
+            seenDrops = energyService.DropCount;
+        }
+
+        protected sealed override void BeginFrame(double deltaSeconds)
+        {
+            double amount = Math.Clamp(Effect.EnergyAmount, 0, 1);
+            double energy = energyService.Energy;
+            Drive = Effect.GetDrive(energy);
+
+            int drops = energyService.DropCount;
+            IsDrop = drops != seenDrops && amount > 0;
+            seenDrops = drops;
+            dropFlash = IsDrop ? 1 : dropFlash * Math.Exp(-deltaSeconds / DropSeconds);
+
+            light = Effect.GetLight(energy) * (1 + amount * dropFlash);
+
+            UpdateSources(deltaSeconds);
+            Animate(deltaSeconds);
+        }
+
+        /// <summary>Brings the inputs (audio, beat) up to date, before <see cref="Animate"/>.</summary>
+        protected virtual void UpdateSources(double deltaSeconds) { }
+
+        /// <summary>Advances the animation by one frame.</summary>
+        protected virtual void Animate(double deltaSeconds) { }
+
+        /// <summary>Color of the effect's spectrum at 0..1, dimmed by <paramref name="intensity"/>, the brightness and the song's energy.</summary>
         protected RGB GetSpectrumColor(double spectrumPosition, double intensity) =>
-            Effect.Spectrum.GetColorAtPosition((float)Math.Clamp(spectrumPosition, 0, 1)) * (Math.Max(intensity, 0) * Effect.Brightness);
+            Effect.Spectrum.GetColorAtPosition((float)Math.Clamp(spectrumPosition, 0, 1)) * (Math.Max(intensity, 0) * Effect.Brightness * light);
 
         /// <summary>Folds the segment at its center: 0 in the middle, 1 at both ends.</summary>
         protected static double FromCenter(double position) => Math.Abs(2 * position - 1);

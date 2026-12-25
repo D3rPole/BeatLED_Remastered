@@ -57,7 +57,8 @@ namespace BeatLED_Remastered.Effects.Helix
             {
                 double angle = 2 * Math.PI * (Effect.Twists * position - turn + strand / (double)strands);
                 double depth = 0.5 + 0.5 * Math.Cos(angle); // 1 in front, 0 behind
-                double light = Math.Pow(depth, 3) * (0.55 + 0.6 * Clock.Pulse());
+                // The more energy, the thicker the strands.
+                double light = Math.Pow(depth, 3 / Math.Max(Drive, 0.4)) * (0.55 + 0.6 * Clock.Pulse());
                 color += GetSpectrumColor(strands > 1 ? strand / (double)(strands - 1) : 0, light * Clock.Presence);
             }
             return color;

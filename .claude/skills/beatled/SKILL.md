@@ -10,7 +10,7 @@ description: Architecture, conventions and recipes for the BeatLED_Remastered pr
 | Path | Content |
 | --- | --- |
 | `BeatLED_Remastered/Effects/` | One folder per effect, plus `BaseEffect.cs` and `Audio/AudioEffect.cs` |
-| `BeatLED_Remastered/Services/` | `DeviceService` (render threads), `EffectService` (registry), `AudioCaptureService` + `FFT`, `AudioAnalyzer`, `BpmService` + `BeatTracker`, `BeatmapService` |
+| `BeatLED_Remastered/Services/` | `DeviceService` (render threads), `EffectService` (registry), `AudioCaptureService` + `FFT`, `AudioAnalyzer`, `BpmService` + `BeatTracker`, `EnergyService` + `EnergyTracker`, `BeatmapService` |
 | `BeatLED_Remastered/Connectivity/` | Devices (`WLED/` sends UDP), `Segment`, `FixtureMappings/` |
 | `BeatLED_Remastered/Lighting/` | `RGB`, `ColorSpectrum`, Beat Saber fixtures and lamps |
 | `BeatLED_Remastered/Components/` | Pages and controls; `Elements/ConfigComponents/` holds the settings controls |
@@ -45,7 +45,7 @@ Rules that are easy to miss:
 - Saved parameters need `[EffectParameter]` and the `SetProperty(nameof(X), value)` setter.
 - `Initialize()` runs inside the base constructor, before the derived constructor body. Field initializers have already run. Set defaults there; it also runs on `Clone()`.
 - Reference-type parameters (`ColorSpectrum`) must be copied in `Clone()`. `SpectrumEffect`, the base of `AudioEffect` and `BeatEffect`, does this already.
-- Override `UsesFFT` / `UsesBeatDetection` (default false) if the effect uses them: they show the wave and heart icons in the effect list. `AudioEffect` and `BeatEffect` set theirs.
+- Override `UsesFFT` / `UsesBeatDetection` / `UsesEnergy` (default false) if the effect uses them: they show the wave, heart and flame icons in the effect list. `AudioEffect`, `BeatEffect` and `SpectrumEffect` set theirs.
 - `Dispose` must release every subscription, or the capture thread keeps feeding a dead instance.
 
 ## Add an audio reactive effect
@@ -96,18 +96,30 @@ Make it look right on every strip and frame rate:
 
 ## Tempo and beats
 
-`BpmService` (singleton) has `float Bpm` (0 while no steady rhythm is found), `Confidence` and the event `Beat`. `Effects/BeatBlink/` is the example. Use it for anything that should follow the musical beat; `AudioAnalyzer.IsBeat` only means "the bass just jumped".
+`BpmService` (singleton) has `float Bpm` (0 until a steady rhythm is found and after the music stopped), `Confidence` and the event `Beat`. `Effects/BeatBlink/` is the example. Use it for anything that should follow the musical beat; `AudioAnalyzer.IsBeat` only means "the bass just jumped".
 
 For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat/`) and wrap the panel in `<BeatEffectSettings Effect="effect">` (shows the live BPM). `Clock` offers `Position` (beats so far with fraction, never runs backwards), `Beat`, `Phase`, `Pulse()`, `IsBeat` and `Presence` (fades to 0 without a rhythm; multiply every brightness with it).
 
 - Compute the picture from `Clock.Position` and `Hash(beat, x)` instead of timers and random numbers where possible: then all segments and devices show the same, and movements can arrive exactly on a beat. `Juggler` is the example.
 - To combine beat and sound, add an own `AudioAnalyzer` and override `UsesFFT`; see `Warp` and `Fireworks`.
+- When the rhythm disappears while music goes on, `IsLost` is set and tempo and beats continue from when the rhythm was last clear (`ClearConfidence`). Another tempo then needs strong proof to take over; only silence clears it.
 - `Beat` is raised on its own thread. Set a flag in the handler, consume it in `BeginFrame`, unsubscribe in `Dispose`.
 - Capture arrives in bursts about every 60 ms. `BeatTracker` predicts the next beat and `BpmService` raises it on time; never raise beats directly from the capture callback.
 - `BeatTracker` is pure and counts time in samples, so it can be tested on audio files much faster than real time.
+- Test the tracker offline, never in real time: it counts samples, so feed `BeatTracker.Process` from a file as fast as it goes. Do not freeze the tempo while confidence is low: that made songs with a weak rhythm clearly worse.
 - `RepeatWeights` were fitted to real songs with known tempo. Do not tune them by ear on one song: use local Beat Saber maps (BPM in `Info.dat`, beat n at n * 60 / BPM), fit on one half, check on the other. Reference: 88 % exact tempo on unseen songs. Decode at the original sample rate, VLC's resampler shifts the timing.
 - The clock gains trust: the longer a tempo has held, the more evidence is needed to switch tempo, move the beats or give up. When changing this, count stutters (beat intervals more than 12 % off) as well as accuracy; reference: 69 in 23,700 beats of 140 songs.
 - Known limits: half or double tempo above about 180 BPM, and in some songs the beats lie between the real ones.
+
+## Energy of the song
+
+`EnergyService` (singleton) has `float Energy` (0 calm to 1 intense; usual parts of real songs are around 0.6 to 0.7, a perfectly even one gives 0.5), `DropCount` and the event `Drop` (on the capture thread). It compares loudness, bass, treble and onsets with the last 75 seconds, so it needs about 20 seconds per song.
+
+- All effects based on `SpectrumEffect` follow it by `EnergyAmount`. `GetSpectrumColor` changes the brightness with the energy and flashes on a drop by itself. Use `Drive` (1 usual, 0 to 2) for speed, size and number of things, and `IsDrop` for one frame of something special.
+- `BeatClock` counts steps, not beats: half time in calm parts, double time in intense ones (`Speed`), always landing on the beat. So beat effects get faster by themselves; do not multiply `Position` with `Drive`, it would jump.
+- Tune limits on real songs (`SpectrumEffect.GetDrive`, `BeatClock`), synthetic ones hide that half time or double time becomes the norm.
+- Intense must not mean less light: faster things leave the strip sooner, so make them larger or more numerous as well.
+- Checked against the note density of 80 local Beat Saber maps (a rough stand-in for intensity): clear agreement in about half of the songs. Treating missing bass as a build-up found more drops, but mostly wrong ones.
 
 ## Working in the repo
 

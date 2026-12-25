@@ -13,7 +13,8 @@ namespace BeatLED_Remastered.Services
     ///    are.<br/>
     /// 3. Beats: the onset curve is folded at that tempo to see where in the period the beats lie. A clock
     ///    running at the tempo is steered towards it and announces the beats, so they also continue through
-    ///    a break or a missing kick.
+    ///    a break or a missing kick. If the rhythm stays away for longer, the clock keeps the last tempo and
+    ///    <see cref="IsLost"/> is set until a rhythm is found again. Only silence ends the beat.
     /// </para>
     /// </summary>
     public sealed class BeatTracker
@@ -58,8 +59,17 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>Repetition needed to accept a rhythm, and to keep it.</summary>
         private const double LockConfidence = 0.16, UnlockConfidence = 0.08;
-        /// <summary>How long the beat goes on without repetition before it is given up: for a new and for a settled tempo.</summary>
+        /// <summary>The same as <see cref="UnlockConfidence"/>, but once the rhythm has been clear: then a weak one means it is gone.</summary>
+        private const double ClearUnlockConfidence = 0.12;
+        /// <summary>
+        /// Repetition from which tempo and beats are remembered. In a break they follow noise for some seconds before
+        /// the tracker counts as lost; then it returns to these.
+        /// </summary>
+        private const double ClearConfidence = 0.35;
+        /// <summary>How long the rhythm may stay away before the tracker counts as lost: for a new and for a settled tempo.</summary>
         private const double UnlockSeconds = 3, SettledUnlockSeconds = 8;
+        /// <summary>Repetition, and for how long, that another tempo needs to replace the one kept while lost.</summary>
+        private const double ReplaceConfidence = 0.3, ReplaceSeconds = 3;
         private const int PhaseBins = 64;
         /// <summary>Digital silence of this length ends the rhythm.</summary>
         private const int SilenceSeconds = 2;
@@ -104,17 +114,22 @@ namespace BeatLED_Remastered.Services
         private double evidenceSeconds;
         private double tempoSeconds;
         private double bpm;
+        // Tempo and clock from when the rhythm was last clear. The clock runs on.
+        private double clearBpm;
+        private double clearPhase;
 
         /// <summary>Raised for every beat, while <see cref="Process"/> runs.</summary>
         public event Action? Beat;
 
-        /// <summary>Tempo in beats per minute, 0 while no steady rhythm is found.</summary>
-        public double Bpm => IsLocked ? bpm : 0;
-        public bool IsLocked { get; private set; }
+        /// <summary>Tempo in beats per minute, 0 until a steady rhythm is found. Kept while <see cref="IsLost"/>.</summary>
+        public double Bpm => HasTempo ? bpm : 0;
+        public bool HasTempo { get; private set; }
+        /// <summary>The rhythm is not heard any more: tempo and beats just continue from before.</summary>
+        public bool IsLost { get; private set; }
         /// <summary>How clearly the rhythm repeats, 0..1.</summary>
         public double Confidence { get; private set; }
         /// <summary>Position between the last beat (0) and the next one (1).</summary>
-        public double Phase => IsLocked ? Math.Clamp(phase, 0, 1) : 0;
+        public double Phase => HasTempo ? Math.Clamp(phase, 0, 1) : 0;
 
         public BeatTracker(int sampleRate)
         {
@@ -155,7 +170,7 @@ namespace BeatLED_Remastered.Services
             samplesUntilFrame = hop;
             frameCount = 0;
             loudness = 0;
-            Unlock();
+            ForgetTempo();
         }
 
         public void Process(ReadOnlySpan<float> audio)
@@ -183,8 +198,12 @@ namespace BeatLED_Remastered.Services
             if (frameCount >= MinHistory && frameCount % AnalysisInterval == 0)
             {
                 UpdateTempo();
-                if (IsLocked)
+                if (HasTempo && !IsLost)
+                {
                     UpdatePhase();
+                    if (Confidence >= ClearConfidence)
+                        (clearBpm, clearPhase) = (bpm, phase);
+                }
             }
             AdvanceClock();
         }
@@ -259,15 +278,17 @@ namespace BeatLED_Remastered.Services
                     best = i;
             }
 
-            if (!IsLocked)
+            if (IsLost)
+            {
+                FindAgain(correlation, best);
+                return;
+            }
+            if (!HasTempo)
             {
                 Confidence = Repetition(correlation, candidates[best]);
-                // With little audio, chance looks like rhythm more easily: ask for more, and twice in a row.
-                double required = LockConfidence * Math.Sqrt((double)HistoryLength / Math.Min(frameCount, HistoryLength));
-                foundInRow = Confidence >= required ? foundInRow + 1 : 0;
-                if (foundInRow < 2)
+                if (!IsRhythm(Confidence))
                     return;
-                IsLocked = true;
+                HasTempo = true;
                 SetTempo(best);
                 return;
             }
@@ -276,10 +297,16 @@ namespace BeatLED_Remastered.Services
             Confidence += (Repetition(correlation, bpm) - Confidence) * smoothing;
             tempoSeconds += AnalysisSeconds;
             double settled = Math.Min(tempoSeconds / SettleSeconds, 1);
-            unlockedSeconds = Confidence < UnlockConfidence ? unlockedSeconds + AnalysisSeconds : 0;
+            // Counts down again instead of starting over, as noise lifts the confidence now and then.
+            bool isWeak = Confidence < (clearBpm > 0 ? ClearUnlockConfidence : UnlockConfidence);
+            unlockedSeconds = Math.Max(unlockedSeconds + (isWeak ? AnalysisSeconds : -AnalysisSeconds), 0);
             if (unlockedSeconds > UnlockSeconds + settled * (SettledUnlockSeconds - UnlockSeconds))
             {
-                Unlock();
+                IsLost = true;
+                if (clearBpm > 0)
+                    (bpm, phase) = (clearBpm, clearPhase);
+                foundInRow = 0;
+                challenger = -1;
                 return;
             }
 
@@ -304,6 +331,47 @@ namespace BeatLED_Remastered.Services
 
             double refined = Refine(curve, candidates[current]);
             bpm += (refined - bpm) * (1 - Math.Exp(-AnalysisSeconds / 0.7));
+        }
+
+        /// <summary>True once the repetition was high enough twice in a row.</summary>
+        private bool IsRhythm(double repetition)
+        {
+            // With little audio, chance looks like rhythm more easily: ask for more.
+            double required = LockConfidence * Math.Sqrt((double)HistoryLength / Math.Min(frameCount, HistoryLength));
+            foundInRow = repetition >= required ? foundInRow + 1 : 0;
+            return foundInRow >= 2;
+        }
+
+        /// <summary>Looks for a rhythm while the clock goes on at the old tempo, which wins if it fits about as well.</summary>
+        private void FindAgain(double[] correlation, int best)
+        {
+            int current = FindPeakNear(bpm);
+            bool isOld = scores[best] <= scores[current] + SwitchMargin || IsSameTempo(candidates[best], bpm);
+            Confidence = Repetition(correlation, candidates[isOld ? current : best]);
+            if (isOld)
+            {
+                challenger = -1;
+                if (!IsRhythm(Confidence))
+                    return;
+            }
+            else
+            {
+                // Noise repeats by chance now and then, but not clearly and at the same tempo for seconds.
+                foundInRow = 0;
+                bool isSame = challenger >= 0 && IsSameTempo(candidates[best], candidates[challenger]);
+                challengerSeconds = isSame && Confidence >= ReplaceConfidence ? challengerSeconds + AnalysisSeconds : 0;
+                challenger = best;
+                if (challengerSeconds < ReplaceSeconds)
+                    return;
+            }
+
+            IsLost = false;
+            challenger = -1;
+            challengerSeconds = unlockedSeconds = offPhaseSeconds = 0;
+            if (isOld)
+                ClearEvidence(); // the clock may have drifted, so judge the position of the beats anew
+            else
+                SetTempo(best);
         }
 
         private void SetTempo(int index)
@@ -457,14 +525,14 @@ namespace BeatLED_Remastered.Services
             return power;
         }
 
-        private void Unlock()
+        private void ForgetTempo()
         {
-            IsLocked = false;
+            HasTempo = IsLost = false;
             Confidence = 0;
             challenger = -1;
             foundInRow = 0;
             challengerSeconds = unlockedSeconds = offPhaseSeconds = 0;
-            phase = 0;
+            phase = clearPhase = clearBpm = 0;
             isPhaseKnown = false;
             ClearEvidence();
         }
@@ -569,9 +637,10 @@ namespace BeatLED_Remastered.Services
 
         private void AdvanceClock()
         {
-            if (!IsLocked || !isPhaseKnown)
+            if (!HasTempo || !isPhaseKnown)
                 return;
 
+            clearPhase = Wrap(clearPhase + clearBpm / 60 / framesPerSecond);
             framesSinceBeat++;
             phase += bpm / 60 / framesPerSecond;
             if (phase < 1)

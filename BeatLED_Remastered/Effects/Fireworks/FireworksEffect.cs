@@ -37,6 +37,8 @@ namespace BeatLED_Remastered.Effects.Fireworks
     {
         private const int SparkCount = 14;
         private const double BurstSeconds = 1.6;
+        /// <summary>Bursts without a rocket get numbers far from the rockets', so they look different.</summary>
+        private const int ExtraNumbers = 100_000;
 
         private sealed record Burst(int Rocket, double Origin, double Color, double Reach)
         {
@@ -67,8 +69,16 @@ namespace BeatLED_Remastered.Effects.Fireworks
             int rocket = (int)Math.Floor(flight); // number of the rocket that burst last
             if (Clock.IsBeat && Mod(Clock.Beat, beats) == 0)
             {
-                bursts.Add(new Burst(rocket, Origin(rocket), Hash(rocket, 2), Effect.Size * (0.5 + 0.5 * audio.Bass)));
-                flash = 1;
+                Explode(rocket);
+            }
+            else if (Clock.IsBeat && Drive > 1.6)
+            {
+                Explode(Clock.Beat + ExtraNumbers); // very intense: something bursts on every step
+            }
+            if (IsDrop)
+            {
+                for (int i = 1; i <= 4; i++)
+                    Explode(Clock.Beat + i * ExtraNumbers);
             }
 
             sparks.Clear();
@@ -88,6 +98,13 @@ namespace BeatLED_Remastered.Effects.Fireworks
                     double crackle = burst.Age < 0.3 ? 1 : 1 - (0.4 + 0.6 * audio.Treble) * Random.Shared.NextDouble();
                     sparks.Add((burst.Origin + direction * spread, burst.Color + 0.15 * direction, fade * crackle));
                 }
+            }
+
+            void Explode(int number)
+            {
+                double reach = Effect.Size * (0.5 + 0.5 * audio.Bass) * (0.5 + 0.5 * Drive);
+                bursts.Add(new Burst(number, Origin(number), Hash(number, 2), reach));
+                flash = 1;
             }
 
             static double Origin(int number) => 0.3 + 0.6 * Hash(number, 1);

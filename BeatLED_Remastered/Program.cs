@@ -71,6 +71,7 @@ namespace BeatLED_Remastered
             builder.Services.AddHostedService<OneClickProtocolService>(sp => sp.GetRequiredService<OneClickProtocolService>());
             builder.Services.AddSingleton<AudioCaptureService>();
             builder.Services.AddSingleton<BpmService>();
+            builder.Services.AddSingleton<EnergyService>();
             builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapService>();
             builder.Services.AddSingleton<BeatmapAutoEffectService>();

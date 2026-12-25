@@ -1,0 +1,26 @@
+﻿@using BeatLED_Remastered.Effects
+@using BeatLED_Remastered.Services
+@using MudBlazor
+@implements IDisposable
+@inject EnergyService EnergyService
+@* How much the effect follows the song's energy, with a live meter below. *@
+<div>
+    <LabeledSlider Max="1.0" Min="0.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Follow energy" @bind-Value="@Effect.EnergyAmount" />
+    <div class="d-flex align-center gap-2" title="Energy of the song right now">
+        <MudIcon Icon="@Icons.Material.Filled.LocalFireDepartment" Size="Size.Small" Color="MudBlazor.Color.Warning" aria-label="Energy" />
+        <MudProgressLinear Color="MudBlazor.Color.Warning" Rounded="true" Size="Size.Medium" Value="@(EnergyService.Energy * 100)" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SpectrumEffect Effect { get; set; } = default!;
+    private Timer? refresh;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            refresh = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, 200, 200);
+    }
+
+    public void Dispose() => refresh?.Dispose();
+}

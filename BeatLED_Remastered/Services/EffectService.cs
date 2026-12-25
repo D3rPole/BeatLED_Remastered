@@ -45,11 +45,11 @@ public class EffectService
             var instance = (IEffectConfig?)Activator.CreateInstance(type);
             if (instance != null)
             {
-                list.Add(new EffectMetadata(instance.Name, instance.Selectable, instance.Visible, instance.UsesFFT, instance.UsesBeatDetection));
+                list.Add(new EffectMetadata(instance.Name, instance.Selectable, instance.Visible, instance.UsesFFT, instance.UsesBeatDetection, instance.UsesEnergy));
             }
         }
         return list;
     }
 }
 
-public record EffectMetadata(string Name, bool Selectable, bool Visible, bool UsesFFT, bool UsesBeatDetection);
+public record EffectMetadata(string Name, bool Selectable, bool Visible, bool UsesFFT, bool UsesBeatDetection, bool UsesEnergy);

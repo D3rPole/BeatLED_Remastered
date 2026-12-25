@@ -44,20 +44,20 @@ namespace BeatLED_Remastered.Effects.Inferno
 
         protected override void Animate(double deltaSeconds)
         {
-            if (Audio.IsBeat)
+            if (Audio.IsBeat || IsDrop)
             {
                 for (int i = 0; i < 6; i++)
                     heat[i] = 1;
             }
 
-            pendingSeconds += deltaSeconds;
+            pendingSeconds += deltaSeconds * (0.3 + 0.7 * Drive); // the fire also flickers faster
             for (; pendingSeconds >= StepSeconds; pendingSeconds -= StepSeconds)
                 Step();
         }
 
         private void Step()
         {
-            double cooling = 0.045 / Math.Max(Effect.Height, 0.1);
+            double cooling = 0.045 / Math.Max(Effect.Height * Drive, 0.1);
             for (int i = 0; i < CellCount; i++)
                 heat[i] = Math.Max(0, heat[i] - Random.Shared.NextDouble() * cooling);
 

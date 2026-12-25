@@ -55,7 +55,7 @@ namespace BeatLED_Remastered.Effects.Juggler
                     double flight = (Clock.Position - step * 0.03 + ball) / balls;
                     double way = flight - Math.Floor(flight);
                     double top = 0.65 + 0.35 * Hash((int)Math.Floor(flight), ball); // no throw is like the last
-                    dots.Add((4 * way * (1 - way) * top, color, Math.Pow(0.5, step)));
+                    dots.Add((4 * way * (1 - way) * Math.Min(top * (0.4 + 0.6 * Drive), 1), color, Math.Pow(0.5, step)));
                 }
             }
         }

@@ -54,7 +54,7 @@ namespace BeatLED_Remastered.Effects.Soundstream
             Audio.ReleaseSeconds = 0.08; // short, so single notes stay visible as separate blobs
             double intensity = Audio.IsBeat ? 1 : Audio.Level;
 
-            offset += deltaSeconds * Effect.Speed * CellCount;
+            offset += deltaSeconds * Effect.Speed * Drive * CellCount;
             for (; offset >= 1; offset--)
             {
                 head = (head + CellCount - 1) % CellCount;

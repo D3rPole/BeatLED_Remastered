@@ -8,8 +8,9 @@ namespace BeatLED_Remastered.Services
 
     /// <param name="Beat">Number of beats so far. Never goes back, so all effects can count bars together.</param>
     /// <param name="Phase">Way from that beat (0) to the next one (1).</param>
-    /// <param name="IsRunning">False while no steady rhythm is heard.</param>
-    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning);
+    /// <param name="IsRunning">False without music and until a steady rhythm is found.</param>
+    /// <param name="Energy">Energy of the song when that beat was raised. The same for every effect that reads it.</param>
+    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, float Energy);
 
     /// <summary>
     /// Live tempo of the captured audio. Starts listening when it is first requested; the first estimate needs
@@ -30,6 +31,7 @@ namespace BeatLED_Remastered.Services
         private const double TimerToleranceSeconds = 0.008;
 
         private readonly AudioCaptureService capture;
+        private readonly EnergyService energyService;
         private readonly Thread beatThread;
         private readonly AutoResetEvent scheduleChanged = new(false);
         private readonly Lock sync = new();
@@ -46,16 +48,20 @@ namespace BeatLED_Remastered.Services
         private double nextBeat = double.PositiveInfinity;
         private double period;
         private long beatCount;
+        private float beatEnergy = 0.5f;
 
         private volatile float bpm;
         private volatile float confidence;
+        private volatile bool isLost;
         private volatile bool disposed;
 
         /// <summary>Raised on every beat, on a background thread. Handlers must return quickly.</summary>
         public event EventHandler<BeatEventArgs>? Beat;
 
-        /// <summary>Beats per minute, 0 while no steady rhythm is found.</summary>
+        /// <summary>Beats per minute, 0 until a steady rhythm is found and after the music stopped.</summary>
         public float Bpm => bpm;
+        /// <summary>The music goes on but its rhythm is not heard any more. Tempo and beats continue from before.</summary>
+        public bool IsLost => isLost;
         /// <summary>How clearly the rhythm repeats, 0..1.</summary>
         public float Confidence => confidence;
 
@@ -70,13 +76,14 @@ namespace BeatLED_Remastered.Services
                     bool isRunning = double.IsFinite(nextBeat) && double.IsFinite(lastBeat) && now - lastAudio < AudioTimeoutSeconds;
                     double phase = isRunning ? Math.Clamp(1 - (nextBeat - now) / period, 0, 1) : 0;
                     // Shortly before a beat is raised the clock may already have passed it.
-                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning);
+                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatEnergy);
                 }
             }
         }
 
-        public BpmService(AudioCaptureService capture)
+        public BpmService(AudioCaptureService capture, EnergyService energyService)
         {
+            this.energyService = energyService;
             this.capture = capture;
             beatThread = new Thread(RaiseBeats) { IsBackground = true, Name = "Beat clock", Priority = ThreadPriority.AboveNormal };
             beatThread.Start();
@@ -133,11 +140,12 @@ namespace BeatLED_Remastered.Services
         {
             bpm = (float)(tracker?.Bpm ?? 0);
             confidence = (float)(tracker?.Confidence ?? 0);
+            isLost = tracker?.IsLost ?? false;
         }
 
         private void Schedule()
         {
-            if (tracker is not { IsLocked: true })
+            if (tracker is not { HasTempo: true })
             {
                 nextBeat = double.PositiveInfinity;
                 return;
@@ -161,7 +169,10 @@ namespace BeatLED_Remastered.Services
                     double now = Now;
                     double silence = now - lastAudio;
                     if (silence > ForgetSeconds)
+                    {
                         bpm = confidence = 0;
+                        isLost = false;
+                    }
 
                     if (nextBeat - now <= TimerToleranceSeconds)
                     {
@@ -169,6 +180,7 @@ namespace BeatLED_Remastered.Services
                         {
                             beat = new BeatEventArgs(bpm, confidence);
                             beatCount++;
+                            beatEnergy = energyService.Energy;
                         }
                         lastBeat = nextBeat;
                         nextBeat = silence < AudioTimeoutSeconds ? nextBeat + period : double.PositiveInfinity;

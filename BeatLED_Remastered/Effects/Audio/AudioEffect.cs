@@ -43,14 +43,10 @@ namespace BeatLED_Remastered.Effects.Audio
             Audio.Dispose();
         }
 
-        protected sealed override void BeginFrame(double deltaSeconds)
+        protected sealed override void UpdateSources(double deltaSeconds)
         {
             Audio.Sensitivity = Effect.Sensitivity;
             Audio.Update(deltaSeconds);
-            Animate(deltaSeconds);
         }
-
-        /// <summary>Advances the animation by one frame.</summary>
-        protected abstract void Animate(double deltaSeconds);
     }
 }
