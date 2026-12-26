@@ -11,5 +11,10 @@ namespace BeatLED_Remastered.Configuration
         public bool AutoBeatmapEffect { get; set; } = true;
 
         public bool EnableOneClickDownloads { get; set; } = true;
+
+        public const int DefaultMinLightsPerMinute = 20;
+
+        /// <summary>Beatmaps with fewer light events per minute of the song count as boring. Most have more than 200.</summary>
+        public int MinLightsPerMinute { get; set; } = DefaultMinLightsPerMinute;
     }
 }

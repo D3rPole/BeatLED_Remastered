@@ -135,15 +135,20 @@ Every map download goes through `BeatmapDownloadQueue` (singleton, three at once
 - Lists in `BeatmapList.Items` are replaced, not changed, once the UI can see them.
 - For tests pass an `HttpMessageHandler` to `BeatSaverService` instead of loading real maps.
 
-## Chroma check of the maps
+## Metadata of the maps
 
-`BeatmapChromaCache` stores per map whether it uses Chroma or Noodle (table `BeatmapChroma`), as finding out means parsing every difficulty. The key is a fingerprint of file names, sizes and dates; do not use `BeatmapInfo.Hash` for such lookups, it reads all files. If the detection changes, empty the table in a migration.
+`BeatmapMetadataCache` stores what is only known after parsing every difficulty of a map (table `BeatmapMetadata`): Chroma or Noodle, light events, light events of the newer group system, all events, song length. The key is a fingerprint of file names, sizes and dates; do not use `BeatmapInfo.Hash` for such lookups, it reads all files. If the detection changes or a value is added, empty the table in a migration. Reading 630 maps takes about a minute, loading them from the table 0.1 s.
+
+- `BeatmapInfo.Metadata` is null until `LoadAsync` has run for the map, and stays null for missing playlist songs and unreadable maps. Filters hide those, and the cleanup never offers them.
+- `LightEvents` counts only events that switch on a light BeatLED can show (`BeatmapLightEvent.SwitchesLightOn`), in the difficulty with the most.
+- Boring means fewer than `GeneralConfig.MinLightsPerMinute` light events per minute. In the user's library most maps have more than 200 and 92 of 630 fewer than 20. 73 of these 92 have a lightshow in event box groups (`GroupLightEvents`), which the parsers count but do not play.
+- `BeatmapService.DeleteMapsAsync` is the way to delete maps: it moves them to the recycle bin and updates the lists, the queue and the missing playlist songs.
 
 If the app is running, its debug files are locked: create migrations with `dotnet ef migrations add <Name> -o Data/Migrations --configuration Release`.
 
 ## Hashes of the maps
 
-Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 maps). `BeatmapHashCache` stores the hashes (table `BeatmapHashes`) under the same kind of fingerprint as the Chroma check. After each refresh `BeatmapService` loads them in the background and then sets `MissingPlaylistSongs`, which is null until then. Do not call `FindMissingPlaylistSongs` from the UI. If the calculation of the hash changes, empty the table in a migration.
+Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 maps). `BeatmapHashCache` stores the hashes (table `BeatmapHashes`) under the same kind of fingerprint as the metadata. After each refresh `BeatmapService` loads them in the background and then sets `MissingPlaylistSongs`, which is null until then. Do not call `FindMissingPlaylistSongs` from the UI. If the calculation of the hash changes, empty the table in a migration.
 
 ## Working in the repo
 

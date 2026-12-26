@@ -36,7 +36,7 @@
                            Disabled="beatmapService.Refreshing"
                            aria-label="Refresh beatmaps" />
             <MudIconButton Icon="@Icons.Material.Filled.FilterList"
-                           Color="@(showFilters || chromaFilter.HasValue ? Color.Primary : Color.Default)"
+                           Color="@(showFilters || HasFilter ? Color.Primary : Color.Default)"
                            Variant="@(showFilters ? Variant.Filled : Variant.Outlined)"
                            OnClick="ToggleFilters"
                            Disabled="beatmapService.Refreshing"
@@ -51,7 +51,14 @@
     <MudCollapse Expanded="showFilters" Class="beatmap-filter-collapse">
         <div class="beatmap-filter-panel">
             <MudCheckBox T="bool?" Value="@chromaFilter" ValueChanged="ChromaFilterChanged" Label="Chroma / Noodle" Color="Color.Primary" TriState="true" Disabled="beatmapService.Refreshing" />
-            @if (scanningChroma)
+            <MudSelect T="LightsFilter" Label="Lights" Value="@lightsFilter" ValueChanged="LightsFilterChanged" ToStringFunc="LightsFilterName"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="beatmap-lights-filter" Disabled="beatmapService.Refreshing">
+                @foreach (var filter in Enum.GetValues<LightsFilter>())
+                {
+                    <MudSelectItem Value="@filter">@LightsFilterName(filter)</MudSelectItem>
+                }
+            </MudSelect>
+            @if (readingMetadata)
             {
                 <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Small" />
             }
@@ -204,7 +211,9 @@
         : (double)beatmapService.LoadedBeatmaps / beatmapService.TotalBeatmaps * 100;
 
     private bool? chromaFilter;
-    private bool scanningChroma;
+    private LightsFilter lightsFilter;
+    private bool HasFilter => chromaFilter.HasValue || lightsFilter != LightsFilter.All;
+    private bool readingMetadata;
     private bool showFilters;
     private int filterRequestVersion;
     private List<BeatmapInfo> unavailableSongs => GetDownloadable(beatmapService.CurrentList?.Items
@@ -243,6 +252,7 @@
         SelectedItem = null;
         SelectedItemChanged.InvokeAsync(SelectedItem);
         beatmapService.NavigateBack();
+        FilterOpenedList();
     }
 
     private async void RefreshClicked()
@@ -255,6 +265,7 @@
     {
         SelectedItem = null;
         beatmapService.OpenMainDirectory();
+        FilterOpenedList();
     }
 
     private void OnItemClick(IDirectoryItem item)
@@ -262,6 +273,15 @@
         SelectedItem = item;
         SelectedItemChanged.InvokeAsync(SelectedItem);
         beatmapService.NavigateTo(item);
+        if (item is not BeatmapDirectoryItem)
+            FilterOpenedList();
+    }
+
+    /// <summary>An opened folder or playlist first shows everything.</summary>
+    private void FilterOpenedList()
+    {
+        if (HasFilter)
+            _ = FilterMaps();
     }
 
     private void Download(IEnumerable<BeatmapInfo> songs) =>
@@ -292,15 +312,28 @@
         await FilterMaps();
     }
 
+    private async Task LightsFilterChanged(LightsFilter value)
+    {
+        lightsFilter = value;
+        await FilterMaps();
+    }
+
+    private static string LightsFilterName(LightsFilter filter) => filter switch
+    {
+        LightsFilter.WithLights => "Hide maps without lights",
+        LightsFilter.NotBoring => "Hide boring maps",
+        _ => "Show all"
+    };
+
     private async Task FilterMaps()
     {
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
-        scanningChroma = chromaFilter.HasValue;
-        await beatmapService.FilterMapsAsync(search, sort, chromaFilter);
+        readingMetadata = HasFilter;
+        await beatmapService.FilterMapsAsync(search, sort, chromaFilter, lightsFilter);
         if (requestVersion != Volatile.Read(ref filterRequestVersion))
             return;
 
-        scanningChroma = false;
+        readingMetadata = false;
         await InvokeAsync(StateHasChanged);
     }
 

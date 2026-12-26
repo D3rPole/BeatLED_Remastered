@@ -35,6 +35,12 @@ namespace BeatmapPlayer.Beatsaber
 
         private int _value;
 
+        /// <summary>Makes a light shine, unlike events that turn one off or move lasers and rings.</summary>
+        public bool SwitchesLightOn => (Action != BeatmapEventAction.OFF || Gradient is not null) && Type is
+            BeatmapEventType.Light or BeatmapEventType.Light1 or BeatmapEventType.Light2 or BeatmapEventType.Light3 or
+            BeatmapEventType.Light4 or BeatmapEventType.Light6 or BeatmapEventType.Light7 or
+            BeatmapEventType.LightBpmChange or BeatmapEventType.Light11;
+
         // laser specific
         public bool? LockRotation;
         public float? LaserSpeed;

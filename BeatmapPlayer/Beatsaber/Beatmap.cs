@@ -106,48 +106,65 @@ public class BeatmapInfo
     public List<Difficulty>? Difficulties;
     public string EnvironmentName = "DefaultEnvironment";
     public long SongTimeOffset = 0;
-    private readonly object chromaDetectionLock = new();
-    private Task<bool?>? chromaDetectionTask;
-    public bool? IsChroma { get; private set; }
-
     /// <summary>A difficulty names Chroma or Noodle in the info file, so nothing has to be parsed to know it.</summary>
-    public bool HasFancyLightingRequirements => Difficulties?.Any(difficulty => difficulty.UsesFancyLightingRequirements) == true;
+    private bool HasFancyLightingRequirements => Difficulties?.Any(difficulty => difficulty.UsesFancyLightingRequirements) == true;
 
-    /// <summary>Takes over a result of <see cref="DetectChromaAsync"/> that was stored earlier.</summary>
-    public void SetChroma(bool isChroma)
+    /// <summary>Uses Chroma or Noodle. Null if not known yet.</summary>
+    public bool? IsChroma => HasFancyLightingRequirements ? true : Metadata?.IsChroma;
+
+    private readonly object metadataLock = new();
+    private Task<BeatmapMetadata?>? metadataTask;
+    /// <summary>Null until <see cref="ReadMetadataAsync"/> has run, and if a difficulty cannot be read.</summary>
+    public BeatmapMetadata? Metadata { get; private set; }
+
+    /// <summary>Takes over a result of <see cref="ReadMetadataAsync"/> that was stored earlier.</summary>
+    public void SetMetadata(BeatmapMetadata metadata)
     {
-        lock (chromaDetectionLock)
+        lock (metadataLock)
         {
-            chromaDetectionTask = Task.FromResult<bool?>(isChroma);
-            IsChroma = isChroma;
+            metadataTask = Task.FromResult<BeatmapMetadata?>(metadata);
+            Metadata = metadata;
         }
     }
 
-    public Task<bool?> DetectChromaAsync()
+    /// <summary>Parses all difficulties once.</summary>
+    public Task<BeatmapMetadata?> ReadMetadataAsync()
     {
-        lock (chromaDetectionLock)
-            return chromaDetectionTask ??= DetectChromaCoreAsync();
+        lock (metadataLock)
+            return metadataTask ??= ReadMetadataCoreAsync();
     }
 
-    private async Task<bool?> DetectChromaCoreAsync()
+    private async Task<BeatmapMetadata?> ReadMetadataCoreAsync()
     {
-        if (HasFancyLightingRequirements)
-            return IsChroma = true;
-
-        bool parseFailed = false;
+        bool isChroma = false;
+        int lights = 0, total = 0, groupLights = 0;
         foreach (var difficulty in Difficulties ?? [])
         {
-            if (difficulty.BeatmapLightEvents is null && await difficulty.Parse() is null)
+            // A copy, so the events of the whole library do not stay in memory.
+            var parsed = await new Difficulty
             {
-                parseFailed = true;
-                continue;
-            }
+                DifficultyPath = difficulty.DifficultyPath,
+                LightShowFilePath = difficulty.LightShowFilePath,
+                BeatmapInfo = this
+            }.Parse();
+            // Without this difficulty the map could look like one without lights.
+            if (parsed is null)
+                return null;
 
-            if (difficulty.IsChroma)
-                return IsChroma = true;
+            isChroma |= parsed.IsChroma || difficulty.UsesFancyLightingRequirements;
+            lights = Math.Max(lights, parsed.BeatmapLightEvents.Count(lightEvent => lightEvent.SwitchesLightOn));
+            total = Math.Max(total, parsed.BeatmapLightEvents.Length);
+            groupLights = Math.Max(groupLights, parsed.GroupLightEvents);
         }
 
-        return IsChroma = parseFailed ? null : false;
+        return Metadata = new BeatmapMetadata
+        {
+            IsChroma = isChroma,
+            LightEvents = lights,
+            TotalEvents = total,
+            GroupLightEvents = groupLights,
+            SongSeconds = OggLength.ReadSeconds(AudioFilePath)
+        };
     }
 
     public event EventHandler BeatmapInfoUpdate;
@@ -191,6 +208,8 @@ public class Difficulty
     public string? LightShowFilePath = "";
     public BeatmapInfo? BeatmapInfo;
     public bool IsChroma { get; set; }
+    /// <summary>Color events for light groups, which are not part of <see cref="BeatmapLightEvents"/>.</summary>
+    public int GroupLightEvents { get; set; }
     public string[] Requirements { get; set; } = [];
     public bool UsesFancyLightingRequirements => Requirements.Any(requirement =>
         requirement.Contains("Noodle", StringComparison.OrdinalIgnoreCase) ||

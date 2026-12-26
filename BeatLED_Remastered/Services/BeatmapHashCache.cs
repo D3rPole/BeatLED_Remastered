@@ -12,7 +12,7 @@ namespace BeatLED_Remastered.Services;
 /// </summary>
 public class BeatmapHash
 {
-    /// <summary>BeatSaver id and a fingerprint of the files, see <see cref="BeatmapChromaCache.GetKey"/>.</summary>
+    /// <summary>BeatSaver id and a fingerprint of the files, see <see cref="BeatmapMetadataCache.GetKey"/>.</summary>
     public string Key { get; set; } = "";
     public string Hash { get; set; } = "";
 }
@@ -38,7 +38,7 @@ public sealed class BeatmapHashCache(IDbContextFactory<BeatLedDbContext> dbFacto
             var unknown = new List<(BeatmapInfo Map, string? Key)>();
             foreach (var map in maps)
             {
-                string? key = BeatmapChromaCache.GetKey(map, map.AudioDataFile);
+                string? key = BeatmapMetadataCache.GetKey(map, map.AudioDataFile);
                 if (key is not null && known.TryGetValue(key, out string? hash))
                     map.SetHash(hash);
                 else

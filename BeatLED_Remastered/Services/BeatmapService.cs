@@ -8,11 +8,14 @@ using System.Globalization;
 
 namespace BeatLED_Remastered.Services;
 
+/// <summary>Which maps are listed, by their light events.</summary>
+public enum LightsFilter { All, WithLights, NotBoring }
+
 public class BeatmapService : IDisposable
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
-    private readonly BeatmapChromaCache chromaCache;
+    private readonly BeatmapMetadataCache metadataCache;
     private readonly BeatmapHashCache hashCache;
     private readonly ILogger<BeatmapService> logger;
 
@@ -98,9 +101,9 @@ public class BeatmapService : IDisposable
     // Only the loop started with the current version keeps running; a new version ends all others.
     private int loopVersion;
 
-    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapChromaCache chromaCache, BeatmapHashCache hashCache, ILogger<BeatmapService> logger)
+    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapMetadataCache metadataCache, BeatmapHashCache hashCache, ILogger<BeatmapService> logger)
     {
-        this.chromaCache = chromaCache;
+        this.metadataCache = metadataCache;
         this.hashCache = hashCache;
         this.logger = logger;
         this.beatmapPlayer = beatmapPlayer;
@@ -308,32 +311,38 @@ public class BeatmapService : IDisposable
 
     private int filterRequestVersion;
 
-    public async Task FilterMapsAsync(string search, string order, bool? chromaFilter)
+    public async Task FilterMapsAsync(string search, string order, bool? chromaFilter, LightsFilter lightsFilter = LightsFilter.All)
     {
         if (CurrentList is not { } currentList)
             return;
 
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
-        if (chromaFilter.HasValue)
+        if (chromaFilter.HasValue || lightsFilter != LightsFilter.All)
         {
             var maps = currentList.Items.OfType<BeatmapDirectoryItem>().Select(item => item.BeatmapInfo).ToList();
-            await Task.Run(() => chromaCache.DetectAsync(maps));
+            await Task.Run(() => metadataCache.LoadAsync(maps));
         }
 
         if (requestVersion != Volatile.Read(ref filterRequestVersion) || !ReferenceEquals(CurrentList, currentList))
             return;
 
-        FilterMaps(search, order, chromaFilter);
+        FilterMaps(search, order, chromaFilter, lightsFilter);
     }
 
-    public void FilterMaps(string search, string order, bool? chromaFilter = null)
+    public void FilterMaps(string search, string order, bool? chromaFilter = null, LightsFilter lightsFilter = LightsFilter.All)
     {
         if (CurrentList is null)
             return;
 
+        int minLightsPerMinute = lightsFilter == LightsFilter.NotBoring ? configService.GetSettings().General.MinLightsPerMinute : 0;
         var filteredItems = CurrentList.Items.Where(i =>
         {
             if (chromaFilter.HasValue && i is BeatmapDirectoryItem beatmap && beatmap.BeatmapInfo.IsChroma != chromaFilter)
+                return false;
+
+            // Maps whose lights are not known, such as missing songs of a playlist, are only in the full list.
+            if (lightsFilter != LightsFilter.All && i is BeatmapDirectoryItem { BeatmapInfo.Metadata: var metadata }
+                && (metadata is null || metadata.IsBoring(minLightsPerMinute)))
                 return false;
 
             if (search is null || search == string.Empty)
@@ -372,6 +381,96 @@ public class BeatmapService : IDisposable
 
         DisplayedList = new BeatmapList(orderedItems, CurrentList.ParentList);
         OnDirectoryChanged?.Invoke();
+    }
+
+    /// <summary>All maps of the library without lights or with fewer light events per minute than given, the darkest first.</summary>
+    /// <param name="progress">Called with the number of checked maps and of all maps, from any thread.</param>
+    public async Task<List<BeatmapInfo>> FindBoringMapsAsync(int minLightsPerMinute, Action<int, int> progress, CancellationToken ct)
+    {
+        // The library may not be loaded yet, or the beatmap folder was changed in the settings since.
+        string directory = configService.GetSettings().General.BeatmapDirectory;
+        if (!Directory.Exists(directory))
+            throw new DirectoryNotFoundException("The beatmap directory does not exist.");
+        if (MainDirectory is null || !string.Equals(MainDirectory.DirectoryPath, Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)), StringComparison.OrdinalIgnoreCase))
+            await RefreshBeatmaps();
+
+        var maps = MainDirectory!.GetBeatmaps().ToList();
+        int known = maps.Count(map => map.Metadata is not null);
+        progress(known, maps.Count);
+        await Task.Run(() => metadataCache.LoadAsync(maps, done => progress(known + done, maps.Count), ct), ct);
+        return maps.Where(map => map.Metadata?.IsBoring(minLightsPerMinute) == true)
+            .OrderBy(map => map.Metadata!.LightsPerMinute ?? 0)
+            .ThenBy(map => map.Title)
+            .ToList();
+    }
+
+    /// <summary>Moves the folders of maps to the recycle bin and takes the maps out of the library.</summary>
+    /// <returns>The maps that could not be deleted.</returns>
+    public async Task<List<BeatmapInfo>> DeleteMapsAsync(IReadOnlyCollection<BeatmapInfo> maps, Action<int> progress)
+    {
+        await libraryLock.WaitAsync();
+        try
+        {
+            if (MainDirectory is not { } library)
+                return [.. maps];
+
+            // The player keeps the song file open.
+            if (CurrentBeatmap is { } current && maps.Any(map => map.BeatmapPath == current.BeatmapPath))
+                StopBeatmap();
+
+            var deleted = new List<BeatmapInfo>();
+            var failed = new List<BeatmapInfo>();
+            await Task.Run(() =>
+            {
+                foreach (var map in maps)
+                {
+                    (TryDeleteFolder(library, map) ? deleted : failed).Add(map);
+                    progress(deleted.Count + failed.Count);
+                }
+            });
+
+            library.RemoveMaps(deleted);
+            RemoveFromQueue(deleted);
+            if (MissingPlaylistSongs is not null)
+                MissingPlaylistSongs = library.FindMissingPlaylistSongs();
+            CurrentList?.RefreshPlaylistItems();
+            DisplayedList = CurrentList;
+            OnDirectoryChanged?.Invoke();
+            return failed;
+        }
+        finally
+        {
+            libraryLock.Release();
+        }
+    }
+
+    private bool TryDeleteFolder(BeatmapList library, BeatmapInfo map)
+    {
+        try
+        {
+            // Never anything but a map folder inside the library.
+            string path = Path.GetFullPath(map.BeatmapPath);
+            if (!path.StartsWith(library.DirectoryPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                || !File.Exists(Path.Combine(path, "Info.dat")))
+                return !Directory.Exists(path);
+            RecycleBin.MoveFolder(path);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Could not delete {BeatmapPath}: {Reason}", map.BeatmapPath, ex.Message);
+            return false;
+        }
+    }
+
+    private void RemoveFromQueue(List<BeatmapInfo> deleted)
+    {
+        if (CurrentPlaylist is not { } playlist || !playlist.Any(deleted.Contains))
+            return;
+        BeatmapInfo? current = CurrentPlaylistIndex >= 0 ? playlist[CurrentPlaylistIndex] : null;
+        var remaining = playlist.Where(map => !deleted.Contains(map)).ToList();
+        CurrentPlaylist = remaining;
+        index = current is null ? -1 : remaining.IndexOf(current);
     }
 
     public void InitializeScene(string Environment)

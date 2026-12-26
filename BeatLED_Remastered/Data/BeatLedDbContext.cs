@@ -13,7 +13,7 @@ namespace BeatLED_Remastered.Data
 {
     /// <summary>
     /// The configuration database (SQLite): settings, devices with their segments, fixture mappings and
-    /// effect presets, plus the cached Chroma check and hashes of the beatmaps. The domain classes are mapped directly (fluent configuration only, no attributes).
+    /// effect presets, plus the cached metadata and hashes of the beatmaps. The domain classes are mapped directly (fluent configuration only, no attributes).
     /// Effect configurations are polymorphic with effect-specific parameters, so they are stored as JSON.
     /// </summary>
     public class BeatLedDbContext : DbContext
@@ -32,7 +32,7 @@ namespace BeatLED_Remastered.Data
         public DbSet<Segment> Segments => Set<Segment>();
         public DbSet<BaseFixtureMapping> FixtureMappings => Set<BaseFixtureMapping>();
         public DbSet<EffectPresets.Preset> EffectPresets => Set<EffectPresets.Preset>();
-        public DbSet<BeatmapChroma> BeatmapChroma => Set<BeatmapChroma>();
+        public DbSet<StoredBeatmapMetadata> BeatmapMetadata => Set<StoredBeatmapMetadata>();
         public DbSet<BeatmapHash> BeatmapHashes => Set<BeatmapHash>();
 
         private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime> LocalDate =
@@ -60,6 +60,8 @@ namespace BeatLED_Remastered.Data
                     // Existing settings rows get the option switched on, like new installs.
                     general.Property(g => g.AutoBeatmapEffect).HasDefaultValue(true).HasSentinel(true);
                     general.Property(g => g.EnableOneClickDownloads).HasDefaultValue(true).HasSentinel(true);
+                    general.Property(g => g.MinLightsPerMinute).HasDefaultValue(GeneralConfig.DefaultMinLightsPerMinute)
+                        .HasSentinel(GeneralConfig.DefaultMinLightsPerMinute);
                 });
                 settings.Navigation(s => s.General).IsRequired();
                 settings.OwnsOne(s => s.Audio, audio => audio.Property(a => a.CaptureDeviceId).IsRequired(false));
@@ -130,10 +132,10 @@ namespace BeatLED_Remastered.Data
                 preset.HasIndex(p => p.EffectType);
             });
 
-            model.Entity<BeatmapChroma>(chroma =>
+            model.Entity<StoredBeatmapMetadata>(metadata =>
             {
-                chroma.ToTable("BeatmapChroma");
-                chroma.HasKey(c => c.Key);
+                metadata.ToTable("BeatmapMetadata");
+                metadata.HasKey(m => m.Key);
             });
 
             model.Entity<BeatmapHash>(hash =>

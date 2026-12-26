@@ -42,6 +42,17 @@
     flex: 0 0 auto;
 }
 
+.settings-cleanup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bl-gap-md);
+}
+
+.settings-cleanup ::deep .settings-cleanup-limit {
+    flex: 0 1 280px;
+}
+
 .settings-actions {
     display: flex;
     flex: 0 0 auto;
