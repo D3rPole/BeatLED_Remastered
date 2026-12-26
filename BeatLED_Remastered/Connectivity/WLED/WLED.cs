@@ -35,6 +35,9 @@ namespace BeatLED_Remastered.Connectivity.WLED
             }
         }
         private int ledCount;
+        /// <summary>UDP packets needed for one frame.</summary>
+        [JsonIgnore]
+        public int PacketsPerFrame => LEDCount <= ChunkSize ? 1 : (LEDCount + DNRGBChunkSize - 1) / DNRGBChunkSize;
         public override List<Segment> Segments { get; set; }
         [JsonIgnore]
         public override string LogoPath { get => "WLED_ICON.png"; }
@@ -85,7 +88,7 @@ namespace BeatLED_Remastered.Connectivity.WLED
                 }
                 else
                 {
-                    int chunks = (LEDCount + DNRGBChunkSize - 1) / DNRGBChunkSize;
+                    int chunks = PacketsPerFrame;
                     for (int i = 0; i < chunks; i++)
                     {
                         int startLedIndex = i * DNRGBChunkSize;

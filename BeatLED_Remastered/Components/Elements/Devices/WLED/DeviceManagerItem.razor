@@ -13,9 +13,8 @@
                 <MudText Typo="Typo.caption" Color="Color.Secondary">@WLED.IPAddress:@WLED.Port</MudText>
             </div>
             <div class="wled-device-status">
-                <FPS Device="@WLED" />
                 <ConnectionStatus Host="@WLED.IPAddress" />
-                <WifiSignal Host="@WLED.IPAddress" />
+                <WledInfo Host="@WLED.IPAddress" Device="@WLED" />
             </div>
             <MudIcon Icon="@(collapsed ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ExpandLess)" Color="Color.Secondary" />
         </MudCardHeader>
