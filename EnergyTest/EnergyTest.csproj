@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the tracker, not the whole web app: builds in seconds and also while the app is running. -->
+    <Compile Include="..\BeatLED_Remastered\Services\EnergyTracker.cs" Link="EnergyTracker.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="NAudio.Core" Version="3.4.0" />
+    <!-- Used from the package folder instead of copying some 200 MB next to the program. -->
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" ExcludeAssets="all" GeneratePathProperty="true" />
+    <AssemblyMetadata Include="LibVLC" Value="$(PkgVideoLAN_LibVLC_Windows)\build\x64" />
+  </ItemGroup>
+
+</Project>

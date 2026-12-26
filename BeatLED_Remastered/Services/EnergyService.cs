@@ -4,7 +4,7 @@ namespace BeatLED_Remastered.Services
 {
     /// <summary>
     /// Live intensity of the captured music, see <see cref="EnergyTracker"/>. Starts listening when it is first
-    /// requested and needs about 20 seconds to get to know a song.
+    /// requested. Follows changes within about half a second and gets more certain in the first 45 seconds of a song.
     /// </summary>
     public sealed class EnergyService : IDisposable
     {
