@@ -113,10 +113,11 @@ For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat
 
 ## Energy of the song
 
-`EnergyService` (singleton) has `float Energy` (0 calm to 1 intense; usual parts of real songs are around 0.6 to 0.7, a perfectly even one gives 0.5), `DropCount` and the event `Drop` (on the capture thread). It compares loudness, bass, treble and onsets with the last 75 seconds, so it needs about 20 seconds per song.
+`EnergyService` (singleton) has `float Energy` (0 calm to 1 intense; usual parts of real songs are around 0.6 to 0.7, a perfectly even one gives 0.5), `DropCount` and the event `Drop` (on the capture thread). It compares loudness, bass, treble and onsets with the last 75 seconds. During the first 45 seconds of a song a first guess, fitted to real songs, is blended in. It follows a clear change within about half a second.
 
 - All effects based on `SpectrumEffect` follow it by `EnergyAmount`. `GetSpectrumColor` changes the brightness with the energy and flashes on a drop by itself. Use `Drive` (1 usual, 0 to 2) for speed, size and number of things, and `IsDrop` for one frame of something special.
 - `BeatClock` counts steps, not beats: half time in calm parts, double time in intense ones (`Speed`), always landing on the beat. So beat effects get faster by themselves; do not multiply `Position` with `Drive`, it would jump.
+- Test it with `dotnet run -c Release --project EnergyTest -- <song or folder>`: shows the energy of a song in a few seconds, without playing it, next to the energy in hindsight (whole song known, no delay), plus the reaction times. When changing `EnergyTracker`, compare both numbers before and after on several songs, and the drops too: reacting faster makes more of them wrong.
 - Tune limits on real songs (`SpectrumEffect.GetDrive`, `BeatClock`), synthetic ones hide that half time or double time becomes the norm.
 - Intense must not mean less light: faster things leave the strip sooner, so make them larger or more numerous as well.
 - Checked against the note density of 80 local Beat Saber maps (a rough stand-in for intensity): clear agreement in about half of the songs. Treating missing bass as a build-up found more drops, but mostly wrong ones.
@@ -143,7 +144,7 @@ Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.
-- There is no test project. For effects, use a throwaway console project outside the repo that references the web project, puts a fake `AudioCaptureService` into `AudioCaptureService.Instance`, raises `AudioDataAvailable` with synthetic audio in real time, and writes the frames as rows of an image (x = position, y = time). Problems are obvious in that picture.
+- `EnergyTest` is the only test project, see the energy section. For effects, use a throwaway console project outside the repo that references the web project, puts a fake `AudioCaptureService` into `AudioCaptureService.Instance`, raises `AudioDataAvailable` with synthetic audio in real time, and writes the frames as rows of an image (x = position, y = time). Problems are obvious in that picture.
 - Running the real app uses the user's database (`%APPDATA%/BeatLED/beatled.db`), may register URL protocols for one-click downloads, and sends to real LED devices once effects are started. Do not start it just to test without asking.
 - Schema changes need a migration: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project BeatLED_Remastered --output-dir Data/Migrations`. New effect parameters do not, they are stored as JSON.
 - Many components import both `MudBlazor` and `Lighting`: write `MudBlazor.Color.Primary` in full.
