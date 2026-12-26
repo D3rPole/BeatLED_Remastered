@@ -136,6 +136,10 @@ Every map download goes through `BeatmapDownloadQueue` (singleton, three at once
 
 If the app is running, its debug files are locked: create migrations with `dotnet ef migrations add <Name> -o Data/Migrations --configuration Release`.
 
+## Hashes of the maps
+
+Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 maps). `BeatmapHashCache` stores the hashes (table `BeatmapHashes`) under the same kind of fingerprint as the Chroma check. After each refresh `BeatmapService` loads them in the background and then sets `MissingPlaylistSongs`, which is null until then. Do not call `FindMissingPlaylistSongs` from the UI. If the calculation of the hash changes, empty the table in a migration.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.

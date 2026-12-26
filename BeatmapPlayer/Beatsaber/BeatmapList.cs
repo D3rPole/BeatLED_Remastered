@@ -84,6 +84,14 @@ namespace BeatmapPlayer.Beatsaber
             };
         }
 
+        /// <summary>All maps in this directory and the ones below.</summary>
+        public IEnumerable<BeatmapInfo> GetBeatmaps() => Items.SelectMany(item => item switch
+        {
+            BeatmapDirectoryItem beatmap => [beatmap.BeatmapInfo],
+            DirectoryDirectoryItem directory => directory.Directory.GetBeatmaps(),
+            _ => Enumerable.Empty<BeatmapInfo>()
+        });
+
         /// <summary>All playlists in this directory and the ones below.</summary>
         public IEnumerable<BeatmapPlaylist> GetPlaylists() => Items.SelectMany(item => item switch
         {
@@ -93,8 +101,8 @@ namespace BeatmapPlayer.Beatsaber
         });
 
         /// <summary>
-        /// Songs of all playlists that are not in the library, each one once. Hashes the whole library the first
-        /// time, which can take a while.
+        /// Songs of all playlists that are not in the library, each one once. Hashes all maps that
+        /// have no hash yet the first time, which can take a while.
         /// </summary>
         public List<BeatmapInfo> FindMissingPlaylistSongs()
         {
@@ -317,7 +325,7 @@ namespace BeatmapPlayer.Beatsaber
             {
                 hash = beatmapInfo.Hash;
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // One broken map must not keep the playlists from opening.
                 Console.WriteLine($"Could not hash {beatmapInfo.BeatmapPath}: {ex.Message}");

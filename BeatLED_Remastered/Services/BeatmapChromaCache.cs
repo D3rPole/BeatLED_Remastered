@@ -52,11 +52,13 @@ public sealed class BeatmapChromaCache(IDbContextFactory<BeatLedDbContext> dbFac
     /// <summary>
     /// Made from the names, sizes and dates of the map's files. The hash of the map would do the same, but has to read
     /// all files, which takes seconds for a hundred maps. Null if a file is missing.
+    /// Changing it for a map means that everything stored about the map is found out again.
     /// </summary>
-    private static string? GetKey(BeatmapInfo map)
+    internal static string? GetKey(BeatmapInfo map, params string?[] otherFiles)
     {
         var files = (map.Difficulties ?? [])
             .SelectMany(difficulty => new[] { difficulty.DifficultyPath, difficulty.LightShowFilePath })
+            .Concat(otherFiles)
             .Where(path => !string.IsNullOrEmpty(path))
             .Append(Path.Combine(map.BeatmapPath, "Info.dat"));
 

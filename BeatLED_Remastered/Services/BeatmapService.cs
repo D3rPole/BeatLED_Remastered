@@ -13,6 +13,7 @@ public class BeatmapService : IDisposable
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;
     private readonly BeatmapChromaCache chromaCache;
+    private readonly BeatmapHashCache hashCache;
     private readonly ILogger<BeatmapService> logger;
 
     #region Events
@@ -22,6 +23,8 @@ public class BeatmapService : IDisposable
     public event Action OnRefreshStart;
     public event Action OnRefreshProgress;
     public event Action OnRefreshStop;
+    /// <summary><see cref="MissingPlaylistSongs"/> is known after a refresh. Raised on any thread.</summary>
+    public event Action? OnMissingSongsFound;
     public event Action OnBeatmapStartedPlaying;
     public event Action OnBeatmapStoppedPlaying;
     /// <summary>Playback paused (true) or resumed (false) through <see cref="PauseBeatmap"/>.</summary>
@@ -34,6 +37,8 @@ public class BeatmapService : IDisposable
     public BeatmapList? CurrentList { get; private set; }
     public BeatmapList? MainDirectory { get; private set; }
     public BeatmapList? DisplayedList { get; private set; }
+    /// <summary>Songs of all playlists that are not in the library. Null until they are known, shortly after a refresh.</summary>
+    public IReadOnlyList<BeatmapInfo>? MissingPlaylistSongs { get; private set; }
     public bool Refreshing { get; private set; }
     private int loadedBeatmaps;
     public int LoadedBeatmaps => Volatile.Read(ref loadedBeatmaps);
@@ -93,9 +98,10 @@ public class BeatmapService : IDisposable
     // Only the loop started with the current version keeps running; a new version ends all others.
     private int loopVersion;
 
-    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapChromaCache chromaCache, ILogger<BeatmapService> logger)
+    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapChromaCache chromaCache, BeatmapHashCache hashCache, ILogger<BeatmapService> logger)
     {
         this.chromaCache = chromaCache;
+        this.hashCache = hashCache;
         this.logger = logger;
         this.beatmapPlayer = beatmapPlayer;
         this.configService = configService;
@@ -155,6 +161,7 @@ public class BeatmapService : IDisposable
 
     public void Dispose()
     {
+        missingSongsSearch?.Cancel();
         beatmapPlayer.OnBeatmapEvent -= BeatmapPlayer_OnBeatmapEvent;
         beatmapPlayer.OnBeatmapStartedPlaying -= BeatmapPlayer_OnBeatmapStartedPlaying;
         beatmapPlayer.OnBeatmapStoppedPlaying -= BeatmapPlayer_OnBeatmapStoppedPlaying;
@@ -196,6 +203,8 @@ public class BeatmapService : IDisposable
         if (!loaded)
             return false;
 
+        if (MissingPlaylistSongs is not null)
+            MissingPlaylistSongs = MainDirectory.FindMissingPlaylistSongs();
         CurrentList?.RefreshPlaylistItems();
         if (!ReferenceEquals(CurrentList, DisplayedList))
             DisplayedList?.RefreshPlaylistItems(CurrentList);
@@ -223,6 +232,8 @@ public class BeatmapService : IDisposable
         Refreshing = true;
         Interlocked.Exchange(ref loadedBeatmaps, 0);
         TotalBeatmaps = 0;
+        missingSongsSearch?.Cancel();
+        MissingPlaylistSongs = null;
         OnRefreshStart?.Invoke();
         CurrentList = MainDirectory;
         try
@@ -238,6 +249,9 @@ public class BeatmapService : IDisposable
                 return;
             CurrentList = MainDirectory;
             OnDirectoryChanged?.Invoke();
+            missingSongsSearch = new CancellationTokenSource();
+            var (library, ct) = (MainDirectory, missingSongsSearch.Token);
+            _ = Task.Run(() => FindMissingSongsAsync(library, ct));
         }
         finally
         {
@@ -245,6 +259,43 @@ public class BeatmapService : IDisposable
             Refreshing = false;
             sw.Stop();
             OnRefreshStop?.Invoke();
+        }
+    }
+
+    private CancellationTokenSource? missingSongsSearch;
+
+    /// <summary>
+    /// Runs in the background after a refresh. Playlists name maps by hash, and hashing a whole library for the first
+    /// time takes half a minute or more.
+    /// </summary>
+    private async Task FindMissingSongsAsync(BeatmapList library, CancellationToken ct)
+    {
+        try
+        {
+            if (!library.GetPlaylists().Any())
+                return;
+            await hashCache.LoadHashesAsync(library.GetBeatmaps().ToList(), ct);
+
+            // Under the lock, or a map that finishes downloading right now would stay in the list.
+            await libraryLock.WaitAsync(ct);
+            try
+            {
+                ct.ThrowIfCancellationRequested();
+                MissingPlaylistSongs = library.FindMissingPlaylistSongs();
+            }
+            finally
+            {
+                libraryLock.Release();
+            }
+            OnMissingSongsFound?.Invoke();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // A new refresh has started and searches again.
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not check the playlists for missing songs.");
         }
     }
 

@@ -13,7 +13,7 @@ namespace BeatLED_Remastered.Data
 {
     /// <summary>
     /// The configuration database (SQLite): settings, devices with their segments, fixture mappings and
-    /// effect presets, plus the cached Chroma check of the beatmaps. The domain classes are mapped directly (fluent configuration only, no attributes).
+    /// effect presets, plus the cached Chroma check and hashes of the beatmaps. The domain classes are mapped directly (fluent configuration only, no attributes).
     /// Effect configurations are polymorphic with effect-specific parameters, so they are stored as JSON.
     /// </summary>
     public class BeatLedDbContext : DbContext
@@ -33,6 +33,7 @@ namespace BeatLED_Remastered.Data
         public DbSet<BaseFixtureMapping> FixtureMappings => Set<BaseFixtureMapping>();
         public DbSet<EffectPresets.Preset> EffectPresets => Set<EffectPresets.Preset>();
         public DbSet<BeatmapChroma> BeatmapChroma => Set<BeatmapChroma>();
+        public DbSet<BeatmapHash> BeatmapHashes => Set<BeatmapHash>();
 
         private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime> LocalDate =
             new(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Local));
@@ -133,6 +134,12 @@ namespace BeatLED_Remastered.Data
             {
                 chroma.ToTable("BeatmapChroma");
                 chroma.HasKey(c => c.Key);
+            });
+
+            model.Entity<BeatmapHash>(hash =>
+            {
+                hash.ToTable("BeatmapHashes");
+                hash.HasKey(h => h.Key);
             });
         }
     }

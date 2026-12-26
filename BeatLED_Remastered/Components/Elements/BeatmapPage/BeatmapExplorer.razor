@@ -4,8 +4,6 @@
 @inject BeatmapService beatmapService
 @inject BeatmapDownloadQueue downloadQueue
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
-@inject ILogger<BeatmapExplorer> Logger
 @implements IDisposable
 
 <div class="beatmap-explorer">
@@ -77,21 +75,22 @@
         @if (beatmapService.CurrentList?.IsPlaylist == true)
         {
             var missingSongs = unavailableSongs;
-            <div class="playlist-download-toolbar">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
-                           Disabled="@(missingSongs.Count == 0)"
-                           OnClick="@(() => Download(missingSongs))">
-                    Download all songs (@missingSongs.Count)
-                </MudButton>
-            </div>
+            if (missingSongs.Count > 0)
+            {
+                <div class="playlist-download-toolbar">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
+                               OnClick="@(() => Download(missingSongs))">
+                        Download all songs (@missingSongs.Count)
+                    </MudButton>
+                </div>
+            }
         }
-        else if (hasPlaylists)
+        else if (GetDownloadable(beatmapService.MissingPlaylistSongs) is { Count: > 0 } missingOfAll)
         {
             <div class="playlist-download-toolbar">
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAddCheck"
-                           Disabled="isCheckingPlaylists"
-                           OnClick="DownloadMissingOfAllPlaylistsAsync">
-                    @(isCheckingPlaylists ? "Checking playlists…" : "Download missing songs of all playlists")
+                           OnClick="@(() => DownloadMissingOfAllPlaylistsAsync(missingOfAll))">
+                    Download missing songs of all playlists (@missingOfAll.Count)
                 </MudButton>
             </div>
         }
@@ -208,12 +207,12 @@
     private bool scanningChroma;
     private bool showFilters;
     private int filterRequestVersion;
-    private bool isCheckingPlaylists;
-    private bool hasPlaylists => beatmapService.MainDirectory?.GetPlaylists().Any() == true;
-    /// <summary>Songs of the open playlist that are missing and not on their way yet.</summary>
-    private List<BeatmapInfo> unavailableSongs => beatmapService.CurrentList?.Items
+    private List<BeatmapInfo> unavailableSongs => GetDownloadable(beatmapService.CurrentList?.Items
         .OfType<BeatmapDirectoryItem>()
-        .Select(item => item.BeatmapInfo)
+        .Select(item => item.BeatmapInfo));
+
+    /// <summary>The songs that are missing and not on their way yet.</summary>
+    private List<BeatmapInfo> GetDownloadable(IEnumerable<BeatmapInfo>? songs) => songs?
         .Where(info => info.NotDownloaded && info.Key.Length > 0
             && downloadQueue.Find(info.Key, info.MissingHash) is not { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading })
         .ToList() ?? [];
@@ -268,38 +267,10 @@
     private void Download(IEnumerable<BeatmapInfo> songs) =>
         downloadQueue.Add(songs.Select(song => (song.Key, song.MissingHash, song.Title)));
 
-    private async Task DownloadMissingOfAllPlaylistsAsync()
+    private async Task DownloadMissingOfAllPlaylistsAsync(List<BeatmapInfo> missing)
     {
-        if (beatmapService.MainDirectory is not { } library || isCheckingPlaylists)
-            return;
-
-        isCheckingPlaylists = true;
-        List<BeatmapInfo> missing;
-        int playlistCount;
-        try
-        {
-            (missing, playlistCount) = await Task.Run(() => (library.FindMissingPlaylistSongs(), library.GetPlaylists().Count()));
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Could not check the playlists for missing songs.");
-            Snackbar.Add("Could not check the playlists. Check the application log for details.", Severity.Error);
-            return;
-        }
-        finally
-        {
-            isCheckingPlaylists = false;
-            StateHasChanged();
-        }
-
-        if (missing.Count == 0)
-        {
-            Snackbar.Add($"All songs of your {playlistCount} playlists are downloaded.", Severity.Success);
-            return;
-        }
-
         bool? confirmed = await DialogService.ShowMessageBoxAsync("Download missing songs",
-            $"{missing.Count} songs from {playlistCount} playlists are missing. Download them now?", yesText: "Download", cancelText: "Cancel");
+            $"{missing.Count} songs of your playlists are missing. Download them now?", yesText: "Download", cancelText: "Cancel");
         if (confirmed == true)
             Download(missing);
     }
@@ -353,6 +324,7 @@
     {
         beatmapService.OnDirectoryChanged += BeatmapService_OnDirectoryChanged;
         beatmapService.OnRefreshStop += BeatmapService_OnChanged;
+        beatmapService.OnMissingSongsFound += BeatmapService_OnChanged;
         beatmapService.OnBeatmapStartedPlaying += BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying += BeatmapService_OnChanged;
         beatmapService.OnRefreshStart += BeatmapService_OnRefreshStart;
@@ -392,6 +364,7 @@
     {
         beatmapService.OnDirectoryChanged -= BeatmapService_OnDirectoryChanged;
         beatmapService.OnRefreshStop -= BeatmapService_OnChanged;
+        beatmapService.OnMissingSongsFound -= BeatmapService_OnChanged;
         beatmapService.OnBeatmapStartedPlaying -= BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying -= BeatmapService_OnChanged;
         beatmapService.OnRefreshStart -= BeatmapService_OnRefreshStart;

@@ -32,7 +32,11 @@ public class BeatmapInfo
             }
             return field;
         }
+        private set;
     }
+
+    /// <summary>Takes over a <see cref="Hash"/> that was calculated earlier, as calculating it reads all files of the map.</summary>
+    public void SetHash(string hash) => Hash = hash;
 
     private string GenerateV4Hash()
     {

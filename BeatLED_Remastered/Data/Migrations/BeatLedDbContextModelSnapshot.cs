@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225201514_BeatmapChromaCache";
+    public override string LastMigrationId => "20261226181210_BeatmapHashCache";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -188,6 +188,20 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Key");
 
                 b.ToTable("BeatmapChroma");
+            });
+
+        modelBuilder.Entity("BeatLED_Remastered.Services.BeatmapHash", b =>
+            {
+                b.Property<string>("Key")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Hash")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Key");
+
+                b.ToTable("BeatmapHashes");
             });
 
         modelBuilder.Entity("BeatLED_Remastered.Connectivity.WLED.WLED", b =>
