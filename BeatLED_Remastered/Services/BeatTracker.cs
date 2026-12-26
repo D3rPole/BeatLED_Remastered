@@ -27,6 +27,8 @@ namespace BeatLED_Remastered.Services
         private const int BandCount = 36;
         /// <summary>Bands up to here (about 150 Hz) hold the kick and the bass.</summary>
         private const int LowBandCount = 6;
+        /// <summary>Bands that hold most of a snare or clap (about 1 to 4 kHz).</summary>
+        private const int FirstSnareBand = 14, LastSnareBand = 24;
         private const int HistoryLength = 12 * FramesPerSecond;
         /// <summary>Frames needed before the first estimate.</summary>
         private const int MinHistory = 4 * FramesPerSecond;
@@ -115,6 +117,7 @@ namespace BeatLED_Remastered.Services
         // Ring buffers with one entry per frame.
         private readonly double[] onsets = new double[HistoryLength];
         private readonly double[] lowOnsets = new double[HistoryLength];
+        private readonly double[] snareOnsets = new double[HistoryLength];
         private long frameCount;
 
         private readonly double[] candidates = new double[CandidateCount];
@@ -143,6 +146,10 @@ namespace BeatLED_Remastered.Services
         private double clearBpm;
         private double clearPhase;
 
+        private readonly PartTracker partTracker;
+        private readonly double[][] partSources;
+        private const int PartInterval = (int)(PartTracker.IntervalSeconds * FramesPerSecond);
+
         /// <summary>Raised for every beat, while <see cref="Process"/> runs.</summary>
         public event Action? Beat;
 
@@ -156,6 +163,9 @@ namespace BeatLED_Remastered.Services
         /// <summary>Position between the last beat (0) and the next one (1).</summary>
         public double Phase => HasTempo ? Math.Clamp(phase, 0, 1) : 0;
 
+        /// <summary>Whether the current part feels half or twice as fast as the song usually does. The tempo stays the same.</summary>
+        public SongPart Part => HasTempo && !IsLost ? partTracker.Part : SongPart.Normal;
+
         public BeatTracker(int sampleRate)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(sampleRate, 8000);
@@ -163,6 +173,8 @@ namespace BeatLED_Remastered.Services
             hop = sampleRate / FramesPerSecond;
             framesPerSecond = (double)sampleRate / hop;
             samplesUntilFrame = hop;
+            partTracker = new PartTracker(framesPerSecond, HistoryLength);
+            partSources = [onsets, lowOnsets, snareOnsets];
 
             for (int i = 0; i < FFTLength; i++)
                 window[i] = (float)(0.5 * (1 - Math.Cos(2 * Math.PI * i / FFTLength)));
@@ -190,6 +202,7 @@ namespace BeatLED_Remastered.Services
             Array.Clear(bands2);
             Array.Clear(onsets);
             Array.Clear(lowOnsets);
+            Array.Clear(snareOnsets);
             Array.Clear(scores);
             Array.Clear(plainScores);
             Array.Clear(halfScores);
@@ -233,6 +246,13 @@ namespace BeatLED_Remastered.Services
                         (clearBpm, clearPhase) = (bpm, phase);
                 }
             }
+            if (frameCount % PartInterval == 0)
+            {
+                if (HasTempo && !IsLost)
+                    partTracker.Update(partSources, frameCount, bpm);
+                else
+                    partTracker.Leave();
+            }
             AdvanceClock();
         }
 
@@ -259,7 +279,7 @@ namespace BeatLED_Remastered.Services
             double average = sum / BandCount;
             loudness = Math.Max(Math.Max(average, loudness * Math.Exp(-1 / (6 * framesPerSecond))), 1e-6);
 
-            double onset = 0, low = 0;
+            double onset = 0, low = 0, snare = 0;
             for (int band = 0; band < BandCount; band++)
             {
                 next[band] = Math.Log(1 + 30 * next[band] / loudness);
@@ -271,12 +291,15 @@ namespace BeatLED_Remastered.Services
                 onset += rise;
                 if (band < LowBandCount)
                     low += rise;
+                else if (band is >= FirstSnareBand and <= LastSnareBand)
+                    snare += rise;
             }
             (bands2, bands1, bands) = (bands1, bands, next);
 
             int index = (int)(frameCount % HistoryLength);
             onsets[index] = onset / BandCount;
             lowOnsets[index] = low / LowBandCount;
+            snareOnsets[index] = snare / (LastSnareBand - FirstSnareBand + 1);
         }
 
         private double BandMagnitude(double from, double to)
@@ -577,6 +600,7 @@ namespace BeatLED_Remastered.Services
         private void ForgetTempo()
         {
             HasTempo = IsLost = false;
+            partTracker.Reset();
             Confidence = 0;
             challenger = -1;
             foundInRow = 0;

@@ -8,6 +8,17 @@
     @if (BpmService.Bpm > 0)
     {
         <MudText Typo="Typo.h5" Style="font-variant-numeric: tabular-nums; white-space: nowrap;">@BpmService.Bpm.ToString("F1") BPM</MudText>
+        @if (BpmService.Part != SongPart.Normal)
+        {
+            bool isHalf = BpmService.Part == SongPart.HalfTime;
+            string label = isHalf ? "Half-time part" : "Double-time part";
+            <MudTooltip Text="@label">
+                <div class="d-flex align-center gap-1" role="status" aria-label="@label">
+                    <MudIcon Icon="@(isHalf ? Icons.Material.Filled.SlowMotionVideo : Icons.Material.Filled.FastForward)" Size="Size.Small" Color="MudBlazor.Color.Primary" />
+                    <MudText Typo="Typo.body2" Color="MudBlazor.Color.Primary">@(isHalf ? "½×" : "2×")</MudText>
+                </div>
+            </MudTooltip>
+        }
         @if (BpmService.IsLost)
         {
             <div class="d-flex align-center gap-1" role="status">

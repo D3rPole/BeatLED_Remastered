@@ -7,7 +7,8 @@ namespace BeatLED_Remastered.Effects.Beat
     /// <para>
     /// It counts steps. Usually that is one per beat; calm parts run at half time (a step every second beat) and
     /// intense ones at double time (two steps per beat). So an effect gets slower and faster with the song but
-    /// still arrives on the beat.
+    /// still arrives on the beat. With <see cref="FollowParts"/>, a half-time or double-time part of the song alone
+    /// decides the speed.
     /// </para>
     /// </summary>
     public sealed class BeatClock
@@ -20,6 +21,12 @@ namespace BeatLED_Remastered.Effects.Beat
         /// <summary>No double time above this tempo: the steps would come too fast to see, and flash unpleasantly.</summary>
         private const double MaxDoubledBpm = 205;
 
+        /// <summary>
+        /// Whether <see cref="SongPart"/> sets the speed. Off, because the detection still misses most parts and reports
+        /// wrong ones, which would show on the lights. The settings panel shows the part either way.
+        /// </summary>
+        private static readonly bool FollowParts = false;
+
         private readonly BpmService bpmService = Program.Services.GetRequiredService<BpmService>();
         private bool isStarted;
         private long lastBeat;
@@ -27,6 +34,7 @@ namespace BeatLED_Remastered.Effects.Beat
         private long baseBeat;
         private double basePosition;
         private long speedSince;
+        private SongPart part;
 
         /// <summary>Steps so far including the fraction to the next one. Never runs backwards, rests without a rhythm.</summary>
         public double Position { get; private set; }
@@ -61,8 +69,11 @@ namespace BeatLED_Remastered.Effects.Beat
                     {
                         basePosition = reached;
                         baseBeat = now.Beat;
-                        double speed = ChooseSpeed(getDrive(now.Energy));
-                        bool isJump = Speed == 0.5 && speed == 2;
+                        double speed = ChooseSpeed(getDrive(now.Energy), FollowParts ? now.Part : SongPart.Normal);
+                        // A part was already heard for seconds, so it takes over at once.
+                        bool isJump = (Speed == 0.5 && speed == 2)
+                            || (FollowParts && (now.Part != part || (Speed == 2 && bpmService.Bpm > MaxDoubledBpm)));
+                        part = now.Part;
                         if (speed != Speed && (isJump || now.Beat - speedSince >= MinBeats))
                         {
                             Speed = speed;
@@ -79,9 +90,14 @@ namespace BeatLED_Remastered.Effects.Beat
             Presence = Math.Clamp(Presence + (now.IsRunning ? deltaSeconds : -deltaSeconds) / FadeSeconds, 0, 1);
         }
 
-        private double ChooseSpeed(double drive)
+        private double ChooseSpeed(double drive, SongPart part)
         {
-            if (bpmService.Bpm <= MaxDoubledBpm && drive > (Speed == 2 ? FromDouble : ToDouble))
+            if (part == SongPart.HalfTime)
+                return 0.5;
+            bool canDouble = bpmService.Bpm <= MaxDoubledBpm;
+            if (part == SongPart.DoubleTime)
+                return canDouble ? 2 : 1;
+            if (canDouble && drive > (Speed == 2 ? FromDouble : ToDouble))
                 return 2;
             return drive < (Speed == 0.5 ? FromHalf : ToHalf) ? 0.5 : 1;
         }
