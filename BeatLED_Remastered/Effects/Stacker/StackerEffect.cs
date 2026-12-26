@@ -29,7 +29,20 @@ namespace BeatLED_Remastered.Effects.Stacker
 
     public class StackerInstance : BeatEffectInstance<StackerEffect>
     {
+        /// <summary>Segment lengths a block falls per beat in usual parts.</summary>
+        private const double UsualSpeed = 1.25;
+
+        // Same for every height of the stack. At least 1, so that a block can cross the whole segment within its beat.
+        private double speed = UsualSpeed;
+
         public StackerInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
+
+        protected override void Animate(double deltaSeconds)
+        {
+            // Once per beat, or a falling block would jump when the energy changes.
+            if (Clock.IsBeat)
+                speed = Math.Max(UsualSpeed * Drive, 1);
+        }
 
         protected override RGB? GetColor(double position, int ledIndex)
         {
@@ -55,7 +68,8 @@ namespace BeatLED_Remastered.Effects.Stacker
                     color = GetSpectrumColor(Hue(slot), (0.4 + 1.6 * Clock.Pulse(7)) * Clock.Presence);
             }
 
-            double bottom = 1 - phase * phase * (1 - landed * size); // falls faster and faster
+            // Lands exactly on the next beat. The higher the stack, the later the block appears at the top.
+            double bottom = landed * size + (1 - phase) * speed;
             double covered = Math.Min(position + LedSpacing / 2, bottom + size) - Math.Max(position - LedSpacing / 2, bottom);
             if (covered > 0)
                 color += GetSpectrumColor(Hue(landed), Math.Min(covered / LedSpacing, 1) * Clock.Presence);
