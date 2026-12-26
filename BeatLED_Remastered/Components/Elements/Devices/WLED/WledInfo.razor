@@ -1,0 +1,135 @@
+﻿@inherits HostMonitorBase
+@using System.Text.Json
+@using BeatLED_Remastered.Components.Elements.Devices.BaseClasses
+@using BeatLED_Remastered.Connectivity.WLED
+
+@* What the WLED device reports about itself: its real refresh rate and how well it receives the Wi-Fi. *@
+@if (fps is not null)
+{
+    <MudChip T="string" Size="Size.Small" Color="MudBlazor.Color.Info" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Speed" title="@FpsDetails">@fps FPS</MudChip>
+}
+@* Empty while unknown and for devices on Ethernet. *@
+@if (wifi is not null)
+{
+    <MudChip T="string" Size="Size.Small" Color="@SignalColor" Variant="Variant.Outlined" Icon="@SignalIcon" title="@WifiDetails">Signal @wifi.Signal %</MudChip>
+}
+
+@code {
+    private record Wifi(int Signal, int? Rssi, int? Channel);
+
+    // From these qualities on the signal is good, or just enough for a steady stream (about -67 and -75 dBm).
+    private const int GoodSignal = 66;
+    private const int FairSignal = 50;
+
+    // No proxy: the devices are in the local network.
+    private static readonly HttpClient client = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };
+
+    [Parameter, EditorRequired]
+    public WLED Device { get; set; } = null!;
+
+    private int? fps;
+    private Wifi? wifi;
+
+    // Slower than the ping: the answer is work for the small controller that also has to show the frames.
+    protected override TimeSpan Interval => TimeSpan.FromSeconds(5);
+
+    private string FpsDetails
+    {
+        get
+        {
+            var text = "Refresh rate measured by WLED over its last frames";
+            if (Device.IsRunning)
+                text += $", BeatLED sends up to {Device.RefreshRate} per second";
+            return text;
+        }
+    }
+
+    private MudBlazor.Color SignalColor => wifi!.Signal switch
+    {
+        >= GoodSignal => MudBlazor.Color.Success,
+        >= FairSignal => MudBlazor.Color.Warning,
+        _ => MudBlazor.Color.Error
+    };
+
+    private string SignalIcon => wifi!.Signal switch
+    {
+        >= GoodSignal => Icons.Material.Filled.SignalCellularAlt,
+        >= FairSignal => Icons.Material.Filled.SignalCellularAlt2Bar,
+        _ => Icons.Material.Filled.SignalCellularAlt1Bar
+    };
+
+    private string WifiDetails
+    {
+        get
+        {
+            var text = "Wi-Fi signal at the device";
+            if (wifi!.Rssi is not null)
+                text += $", {wifi.Rssi} dBm";
+            if (wifi.Channel is not null)
+                text += $", channel {wifi.Channel}";
+            return text;
+        }
+    }
+
+    protected override void Reset()
+    {
+        fps = null;
+        wifi = null;
+    }
+
+    protected override async Task Check(string? host, CancellationToken token)
+    {
+        using var info = await ReadInfo(host, token);
+        token.ThrowIfCancellationRequested();
+        fps = info is null ? null : ReadFps(info.RootElement);
+        wifi = info is null ? null : ReadWifi(info.RootElement);
+    }
+
+    /// <summary>The JSON object from the device, null if it is offline, too slow or not a WLED device.</summary>
+    private static async Task<JsonDocument?> ReadInfo(string? host, CancellationToken token)
+    {
+        if (!Uri.TryCreate($"http://{host?.Trim()}/json/info", UriKind.Absolute, out var uri))
+            return null;
+
+        try
+        {
+            var info = JsonDocument.Parse(await client.GetStringAsync(uri, token));
+            if (info.RootElement.ValueKind == JsonValueKind.Object)
+                return info;
+            info.Dispose();
+            return null;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private int? ReadFps(JsonElement info)
+    {
+        if (!info.TryGetProperty("leds", out var leds) || ReadInt(leds, "fps") is not int shows)
+            return null;
+
+        // WLED redraws the strip after every packet, so a frame sent in several packets counts several times.
+        bool live = info.TryGetProperty("live", out var value) && value.ValueKind == JsonValueKind.True;
+        return live && Device.IsRunning ? (int)Math.Round((double)shows / Device.PacketsPerFrame) : shows;
+    }
+
+    private static Wifi? ReadWifi(JsonElement info)
+    {
+        if (!info.TryGetProperty("wifi", out var data))
+            return null;
+
+        int? signal = ReadInt(data, "signal");
+        int? rssi = ReadInt(data, "rssi"); // missing in old WLED versions
+        int? channel = ReadInt(data, "channel");
+        // Without a Wi-Fi connection (Ethernet) WLED still sends the object, with a meaningless signal.
+        if (signal is null || rssi >= 0 || channel <= 0)
+            return null;
+        return new Wifi(signal.Value, rssi, channel);
+    }
+
+    private static int? ReadInt(JsonElement data, string name) =>
+        data.ValueKind == JsonValueKind.Object && data.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) ? number : null;
+}
