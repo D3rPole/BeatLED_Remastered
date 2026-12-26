@@ -15,6 +15,7 @@
             <div class="wled-device-status">
                 <FPS Device="@WLED" />
                 <ConnectionStatus Host="@WLED.IPAddress" />
+                <WifiSignal Host="@WLED.IPAddress" />
             </div>
             <MudIcon Icon="@(collapsed ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ExpandLess)" Color="Color.Secondary" />
         </MudCardHeader>

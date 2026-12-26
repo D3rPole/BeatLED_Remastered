@@ -1,7 +1,7 @@
-﻿@using System.Net.NetworkInformation
-@implements IDisposable
+﻿@inherits HostMonitorBase
+@using System.Net.NetworkInformation
+@using BeatLED_Remastered.Components.Elements.Devices.BaseClasses
 
-@* Pings the host for as long as this component is shown. *@
 @switch (state)
 {
     case ConnectionState.Connected:
@@ -18,68 +18,36 @@
 @code {
     private enum ConnectionState { Checking, Connected, Offline }
 
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
     // A single lost ping is normal on Wi-Fi and must not show the device as offline.
     private const int FailuresUntilOffline = 2;
 
-    [Parameter, EditorRequired]
-    public string? Host { get; set; }
-
     private ConnectionState state;
     private long ping;
-    private string? checkedHost;
-    private CancellationTokenSource? cancellation;
+    private int failures;
 
-    protected override void OnParametersSet()
+    protected override TimeSpan Interval => TimeSpan.FromSeconds(2);
+
+    protected override void Reset()
     {
-        if (cancellation is null || checkedHost == Host)
-            return;
-
-        // Another address: forget the result of the old one, OnAfterRender starts checking the new one.
-        StopChecking();
         state = ConnectionState.Checking;
+        failures = 0;
     }
 
-    // Not called while prerendering, so only a page that is really open sends pings.
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task Check(string? host, CancellationToken token)
     {
-        if (cancellation is not null)
-            return;
+        long? result = await PingHost(host, token);
+        token.ThrowIfCancellationRequested();
 
-        cancellation = new CancellationTokenSource();
-        checkedHost = Host;
-        _ = CheckLoop(Host, cancellation.Token);
-    }
-
-    private async Task CheckLoop(string? host, CancellationToken token)
-    {
-        int failures = 0;
-        try
+        if (result is not null)
         {
-            while (true)
-            {
-                long? result = await PingHost(host, token);
-                token.ThrowIfCancellationRequested();
-
-                if (result is not null)
-                {
-                    failures = 0;
-                    ping = result.Value;
-                    state = ConnectionState.Connected;
-                }
-                else if (++failures >= FailuresUntilOffline)
-                {
-                    state = ConnectionState.Offline;
-                }
-
-                StateHasChanged();
-                await Task.Delay(Interval, token);
-            }
+            failures = 0;
+            ping = result.Value;
+            state = ConnectionState.Connected;
         }
-        catch (OperationCanceledException)
+        else if (++failures >= FailuresUntilOffline)
         {
-            // The page was left or the address changed.
+            state = ConnectionState.Offline;
         }
     }
 
@@ -100,17 +68,5 @@
             // E.g. no network, or an address that is invalid or still being typed.
             return null;
         }
-    }
-
-    private void StopChecking()
-    {
-        cancellation?.Cancel();
-        cancellation?.Dispose();
-        cancellation = null;
-    }
-
-    public void Dispose()
-    {
-        StopChecking();
     }
 }
