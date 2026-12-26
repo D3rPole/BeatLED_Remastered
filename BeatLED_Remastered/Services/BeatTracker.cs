@@ -10,7 +10,7 @@ namespace BeatLED_Remastered.Services
     ///    so a quiet hi-hat or a chord change counts too, not only a loud kick.<br/>
     /// 2. Tempo: the onset curve of the last seconds is compared with itself, shifted by 1 to 8 beats of every
     ///    possible tempo. The tempo at which the rhythm repeats best wins, no matter how loud the single beats
-    ///    are.<br/>
+    ///    are. Whether the music is really twice as fast as that is judged separately.<br/>
     /// 3. Beats: the onset curve is folded at that tempo to see where in the period the beats lie. A clock
     ///    running at the tempo is steered towards it and announces the beats, so they also continue through
     ///    a break or a missing kick. If the rhythm stays away for longer, the clock keeps the last tempo and
@@ -20,20 +20,28 @@ namespace BeatLED_Remastered.Services
     public sealed class BeatTracker
     {
         public const double MinBpm = 70;
-        public const double MaxBpm = 200;
+        public const double MaxBpm = 330;
 
         private const int FramesPerSecond = 100;
         private const int FFTLength = 2048;
         private const int BandCount = 36;
         /// <summary>Bands up to here (about 150 Hz) hold the kick and the bass.</summary>
         private const int LowBandCount = 6;
+        /// <summary>Bands that hold most of a snare or clap (about 1 to 4 kHz).</summary>
+        private const int FirstSnareBand = 14, LastSnareBand = 24;
         private const int HistoryLength = 12 * FramesPerSecond;
         /// <summary>Frames needed before the first estimate.</summary>
         private const int MinHistory = 4 * FramesPerSecond;
         private const int AnalysisInterval = FramesPerSecond / 5;
         private const double AnalysisSeconds = (double)AnalysisInterval / FramesPerSecond;
 
-        private const int CandidateCount = 211;
+        /// <summary>Tempos up to here are judged on their own, faster ones by their half and <see cref="DoubleWeights"/>.</summary>
+        private const double MaxPlainBpm = 200;
+        /// <summary>Tempos from here on may also be recognized as the double of a slower one.</summary>
+        private const double MinDoubledBpm = 176;
+        /// <summary>Candidates per octave; about 0.5 % apart.</summary>
+        private const double CandidatesPerOctave = 138.65;
+        private const int CandidateCount = 311;
         /// <summary>Most music lies around this tempo; decides between a tempo and its half or double.</summary>
         private const double PreferredBpm = 150;
         private const double PreferenceWeight = 4;
@@ -49,6 +57,21 @@ namespace BeatLED_Remastered.Services
             (0.25, -1.2), (1.0 / 3, -1.3), (0.5, 1.0), (2.0 / 3, -2.6), (0.75, 1.7), (1, 4.4),
             (1.5, 2.3), (2, 4.4), (3, 3.3), (4, 4.4), (6, 2.8), (8, 5.8),
         ];
+
+        /// <summary>
+        /// Tells whether a rhythm is really twice as fast, which <see cref="RepeatWeights"/> cannot: a fast song also
+        /// repeats at half its tempo, and there it lies closer to <see cref="PreferredBpm"/>. Shifts are in beats of
+        /// the slower tempo. Its fractions say yes, as they are whole and half beats of the fast one. Fitted to
+        /// 184 songs, checked on others.
+        /// </summary>
+        private static readonly (double Beats, double Weight)[] DoubleWeights =
+        [
+            (0.125, 2.3), (0.25, 1.8), (0.375, 2.7), (0.5, 1.3), (0.75, 1.5), (1, -1.1),
+        ];
+        /// <summary>The slower that tempo is, the more likely the music is twice as fast: log odds per octave, and where they start.</summary>
+        private const double DoubleTempoWeight = -6.3, DoubleTempoCenter = 120, DoubleBias = -2.0;
+        /// <summary>Single passages mislead here, so this is averaged for longer than the rest.</summary>
+        private const double DoubleSeconds = 6;
 
         /// <summary>How much more likely another tempo has to be before it replaces the current one (log odds), and for how long.</summary>
         private const double SwitchMargin = 0.7, SwitchSeconds = 1;
@@ -94,10 +117,15 @@ namespace BeatLED_Remastered.Services
         // Ring buffers with one entry per frame.
         private readonly double[] onsets = new double[HistoryLength];
         private readonly double[] lowOnsets = new double[HistoryLength];
+        private readonly double[] snareOnsets = new double[HistoryLength];
         private long frameCount;
 
         private readonly double[] candidates = new double[CandidateCount];
         private readonly double[] scores = new double[CandidateCount];
+        // Per candidate: the score judged on its own, that of its half, and how likely the double of that half is.
+        private readonly double[] plainScores = new double[CandidateCount];
+        private readonly double[] halfScores = new double[CandidateCount];
+        private readonly double[] doubleOdds = new double[CandidateCount];
         private double[] curve = [];
         private int challenger = -1;
         private double challengerSeconds;
@@ -118,6 +146,10 @@ namespace BeatLED_Remastered.Services
         private double clearBpm;
         private double clearPhase;
 
+        private readonly PartTracker partTracker;
+        private readonly double[][] partSources;
+        private const int PartInterval = (int)(PartTracker.IntervalSeconds * FramesPerSecond);
+
         /// <summary>Raised for every beat, while <see cref="Process"/> runs.</summary>
         public event Action? Beat;
 
@@ -131,6 +163,9 @@ namespace BeatLED_Remastered.Services
         /// <summary>Position between the last beat (0) and the next one (1).</summary>
         public double Phase => HasTempo ? Math.Clamp(phase, 0, 1) : 0;
 
+        /// <summary>Whether the current part feels half or twice as fast as the song usually does. The tempo stays the same.</summary>
+        public SongPart Part => HasTempo && !IsLost ? partTracker.Part : SongPart.Normal;
+
         public BeatTracker(int sampleRate)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(sampleRate, 8000);
@@ -138,6 +173,8 @@ namespace BeatLED_Remastered.Services
             hop = sampleRate / FramesPerSecond;
             framesPerSecond = (double)sampleRate / hop;
             samplesUntilFrame = hop;
+            partTracker = new PartTracker(framesPerSecond, HistoryLength);
+            partSources = [onsets, lowOnsets, snareOnsets];
 
             for (int i = 0; i < FFTLength; i++)
                 window[i] = (float)(0.5 * (1 - Math.Cos(2 * Math.PI * i / FFTLength)));
@@ -151,7 +188,7 @@ namespace BeatLED_Remastered.Services
             }
 
             for (int i = 0; i < CandidateCount; i++)
-                candidates[i] = MinBpm * Math.Pow(MaxBpm / MinBpm, i / (double)(CandidateCount - 1));
+                candidates[i] = MinBpm * Math.Pow(2, i / CandidatesPerOctave);
 
             static double Mel(double frequency) => 2595 * Math.Log10(1 + frequency / 700);
         }
@@ -165,7 +202,11 @@ namespace BeatLED_Remastered.Services
             Array.Clear(bands2);
             Array.Clear(onsets);
             Array.Clear(lowOnsets);
+            Array.Clear(snareOnsets);
             Array.Clear(scores);
+            Array.Clear(plainScores);
+            Array.Clear(halfScores);
+            Array.Clear(doubleOdds);
             samplePosition = 0;
             samplesUntilFrame = hop;
             frameCount = 0;
@@ -205,6 +246,13 @@ namespace BeatLED_Remastered.Services
                         (clearBpm, clearPhase) = (bpm, phase);
                 }
             }
+            if (frameCount % PartInterval == 0)
+            {
+                if (HasTempo && !IsLost)
+                    partTracker.Update(partSources, frameCount, bpm);
+                else
+                    partTracker.Leave();
+            }
             AdvanceClock();
         }
 
@@ -231,7 +279,7 @@ namespace BeatLED_Remastered.Services
             double average = sum / BandCount;
             loudness = Math.Max(Math.Max(average, loudness * Math.Exp(-1 / (6 * framesPerSecond))), 1e-6);
 
-            double onset = 0, low = 0;
+            double onset = 0, low = 0, snare = 0;
             for (int band = 0; band < BandCount; band++)
             {
                 next[band] = Math.Log(1 + 30 * next[band] / loudness);
@@ -243,12 +291,15 @@ namespace BeatLED_Remastered.Services
                 onset += rise;
                 if (band < LowBandCount)
                     low += rise;
+                else if (band is >= FirstSnareBand and <= LastSnareBand)
+                    snare += rise;
             }
             (bands2, bands1, bands) = (bands1, bands, next);
 
             int index = (int)(frameCount % HistoryLength);
             onsets[index] = onset / BandCount;
             lowOnsets[index] = low / LowBandCount;
+            snareOnsets[index] = snare / (LastSnareBand - FirstSnareBand + 1);
         }
 
         private double BandMagnitude(double from, double to)
@@ -270,10 +321,21 @@ namespace BeatLED_Remastered.Services
             double[] correlation = Autocorrelate(curve, (int)(8 * 60 / MinBpm * framesPerSecond) + 1);
 
             double smoothing = frameCount <= MinHistory ? 1 : 1 - Math.Exp(-AnalysisSeconds / 1.5);
+            double doubleSmoothing = frameCount <= MinHistory ? 1 : 1 - Math.Exp(-AnalysisSeconds / DoubleSeconds);
             int best = 0;
             for (int i = 0; i < CandidateCount; i++)
             {
-                scores[i] += (Score(correlation, candidates[i]) - scores[i]) * smoothing;
+                double tempo = candidates[i];
+                bool isPlain = tempo <= MaxPlainBpm;
+                if (isPlain)
+                    plainScores[i] += (Score(correlation, tempo) - plainScores[i]) * smoothing;
+                scores[i] = isPlain ? plainScores[i] : double.NegativeInfinity;
+                if (tempo >= MinDoubledBpm)
+                {
+                    halfScores[i] += (Score(correlation, tempo / 2) - halfScores[i]) * smoothing;
+                    doubleOdds[i] += (DoubleOdds(correlation, tempo / 2) - doubleOdds[i]) * doubleSmoothing;
+                    scores[i] = Math.Max(scores[i], halfScores[i] + doubleOdds[i]);
+                }
                 if (scores[i] > scores[best])
                     best = i;
             }
@@ -459,6 +521,16 @@ namespace BeatLED_Remastered.Services
             return score;
         }
 
+        /// <summary>How likely the double of a tempo is compared with the tempo itself (log odds).</summary>
+        private double DoubleOdds(double[] correlation, double tempo)
+        {
+            double period = 60 / tempo * framesPerSecond;
+            double odds = DoubleBias + DoubleTempoWeight * Math.Log2(tempo / DoubleTempoCenter);
+            foreach (var (beats, weight) in DoubleWeights)
+                odds += weight * CorrelationAt(correlation, beats * period);
+            return odds;
+        }
+
         /// <summary>How well the curve repeats after 1, 2, 3 and 4 beats, 0..1.</summary>
         private double Repetition(double[] correlation, double tempo)
         {
@@ -528,6 +600,7 @@ namespace BeatLED_Remastered.Services
         private void ForgetTempo()
         {
             HasTempo = IsLost = false;
+            partTracker.Reset();
             Confidence = 0;
             challenger = -1;
             foundInRow = 0;

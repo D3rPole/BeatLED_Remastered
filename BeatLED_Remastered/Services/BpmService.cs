@@ -10,7 +10,8 @@ namespace BeatLED_Remastered.Services
     /// <param name="Phase">Way from that beat (0) to the next one (1).</param>
     /// <param name="IsRunning">False without music and until a steady rhythm is found.</param>
     /// <param name="Energy">Energy of the song when that beat was raised. The same for every effect that reads it.</param>
-    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, float Energy);
+    /// <param name="Part">Whether the music felt half or twice as fast as usual when that beat was raised.</param>
+    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, float Energy, SongPart Part);
 
     /// <summary>
     /// Live tempo of the captured audio. Starts listening when it is first requested; the first estimate needs
@@ -49,10 +50,12 @@ namespace BeatLED_Remastered.Services
         private double period;
         private long beatCount;
         private float beatEnergy = 0.5f;
+        private SongPart beatPart;
 
         private volatile float bpm;
         private volatile float confidence;
         private volatile bool isLost;
+        private volatile SongPart part;
         private volatile bool disposed;
 
         /// <summary>Raised on every beat, on a background thread. Handlers must return quickly.</summary>
@@ -65,6 +68,9 @@ namespace BeatLED_Remastered.Services
         /// <summary>How clearly the rhythm repeats, 0..1.</summary>
         public float Confidence => confidence;
 
+        /// <summary>Half-time or double-time part of the song. <see cref="Bpm"/> does not change with it. Noticed some seconds late.</summary>
+        public SongPart Part => part;
+
         /// <summary>Where the music is right now, for movement in time with the beat.</summary>
         public BeatPosition Position
         {
@@ -76,7 +82,7 @@ namespace BeatLED_Remastered.Services
                     bool isRunning = double.IsFinite(nextBeat) && double.IsFinite(lastBeat) && now - lastAudio < AudioTimeoutSeconds;
                     double phase = isRunning ? Math.Clamp(1 - (nextBeat - now) / period, 0, 1) : 0;
                     // Shortly before a beat is raised the clock may already have passed it.
-                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatEnergy);
+                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatEnergy, beatPart);
                 }
             }
         }
@@ -141,6 +147,7 @@ namespace BeatLED_Remastered.Services
             bpm = (float)(tracker?.Bpm ?? 0);
             confidence = (float)(tracker?.Confidence ?? 0);
             isLost = tracker?.IsLost ?? false;
+            part = tracker?.Part ?? SongPart.Normal;
         }
 
         private void Schedule()
@@ -172,6 +179,7 @@ namespace BeatLED_Remastered.Services
                     {
                         bpm = confidence = 0;
                         isLost = false;
+                        part = beatPart = SongPart.Normal;
                     }
 
                     if (nextBeat - now <= TimerToleranceSeconds)
@@ -181,6 +189,7 @@ namespace BeatLED_Remastered.Services
                             beat = new BeatEventArgs(bpm, confidence);
                             beatCount++;
                             beatEnergy = energyService.Energy;
+                            beatPart = part;
                         }
                         lastBeat = nextBeat;
                         nextBeat = silence < AudioTimeoutSeconds ? nextBeat + period : double.PositiveInfinity;
