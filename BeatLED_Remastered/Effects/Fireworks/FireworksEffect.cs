@@ -71,10 +71,6 @@ namespace BeatLED_Remastered.Effects.Fireworks
             {
                 Explode(rocket);
             }
-            else if (Clock.IsBeat && Drive > 1.6)
-            {
-                Explode(Clock.Beat + ExtraNumbers); // very intense: something bursts on every step
-            }
             if (IsDrop)
             {
                 for (int i = 1; i <= 4; i++)

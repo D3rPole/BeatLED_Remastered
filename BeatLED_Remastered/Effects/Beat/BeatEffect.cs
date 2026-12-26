@@ -16,7 +16,7 @@ namespace BeatLED_Remastered.Effects.Beat
 
         protected BeatEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
 
-        protected sealed override void UpdateSources(double deltaSeconds) => Clock.Update(deltaSeconds, Effect.GetDrive);
+        protected sealed override void UpdateSources(double deltaSeconds) => Clock.Update(deltaSeconds);
 
         /// <summary>
         /// Random looking number 0..1 that is always the same for the same input. Use it with the beat number
