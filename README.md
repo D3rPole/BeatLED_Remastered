@@ -142,8 +142,7 @@ Maps stay dark until you decide which LEDs show which Beat Saber lights. This is
 5. Turn on **Live preview** to see the result on the strip. This stops the running effect, so press the play button at the top again afterwards.
 6. Click **Save changes**.
 
-> [!WARNING]
-> Stay with DefaultEnvironment for now. Adding the first binding to another environment currently removes the bindings of all other environments of that device.
+You can set up other environments in the same way if you want them to look different.
 
 ### 3. Play
 

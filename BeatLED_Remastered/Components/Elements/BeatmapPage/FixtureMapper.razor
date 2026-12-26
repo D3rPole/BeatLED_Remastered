@@ -225,12 +225,6 @@
         if (environment is null)
             return;
 
-        if (fixtureMappings is null)
-            selectedBaseDevice.FixtureMappings = new();
-
-        if (!selectedBaseDevice.FixtureMappings.ContainsKey(selectedEnvironment))
-            selectedBaseDevice.FixtureMappings.Add(selectedEnvironment, new());
-
         var parameters = new DialogParameters<NewFixtureMappingDialog>
         {
             { x => x.Environment, environment },
@@ -245,6 +239,9 @@
         if (result is null || result.Canceled)
             return;
 
+        // Only now: an environment with an empty list would no longer fall back to the mappings of DefaultEnvironment.
+        if (fixtureMappings is null)
+            selectedBaseDevice.FixtureMappings.Add(selectedEnvironment, new());
         fixtureMappings?.Add((BaseFixtureMapping)result.Data);
 
         await InvokeAsync(StateHasChanged);
