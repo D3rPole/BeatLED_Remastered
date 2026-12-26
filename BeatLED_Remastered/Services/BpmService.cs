@@ -9,9 +9,8 @@ namespace BeatLED_Remastered.Services
     /// <param name="Beat">Number of beats so far. Never goes back, so all effects can count bars together.</param>
     /// <param name="Phase">Way from that beat (0) to the next one (1).</param>
     /// <param name="IsRunning">False without music and until a steady rhythm is found.</param>
-    /// <param name="Energy">Energy of the song when that beat was raised. The same for every effect that reads it.</param>
     /// <param name="Part">Whether the music felt half or twice as fast as usual when that beat was raised.</param>
-    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, float Energy, SongPart Part);
+    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, SongPart Part);
 
     /// <summary>
     /// Live tempo of the captured audio. Starts listening when it is first requested; the first estimate needs
@@ -32,7 +31,6 @@ namespace BeatLED_Remastered.Services
         private const double TimerToleranceSeconds = 0.008;
 
         private readonly AudioCaptureService capture;
-        private readonly EnergyService energyService;
         private readonly Thread beatThread;
         private readonly AutoResetEvent scheduleChanged = new(false);
         private readonly Lock sync = new();
@@ -49,7 +47,6 @@ namespace BeatLED_Remastered.Services
         private double nextBeat = double.PositiveInfinity;
         private double period;
         private long beatCount;
-        private float beatEnergy = 0.5f;
         private SongPart beatPart;
 
         private volatile float bpm;
@@ -82,14 +79,13 @@ namespace BeatLED_Remastered.Services
                     bool isRunning = double.IsFinite(nextBeat) && double.IsFinite(lastBeat) && now - lastAudio < AudioTimeoutSeconds;
                     double phase = isRunning ? Math.Clamp(1 - (nextBeat - now) / period, 0, 1) : 0;
                     // Shortly before a beat is raised the clock may already have passed it.
-                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatEnergy, beatPart);
+                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatPart);
                 }
             }
         }
 
-        public BpmService(AudioCaptureService capture, EnergyService energyService)
+        public BpmService(AudioCaptureService capture)
         {
-            this.energyService = energyService;
             this.capture = capture;
             beatThread = new Thread(RaiseBeats) { IsBackground = true, Name = "Beat clock", Priority = ThreadPriority.AboveNormal };
             beatThread.Start();
@@ -188,7 +184,6 @@ namespace BeatLED_Remastered.Services
                         {
                             beat = new BeatEventArgs(bpm, confidence);
                             beatCount++;
-                            beatEnergy = energyService.Energy;
                             beatPart = part;
                         }
                         lastBeat = nextBeat;

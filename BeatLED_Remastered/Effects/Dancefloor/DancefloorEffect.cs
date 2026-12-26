@@ -35,7 +35,16 @@ namespace BeatLED_Remastered.Effects.Dancefloor
     {
         private const int BeatsPerDance = 8;
 
+        /// <summary>Share of dark tiles. Only changes on a beat, or tiles would switch between the beats.</summary>
+        private double darkShare = 0.35;
+
         public DancefloorInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
+
+        protected override void Animate(double deltaSeconds)
+        {
+            if (Clock.IsBeat)
+                darkShare = 0.35 / Math.Max(Drive, 0.45);
+        }
 
         protected override RGB? GetColor(double position, int ledIndex)
         {
@@ -47,7 +56,7 @@ namespace BeatLED_Remastered.Effects.Dancefloor
             var (hue, isLit) = Mod(dance, 4) switch
             {
                 // everyone on their own
-                0 => (Hash(tile, beat), Hash(beat, tile + 100) > 0.35 / Math.Max(Drive, 0.45)),
+                0 => (Hash(tile, beat), Hash(beat, tile + 100) > darkShare),
                 // left foot, right foot
                 1 => (shift + 0.5 * Mod(tile + beat, 2), true),
                 // a wave runs through

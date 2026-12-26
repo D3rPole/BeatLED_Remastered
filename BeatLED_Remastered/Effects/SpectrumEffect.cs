@@ -93,7 +93,7 @@ namespace BeatLED_Remastered.Effects
 
     /// <summary>
     /// Follows the energy of the song and offers drawing helpers. The brightness follows by itself; effects use
-    /// <see cref="Drive"/> for speed, size or number of things.
+    /// <see cref="Drive"/> for size, number of things or the speed of free movement, never for the rhythm.
     /// </summary>
     public abstract class SpectrumEffectInstance<TEffect> : BaseEffectInstance<TEffect> where TEffect : SpectrumEffect
     {

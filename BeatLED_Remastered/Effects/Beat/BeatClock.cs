@@ -5,19 +5,13 @@ namespace BeatLED_Remastered.Effects.Beat
     /// <summary>
     /// The beat as seen by one effect instance. Call <see cref="Update"/> once per frame.
     /// <para>
-    /// It counts steps. Usually that is one per beat; calm parts run at half time (a step every second beat) and
-    /// intense ones at double time (two steps per beat). So an effect gets slower and faster with the song but
-    /// still arrives on the beat. With <see cref="FollowParts"/>, a half-time or double-time part of the song alone
-    /// decides the speed.
+    /// It counts steps, one per beat of the detected tempo. The energy of the song never changes that: it is not reliable
+    /// enough to decide between half and double time. Only <see cref="FollowParts"/> would.
     /// </para>
     /// </summary>
     public sealed class BeatClock
     {
         private const double FadeSeconds = 0.6;
-        /// <summary>Drive at which the speed changes, and where it changes back (apart, so it does not flip on every beat).</summary>
-        private const double ToDouble = 1.5, FromDouble = 1.25, ToHalf = 0.65, FromHalf = 0.72;
-        /// <summary>A speed stays at least this long, except when a calm part ends in an intense one.</summary>
-        private const int MinBeats = 8;
         /// <summary>No double time above this tempo: the steps would come too fast to see, and flash unpleasantly.</summary>
         private const double MaxDoubledBpm = 205;
 
@@ -33,8 +27,6 @@ namespace BeatLED_Remastered.Effects.Beat
         // The current speed counts from here.
         private long baseBeat;
         private double basePosition;
-        private long speedSince;
-        private SongPart part;
 
         /// <summary>Steps so far including the fraction to the next one. Never runs backwards, rests without a rhythm.</summary>
         public double Position { get; private set; }
@@ -44,13 +36,12 @@ namespace BeatLED_Remastered.Effects.Beat
         public double Phase => Position - Math.Floor(Position);
         /// <summary>True for exactly one frame per step.</summary>
         public bool IsBeat { get; private set; }
-        /// <summary>Steps per beat: 0.5, 1 or 2.</summary>
+        /// <summary>Steps per beat: 1, or 0.5 and 2 in the parts of <see cref="FollowParts"/>.</summary>
         public double Speed { get; private set; } = 1;
         /// <summary>1 while a rhythm is running, fades to 0 without one. Multiply the brightness with it.</summary>
         public double Presence { get; private set; }
 
-        /// <param name="getDrive">Turns the energy of the song into the strength of the effect, 1 is usual.</param>
-        public void Update(double deltaSeconds, Func<double, double> getDrive)
+        public void Update(double deltaSeconds)
         {
             var now = bpmService.Position;
             int previous = Beat;
@@ -69,16 +60,7 @@ namespace BeatLED_Remastered.Effects.Beat
                     {
                         basePosition = reached;
                         baseBeat = now.Beat;
-                        double speed = ChooseSpeed(getDrive(now.Energy), FollowParts ? now.Part : SongPart.Normal);
-                        // A part was already heard for seconds, so it takes over at once.
-                        bool isJump = (Speed == 0.5 && speed == 2)
-                            || (FollowParts && (now.Part != part || (Speed == 2 && bpmService.Bpm > MaxDoubledBpm)));
-                        part = now.Part;
-                        if (speed != Speed && (isJump || now.Beat - speedSince >= MinBeats))
-                        {
-                            Speed = speed;
-                            speedSince = now.Beat;
-                        }
+                        Speed = FollowParts ? GetSpeed(now.Part) : 1;
                     }
                 }
 
@@ -90,17 +72,12 @@ namespace BeatLED_Remastered.Effects.Beat
             Presence = Math.Clamp(Presence + (now.IsRunning ? deltaSeconds : -deltaSeconds) / FadeSeconds, 0, 1);
         }
 
-        private double ChooseSpeed(double drive, SongPart part)
+        private double GetSpeed(SongPart part) => part switch
         {
-            if (part == SongPart.HalfTime)
-                return 0.5;
-            bool canDouble = bpmService.Bpm <= MaxDoubledBpm;
-            if (part == SongPart.DoubleTime)
-                return canDouble ? 2 : 1;
-            if (canDouble && drive > (Speed == 2 ? FromDouble : ToDouble))
-                return 2;
-            return drive < (Speed == 0.5 ? FromHalf : ToHalf) ? 0.5 : 1;
-        }
+            SongPart.HalfTime => 0.5,
+            SongPart.DoubleTime when bpmService.Bpm <= MaxDoubledBpm => 2,
+            _ => 1,
+        };
 
         /// <summary>Hit on the step that fades until the next one: 1 to nearly 0.</summary>
         public double Pulse(double speed = 4) => Math.Exp(-Phase * speed);
