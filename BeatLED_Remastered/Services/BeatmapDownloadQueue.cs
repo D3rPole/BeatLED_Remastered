@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Sockets;
 
 namespace BeatLED_Remastered.Services;
 
@@ -294,8 +295,12 @@ public sealed class BeatmapDownloadQueue(BeatSaverService beatSaverService, ILog
     {
         HttpRequestException { StatusCode: { } status } => status == HttpStatusCode.TooManyRequests || (int)status >= 500,
         HttpRequestException or HttpIOException or TimeoutException => true,
+        // A reset connection is a plain IOException with a socket error inside. Without one the disk is the problem.
+        IOException => HasSocketError(ex),
         _ => false
     };
+
+    private static bool HasSocketError(Exception? ex) => ex is not null && (ex is SocketException || HasSocketError(ex.InnerException));
 
     private void ReportProgress(BeatmapDownload item, BeatmapDownloadProgress progress)
     {
