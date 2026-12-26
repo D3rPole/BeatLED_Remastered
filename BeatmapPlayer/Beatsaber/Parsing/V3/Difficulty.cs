@@ -13,6 +13,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
     {
         public string version { get; set; }
         public BasicEvent[] basicBeatmapEvents { get; set; }
+        public EventBoxGroup[]? lightColorEventBoxGroups { get; set; } // only counted
 
         public Beatsaber.Difficulty ToDifficulty(Beatsaber.Difficulty difficulty)
         {
@@ -21,7 +22,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
 
             List<BeatmapLightEvent> events = new();
             int i = 0;
-            foreach (var e in basicBeatmapEvents)
+            foreach (var e in basicBeatmapEvents ?? [])
             {
                 BeatmapLightEvent lightEvent = new BeatmapLightEvent();
                 lightEvent.Time = (long)(e.b * 1000 / (difficulty.BeatmapInfo.BPM / 60));
@@ -63,6 +64,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
                 i++;
             }
             difficulty.BeatmapLightEvents = events.ToArray();
+            difficulty.GroupLightEvents = lightColorEventBoxGroups?.Length ?? 0;
             return difficulty;
         }
 
@@ -76,6 +78,9 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V3
             }
             : new global::BeatmapPlayer.Beatsaber.Color();
     }
+
+    /// <summary>Without its content, which the parser skips.</summary>
+    public class EventBoxGroup { }
 
     public class BasicEvent
     {

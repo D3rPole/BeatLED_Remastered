@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226181210_BeatmapHashCache";
+    public override string LastMigrationId => "20261226202816_BeatmapMetadata";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -177,19 +177,6 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Segments");
             });
 
-        modelBuilder.Entity("BeatLED_Remastered.Services.BeatmapChroma", b =>
-            {
-                b.Property<string>("Key")
-                    .HasColumnType("TEXT");
-
-                b.Property<bool>("IsChroma")
-                    .HasColumnType("INTEGER");
-
-                b.HasKey("Key");
-
-                b.ToTable("BeatmapChroma");
-            });
-
         modelBuilder.Entity("BeatLED_Remastered.Services.BeatmapHash", b =>
             {
                 b.Property<string>("Key")
@@ -202,6 +189,31 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Key");
 
                 b.ToTable("BeatmapHashes");
+            });
+
+        modelBuilder.Entity("BeatLED_Remastered.Services.StoredBeatmapMetadata", b =>
+            {
+                b.Property<string>("Key")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("GroupLightEvents")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsChroma")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("LightEvents")
+                    .HasColumnType("INTEGER");
+
+                b.Property<double?>("SongSeconds")
+                    .HasColumnType("REAL");
+
+                b.Property<int>("TotalEvents")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Key");
+
+                b.ToTable("BeatmapMetadata");
             });
 
         modelBuilder.Entity("BeatLED_Remastered.Connectivity.WLED.WLED", b =>
@@ -296,6 +308,11 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                             .ValueGeneratedOnAdd()
                             .HasColumnType("INTEGER")
                             .HasDefaultValue(true);
+
+                        b1.Property<int>("MinLightsPerMinute")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("INTEGER")
+                            .HasDefaultValue(20);
 
                         b1.HasKey("AppSettingsId");
 

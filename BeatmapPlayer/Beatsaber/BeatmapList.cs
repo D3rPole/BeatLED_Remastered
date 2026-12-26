@@ -273,6 +273,41 @@ namespace BeatmapPlayer.Beatsaber
             }
         }
 
+        /// <summary>Takes maps out of this directory and the ones below. Call it on the main directory.</summary>
+        public void RemoveMaps(IReadOnlyCollection<BeatmapInfo> maps)
+        {
+            // By reference: maps are equal if they have the same id, but a copy in another folder stays.
+            var removed = new HashSet<BeatmapInfo>(maps, ReferenceEqualityComparer.Instance);
+            RemoveItems(removed);
+            RemoveFromIndex(Beatmaps, removed);
+            RemoveFromIndex(BeatmapsByKey, removed);
+            if (!beatmapHashesIndexed)
+                return;
+            // Of several copies only the first one is in the index, so one that stayed has to take its place.
+            foreach (var map in GetBeatmaps())
+                AddBeatmapToIndex(map);
+        }
+
+        private void RemoveItems(HashSet<BeatmapInfo> removed)
+        {
+            foreach (var item in Items.OfType<DirectoryDirectoryItem>())
+                item.Directory.RemoveItems(removed);
+            // A new list, because the UI may be reading the old one.
+            if (Items.Any(IsRemoved))
+                Items = [.. Items.Where(item => !IsRemoved(item))];
+
+            bool IsRemoved(IDirectoryItem item) => item is BeatmapDirectoryItem beatmap && removed.Contains(beatmap.BeatmapInfo);
+        }
+
+        private static void RemoveFromIndex(ConcurrentDictionary<string, BeatmapInfo> index, HashSet<BeatmapInfo> removed)
+        {
+            foreach (var (key, map) in index)
+            {
+                if (removed.Contains(map))
+                    index.TryRemove(key, out _);
+            }
+        }
+
         public BeatmapInfo? FindBeatmapByKey(string key)
         {
             BeatmapInfo? beatmapInfo = (Items.FirstOrDefault(item => item is BeatmapDirectoryItem beatmapItem && beatmapItem.BeatmapInfo?.Key == key) as BeatmapDirectoryItem)?.BeatmapInfo;

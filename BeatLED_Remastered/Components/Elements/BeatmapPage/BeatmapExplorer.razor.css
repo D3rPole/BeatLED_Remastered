@@ -25,6 +25,7 @@
 
 .beatmap-filter-panel {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--bl-gap-sm);
     padding: var(--bl-panel-padding);
@@ -32,6 +33,12 @@
     border: 1px solid var(--mud-palette-divider);
     border-radius: 10px;
     background: var(--mud-palette-surface);
+}
+
+.beatmap-filter-panel ::deep .beatmap-lights-filter {
+    flex: 1 1 230px;
+    max-width: 320px;
+    min-width: 0;
 }
 
 .beatmap-explorer-actions {

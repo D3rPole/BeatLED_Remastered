@@ -1,0 +1,161 @@
+﻿@using BeatLED_Remastered.Services
+@using global::BeatmapPlayer.Beatsaber
+@using Color = MudBlazor.Color
+@inject BeatmapService beatmapService
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<MudDialog>
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@error</MudAlert>
+        }
+        else if (maps is null)
+        {
+            <MudText Class="mb-2">@(total == 0 ? "Loading beatmaps..." : $"Checking the lights of {total} beatmaps...")</MudText>
+            <MudProgressLinear Value="@Percent(done, total)" Indeterminate="@(total == 0)" Color="Color.Primary" />
+        }
+        else if (deleting)
+        {
+            <MudText Class="mb-2">Deleting @done of @total beatmaps...</MudText>
+            <MudProgressLinear Value="@Percent(done, total)" Color="Color.Primary" />
+        }
+        else if (maps.Count == 0)
+        {
+            <MudText>There are no beatmaps with fewer than @MinLightsPerMinute light events per minute.</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                @maps.Count beatmaps have no lights or fewer than @MinLightsPerMinute light events per minute. Uncheck the ones you want to keep.
+                The others go to the recycle bin.
+            </MudText>
+            @if (maps.Any(HasGroupLights))
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
+                    "Group lights" means that the map has a lightshow, but in the newer format that BeatLED cannot play yet.
+                </MudText>
+            }
+            <MudCheckBox T="bool?" Value="@AllSelected" ValueChanged="@(_ => SelectAll(AllSelected != true))" TriState="true" Color="Color.Primary"
+                         Label="@($"{selected.Count} of {maps.Count} selected")" Class="mt-2" />
+            <div class="boring-maps bl-scroll">
+                <Virtualize Items="@maps" Context="map" ItemSize="56">
+                    <div class="boring-map">
+                        <MudCheckBox T="bool" Value="@selected.Contains(map)" ValueChanged="@(value => Select(map, value))" Color="Color.Primary"
+                                     aria-label="@($"Delete {map.Title}")" />
+                        <div class="boring-map-title">
+                            <MudText Typo="Typo.body1" title="@map.BeatmapPath">@map.Title</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@map.Artist | Mapped by @map.Mapper</MudText>
+                        </div>
+                        <div class="boring-map-lights">
+                            <MudText Typo="Typo.body2">@Describe(map.Metadata!)</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@(HasGroupLights(map) ? "Group lights" : "")</MudText>
+                        </div>
+                    </div>
+                </Virtualize>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel" Disabled="deleting">@(maps is { Count: 0 } || error is not null ? "Close" : "Cancel")</MudButton>
+        @if (maps is { Count: > 0 })
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete"
+                       Disabled="@(deleting || selected.Count == 0)" OnClick="DeleteAsync">
+                Delete @selected.Count beatmaps
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public int MinLightsPerMinute { get; set; }
+
+    private readonly CancellationTokenSource closing = new();
+    private List<BeatmapInfo>? maps;
+    /// <summary>By reference, as copies of a map in different folders are equal.</summary>
+    private readonly HashSet<BeatmapInfo> selected = new(ReferenceEqualityComparer.Instance);
+    private string? error;
+    private bool deleting;
+    private int done;
+    private int total;
+
+    private bool? AllSelected => selected.Count == 0 ? false : selected.Count == maps?.Count ? true : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            var found = await beatmapService.FindBoringMapsAsync(MinLightsPerMinute, ReportProgress, closing.Token);
+            selected.UnionWith(found);
+            maps = found;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            error = $"Could not check the beatmaps: {ex.Message}";
+        }
+        StateHasChanged();
+    }
+
+    private void ReportProgress(int count, int of)
+    {
+        // Comes from several threads, so an older number must not replace a newer one.
+        total = of;
+        done = Math.Max(done, count);
+        if (count % 10 == 0 || count == of)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void Select(BeatmapInfo map, bool value)
+    {
+        if (value)
+            selected.Add(map);
+        else
+            selected.Remove(map);
+    }
+
+    private void SelectAll(bool value)
+    {
+        selected.Clear();
+        if (value)
+            selected.UnionWith(maps!);
+    }
+
+    private async Task DeleteAsync()
+    {
+        var chosen = maps!.Where(selected.Contains).ToList();
+        deleting = true;
+        (done, total) = (0, chosen.Count);
+        var failed = await beatmapService.DeleteMapsAsync(chosen, count => ReportProgress(count, chosen.Count));
+        if (failed.Count < chosen.Count)
+            Snackbar.Add($"{chosen.Count - failed.Count} beatmaps moved to the recycle bin.", Severity.Success);
+        if (failed.Count > 0)
+            Snackbar.Add($"{failed.Count} beatmaps could not be deleted: {string.Join(", ", failed.Take(5).Select(map => map.Title))}", Severity.Error);
+        MudDialog.Close();
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private static bool HasGroupLights(BeatmapInfo map) => map.Metadata is { GroupLightEvents: > 0 };
+
+    private static string Describe(BeatmapMetadata metadata)
+    {
+        string lights = metadata.LightEvents switch { 0 => "No lights", 1 => "1 light event", _ => $"{metadata.LightEvents} light events" };
+        return metadata.SongSeconds is { } seconds ? $"{lights} in {TimeSpan.FromSeconds(seconds):m\\:ss}" : lights;
+    }
+
+    private static double Percent(int part, int of) => of == 0 ? 0 : 100d * part / of;
+
+    public void Dispose() => closing.Cancel();
+}

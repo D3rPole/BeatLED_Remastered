@@ -13,6 +13,7 @@ public class LightShow
     public string version { get; set; }
     public BasicEvent[] basicEvents { get; set; }
     public EventData[] basicEventsData { get; set; }
+    public EventBoxGroup[]? eventBoxGroups { get; set; } // only counted
 
     public Difficulty ToDifficulty(Difficulty difficulty)
     {
@@ -21,11 +22,11 @@ public class LightShow
 
         List<BeatmapLightEvent> events = new();
         int i = 0;
-        foreach (var e in basicEvents)
+        foreach (var e in basicEvents ?? [])
         {
             BeatmapLightEvent lightEvent = new BeatmapLightEvent();
             lightEvent.Time = (long)(e.b * 1000 / (difficulty.BeatmapInfo.BPM / 60));
-            if (e.i >= basicEventsData.Count())
+            if (e.i >= (basicEventsData?.Length ?? 0))
                 continue;
             EventData eventData = basicEventsData[e.i];
             lightEvent.Type = (BeatmapEventType)eventData.t;
@@ -66,6 +67,7 @@ public class LightShow
             i++;
         }
         difficulty.BeatmapLightEvents = events.ToArray();
+        difficulty.GroupLightEvents = eventBoxGroups?.Count(group => group.t == EventBoxGroup.Color) ?? 0;
         return difficulty;
     }
 
@@ -78,6 +80,13 @@ public class LightShow
             A = components.Length > 3 ? components[3] : 1f
         }
         : new global::BeatmapPlayer.Beatsaber.Color();
+}
+
+/// <summary>Without its content, which the parser skips.</summary>
+public class EventBoxGroup
+{
+    public const int Color = 1;
+    public int t { get; set; } // type
 }
 
 public class BasicEvent

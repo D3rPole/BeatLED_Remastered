@@ -1,10 +1,12 @@
 ﻿@page "/settings"
 @using BeatLED_Remastered.Configuration
 @using BeatLED_Remastered.Services
+@using BeatLED_Remastered.Components.Elements.BeatmapPage
 @using NAudio.CoreAudioApi
 @inject ConfigService configService
 @inject AudioCaptureService AudioCaptureService
 @inject OneClickProtocolService OneClickProtocolService
+@inject IDialogService DialogService
 
 <div class="settings-page">
     <div class="settings-heading">
@@ -33,6 +35,15 @@
         <MudText Typo="Typo.caption" Color="Color.Secondary">
             Switches all devices to the beatmap effect (and starts the LEDs if they are off) during playback.
             When playback stops or pauses, the previous effects come back and the LEDs return to their previous state.
+        </MudText>
+        <div class="settings-cleanup">
+            <MudNumericField T="int" Label="Boring below (light events per minute)" @bind-Value="@config.General.MinLightsPerMinute"
+                             Min="1" Max="1000" Variant="Variant.Outlined" Margin="Margin.Dense" Class="settings-cleanup-limit" />
+            <MudButton StartIcon="@Icons.Material.Filled.DeleteSweep" Variant="Variant.Outlined" OnClick="OpenCleanup">Delete boring maps…</MudButton>
+        </div>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Maps with fewer light events count as boring, also for the filter on the Beatmaps page. Most maps have more than 200 per minute.
+            The button shows a list of boring maps and maps without any lights, where you choose what to delete.
         </MudText>
     </MudPaper>
 
@@ -81,6 +92,10 @@
         savedConfig = SerializeConfig();
         AudioCaptureService.RestartAudioCapture();
     }
+
+    private Task OpenCleanup() => DialogService.ShowAsync<BoringMapsDialog>("Delete boring maps",
+        new DialogParameters<BoringMapsDialog> { { dialog => dialog.MinLightsPerMinute, config.General.MinLightsPerMinute } },
+        new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false });
 
     private void PickFolder()
     {

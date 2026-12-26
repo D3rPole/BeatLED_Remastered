@@ -25,6 +25,10 @@
                             <MudText><strong>Song by</strong> @beatmapDirectoryItem.BeatmapInfo.Artist</MudText>
                             <MudText><strong>Mapped by</strong> @beatmapDirectoryItem.BeatmapInfo.Mapper</MudText>
                             <MudText><strong>Tempo</strong> @beatmapDirectoryItem.BeatmapInfo.BPM BPM</MudText>
+                            @if (beatmapDirectoryItem.BeatmapInfo.Metadata is { SongSeconds: { } seconds })
+                            {
+                                <MudText><strong>Length</strong> @TimeSpan.FromSeconds(seconds).ToString(@"m\:ss")</MudText>
+                            }
                         </div>
                     </div>
                     <div class="selected-map-controls">

@@ -20,7 +20,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
 
             List<BeatmapLightEvent> events = new();
             int i = 0;
-            foreach (var e in _events)
+            foreach (var e in _events ?? [])
             {
                 BeatmapLightEvent lightEvent = new BeatmapLightEvent();
                 lightEvent.Time = (long)(e._time * 1000 / (difficulty.BeatmapInfo.BPM / 60));

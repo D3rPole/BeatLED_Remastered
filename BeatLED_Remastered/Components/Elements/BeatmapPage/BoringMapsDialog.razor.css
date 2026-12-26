@@ -1,0 +1,29 @@
+﻿.boring-maps {
+    --bl-bleed: 24px;
+    height: min(420px, 50vh);
+}
+
+.boring-map {
+    display: flex;
+    align-items: center;
+    gap: var(--bl-gap-sm);
+    height: 56px;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+.boring-map-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.boring-map-title ::deep .mud-typography {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.boring-map-lights {
+    flex: 0 0 auto;
+    text-align: right;
+}
