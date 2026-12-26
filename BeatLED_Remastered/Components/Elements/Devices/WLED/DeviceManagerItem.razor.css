@@ -35,8 +35,10 @@
 
 .wled-device-status {
     display: flex;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
 }
 
 .wled-device ::deep .wled-device-content {
