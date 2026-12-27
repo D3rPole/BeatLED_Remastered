@@ -54,7 +54,6 @@
 
 .player-queue-song.player-queue-current {
     background: var(--mud-palette-action-selected);
-    box-shadow: inset 3px 0 var(--mud-palette-primary);
 }
 
 .player-queue-playing-badge {

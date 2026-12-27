@@ -162,5 +162,6 @@ Lists of maps must use `Virtualize`: a library can have 5,000 maps with 2 GB of 
 - `EnergyTest` is the only test project, see the energy section. For effects, use a throwaway console project outside the repo that references the web project, puts a fake `AudioCaptureService` into `AudioCaptureService.Instance`, raises `AudioDataAvailable` with synthetic audio in real time, and writes the frames as rows of an image (x = position, y = time). Problems are obvious in that picture.
 - Running the real app uses the user's database (`%APPDATA%/BeatLED/beatled.db`), may register URL protocols for one-click downloads, and sends to real LED devices once effects are started. Do not start it just to test without asking.
 - Schema changes need a migration: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project BeatLED_Remastered --output-dir Data/Migrations`. New effect parameters do not, they are stored as JSON.
+- Style: never mark an item with a colored border or bar on one side only (the user dislikes it). Use a background, a full border or a badge.
 - Many components import both `MudBlazor` and `Lighting`: write `MudBlazor.Color.Primary` in full.
 - Source files use CRLF, most with a UTF-8 BOM.
