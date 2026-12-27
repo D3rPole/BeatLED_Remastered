@@ -29,7 +29,14 @@
         {
             <MudText Typo="Typo.body2" Color="Color.Secondary">
                 @(Duplicates.Count == 1 ? "This beatmap is" : $"These {Duplicates.Count} beatmaps are") in your library more than once.
-                "Remove duplicates" keeps one copy of each and moves the others to the recycle bin.
+                @if (beatmapService.DeletesPermanently)
+                {
+                    <strong>"Remove duplicates" keeps one copy of each and deletes the others for good, as network drives have no recycle bin.</strong>
+                }
+                else
+                {
+                    @:"Remove duplicates" keeps one copy of each and moves the others to the recycle bin.
+                }
             </MudText>
             <div class="duplicate-maps bl-scroll">
                 <Virtualize Items="@Duplicates" Context="duplicate" ItemSize="56">
@@ -103,7 +110,7 @@
         {
             var (removed, failed) = await beatmapService.RemoveDuplicatesAsync(Duplicates!, ReportProgress);
             if (removed > 0)
-                Snackbar.Add($"{removed} {(removed == 1 ? "duplicate" : "duplicates")} moved to the recycle bin.", Severity.Success);
+                Snackbar.Add($"{removed} {(removed == 1 ? "duplicate" : "duplicates")} {(beatmapService.DeletesPermanently ? "deleted" : "moved to the recycle bin")}.", Severity.Success);
             if (failed.Count > 0)
                 Snackbar.Add($"{failed.Count} duplicates could not be removed: {string.Join(", ", failed.Take(5).Select(map => map.Title))}", Severity.Error);
         }

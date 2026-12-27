@@ -93,13 +93,31 @@ public sealed class BeatmapMetadataCache(IDbContextFactory<BeatLedDbContext> dbF
             .Where(path => !string.IsNullOrEmpty(path))
             .Append(Path.Combine(map.BeatmapPath, "Info.dat"));
 
+        Dictionary<string, BeatmapFile> listed;
+        try
+        {
+            // One question to the drive instead of one per file, and none if the library was loaded with the list.
+            listed = (map.Files ?? BeatmapList.ListFiles(map.BeatmapPath)).ToDictionary(file => file.Name, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
         var description = new StringBuilder(Path.GetFileName(map.BeatmapPath));
         foreach (string? path in files)
         {
-            var file = new FileInfo(path!);
-            if (!file.Exists)
-                return null;
-            description.Append('|').Append(file.Name).Append('|').Append(file.Length).Append('|').Append(file.LastWriteTimeUtc.Ticks);
+            string name = Path.GetFileName(path!);
+            if (!listed.TryGetValue(name, out var file) || !string.Equals(Path.GetDirectoryName(path), map.BeatmapPath, StringComparison.OrdinalIgnoreCase))
+            {
+                // Some maps have files in folders of their own.
+                var info = new FileInfo(path!);
+                if (!info.Exists)
+                    return null;
+                file = new(name, info.Length, info.LastWriteTimeUtc.Ticks);
+            }
+            // The name as the map spells it, or the key would differ from the ones stored earlier.
+            description.Append('|').Append(name).Append('|').Append(file.Length).Append('|').Append(file.ModifiedTicks);
         }
         return $"{map.Key}-{Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(description.ToString())))}";
     }

@@ -11,14 +11,9 @@
             case BeatmapDirectoryItem beatmapDirectoryItem:
                 {
                     <div class="selected-map-details">
-                        @if (!string.IsNullOrEmpty(beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64))
-                        {
-                            <img class="selected-map-cover" src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" alt="@beatmapDirectoryItem.Name cover" />
-                        }
-                        else
-                        {
-                            <div class="selected-map-cover-placeholder"><MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="Size.Large" /></div>
-                        }
+                        <div class="selected-map-cover">
+                            <BeatmapCover Map="@beatmapDirectoryItem.BeatmapInfo" IconSize="Size.Large" />
+                        </div>
                         <div class="selected-map-metadata">
                             <MudText Typo="Typo.h5">@beatmapDirectoryItem.Name</MudText>
                             <MudDivider Class="my-2" />

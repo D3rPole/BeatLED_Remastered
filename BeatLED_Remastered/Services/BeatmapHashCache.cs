@@ -26,7 +26,8 @@ public sealed class BeatmapHashCache(IDbContextFactory<BeatLedDbContext> dbFacto
     private readonly SemaphoreSlim running = new(1, 1);
 
     /// <summary>Sets <see cref="BeatmapInfo.Hash"/> of all maps.</summary>
-    public async Task LoadHashesAsync(IReadOnlyCollection<BeatmapInfo> maps, CancellationToken ct = default)
+    /// <param name="knownOnly">Reads no files: sets only the hashes of maps that are stored and whose files are listed.</param>
+    public async Task LoadHashesAsync(IReadOnlyCollection<BeatmapInfo> maps, CancellationToken ct = default, bool knownOnly = false)
     {
         await running.WaitAsync(ct);
         try
@@ -38,12 +39,18 @@ public sealed class BeatmapHashCache(IDbContextFactory<BeatLedDbContext> dbFacto
             var unknown = new List<(BeatmapInfo Map, string? Key)>();
             foreach (var map in maps)
             {
+                ct.ThrowIfCancellationRequested();
+                if (map.KnownHash is not null || (knownOnly && map.Files is null))
+                    continue;
                 string? key = BeatmapMetadataCache.GetKey(map, map.AudioDataFile);
                 if (key is not null && known.TryGetValue(key, out string? hash))
                     map.SetHash(hash);
                 else
                     unknown.Add((map, key));
             }
+
+            if (knownOnly)
+                return;
 
             foreach (var batch in unknown.Chunk(BatchSize))
             {

@@ -17,7 +17,22 @@ namespace BeatmapPlayer.Beatsaber
         /// <summary>All maps of the library by BeatSaver id. Finds maps whose version is not the one of the playlist.</summary>
         public ConcurrentDictionary<string, BeatmapInfo> BeatmapsByKey { get; private set; }
         private bool beatmapHashesIndexed;
-        private static readonly SemaphoreSlim MetadataReadThrottle = new(4);
+        /// <summary>
+        /// On a network drive nearly all the time is spent waiting for answers, so many folders are read at once.
+        /// More than 16 were not faster when tested over Wi-Fi.
+        /// </summary>
+        private const int ParallelReads = 16;
+        /// <summary>
+        /// Like the default, but fetches many folders with each question to the drive. Listing 5,190 folders over a busy
+        /// Wi-Fi took 1 second instead of 20.
+        /// </summary>
+        private static readonly EnumerationOptions FolderListing = new()
+        {
+            BufferSize = 64 * 1024,
+            AttributesToSkip = 0,
+            IgnoreInaccessible = false,
+            MatchType = MatchType.Win32
+        };
 
         public BeatmapList(List<IDirectoryItem> items, BeatmapList? parent)
         {
@@ -44,7 +59,8 @@ namespace BeatmapPlayer.Beatsaber
             Playlist = beatmapPlaylist;
             Beatmaps = parent.Beatmaps;
             BeatmapsByKey = parent.BeatmapsByKey;
-            parent.EnsureBeatmapHashIndex();
+            // Not the missing hashes: calculating them reads the whole library. Songs are found by their id until then.
+            parent.EnsureBeatmapHashIndex(calculateHashes: false);
             Items = CreatePlaylistItems();
         }
 
@@ -144,7 +160,7 @@ namespace BeatmapPlayer.Beatsaber
                     .OfType<BeatmapDirectoryItem>()
                     .FirstOrDefault(item =>
                         string.Equals(item.BeatmapInfo.Key, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(item.BeatmapInfo.Hash, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase));
+                        string.Equals(item.BeatmapInfo.KnownHash, currentItem.BeatmapInfo.Key, StringComparison.OrdinalIgnoreCase));
                 if (refreshedItem is not null)
                     items[i] = refreshedItem;
             }
@@ -164,113 +180,215 @@ namespace BeatmapPlayer.Beatsaber
             Items = new();
         }
 
-        public int CountBeatmaps()
+        /// <summary>Lists the maps and folders. Maps in the cache are not read again unless their folder has changed.</summary>
+        /// <param name="onFound">Called with the number of folders that were found and are now read. Negative if one was no map.</param>
+        /// <param name="onProcessed">Called after each folder, from any thread.</param>
+        public void Populate(BeatmapCache cache, Action<int>? onFound = null, Action? onProcessed = null)
         {
-            int CountInDirectory(string directoryPath)
-            {
-                int count = 0;
-                try
-                {
-                    foreach (string directory in Directory.EnumerateDirectories(directoryPath))
-                    {
-                        if (File.Exists(Path.Combine(directory, "Info.dat")))
-                            count++;
-                        else
-                            count += CountInDirectory(directory);
-                    }
-                }
-                catch (UnauthorizedAccessException ex)
-                {
-                    Console.WriteLine($"Access to the directory {directoryPath} is denied. Skipping this directory.");
-                    Console.WriteLine($"Exception message: {ex.Message}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"An error occurred while accessing the directory {directoryPath}: {ex.Message}");
-                }
-
-                return count;
-            }
-
-            return CountInDirectory(DirectoryPath);
-        }
-
-        public async Task PopulateDirectory(Action? onBeatmapProcessed = null)
-        {
-            string directoryPath = this.DirectoryPath;
-            if (!Directory.Exists(directoryPath))
-            {
-                throw new DirectoryNotFoundException(directoryPath + " doesn't exist!");
-            }
             try
             {
-                Items.Clear();
-                var directories = Directory.EnumerateDirectories(directoryPath).ToArray();
-                var directoryItems = new IDirectoryItem?[directories.Length];
-                await Parallel.ForEachAsync(
-                    Enumerable.Range(0, directories.Length),
-                    new ParallelOptions { MaxDegreeOfParallelism = 4 },
-                    async (index, _) =>
+                // The listing already contains the dates, so this is one question to the drive and not one per folder.
+                var directories = new DirectoryInfo(DirectoryPath).GetDirectories("*", FolderListing);
+                onFound?.Invoke(directories.Length);
+                var maps = new BeatmapInfo?[directories.Length];
+                var isFolder = new bool[directories.Length];
+                var unread = new List<int>();
+
+                for (int i = 0; i < directories.Length; i++)
+                {
+                    maps[i] = FromCache(cache, directories[i]);
+                    if (maps[i] is null)
+                        unread.Add(i);
+                    else
+                        onProcessed?.Invoke();
+                }
+
+                RunParallel(unread, i =>
+                {
+                    string path = directories[i].FullName;
+                    try
                     {
-                        string directory = directories[index];
-                        await MetadataReadThrottle.WaitAsync();
-                        BeatmapInfo? beatmapInfo;
-                        try
-                        {
-                            beatmapInfo = await BsParser.GetBeatmapInfo(directory);
-                        }
-                        catch (Exception ex)
-                        {
-                            // Skips only this map, not the whole directory.
-                            Console.WriteLine($"Could not read the map in {directory}: {ex.Message}");
-                            onBeatmapProcessed?.Invoke();
-                            return;
-                        }
-                        finally
-                        {
-                            MetadataReadThrottle.Release();
-                        }
-                        onBeatmapProcessed?.Invoke();
+                        maps[i] = ReadMap(cache, path, directories[i].LastWriteTimeUtc.Ticks);
+                        isFolder[i] = maps[i] is null;
+                    }
+                    catch (Exception ex)
+                    {
+                        // Skips only this map, not the whole directory.
+                        Console.WriteLine($"Could not read the map in {path}: {ex.Message}");
+                        cache.IsIncomplete = true;
+                    }
+                    if (!isFolder[i])
+                        onProcessed?.Invoke();
+                });
 
-                        if (beatmapInfo is not null)
-                        {
-                            directoryItems[index] = new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo);
-                            return;
-                        }
-
-                        var newBeatmapList = new BeatmapList(directory, this);
-                        await newBeatmapList.PopulateDirectory(onBeatmapProcessed);
-                        directoryItems[index] = new DirectoryDirectoryItem(Path.GetFileName(directory), newBeatmapList);
-                    });
-
-                foreach (var item in directoryItems)
+                var items = new List<IDirectoryItem>();
+                for (int i = 0; i < directories.Length; i++)
                 {
-                    if (item is not null)
-                        Items.Add(item);
+                    if (maps[i] is { } map)
+                    {
+                        map.FolderCreated = directories[i].CreationTimeUtc;
+                        items.Add(new BeatmapDirectoryItem(map.Title, map));
+                    }
+                    else if (isFolder[i])
+                    {
+                        // Its maps count instead of the folder.
+                        onFound?.Invoke(-1);
+                        var child = new BeatmapList(directories[i].FullName, this);
+                        child.Populate(cache, onFound, onProcessed);
+                        items.Add(new DirectoryDirectoryItem(directories[i].Name, child));
+                    }
                 }
 
-                var files = Directory.EnumerateFiles(directoryPath, "*.bplist", SearchOption.TopDirectoryOnly);
-                foreach (string file in files)
+                foreach (string file in Directory.EnumerateFiles(DirectoryPath, "*.bplist", SearchOption.TopDirectoryOnly))
                 {
-                    BeatmapPlaylist? playlist = BpListParser.ParseBpList(file);
-                    if (playlist is null)
-                        continue;
-                    Items.Add(new PlaylistDirectoryItem(playlist.playlistTitle, playlist));
+                    if (BpListParser.ParseBpList(file) is { } playlist)
+                        items.Add(new PlaylistDirectoryItem(playlist.playlistTitle, playlist));
                 }
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                // Log the exception message or handle it as needed
-                Console.WriteLine($"Access to the directory {directoryPath} is denied. Skipping this directory.");
-                Console.WriteLine($"Exception message: {ex.Message}");
-                return; // Skip this directory and move on to the next
+                Items = items;
             }
             catch (Exception ex)
             {
-                // Log other exceptions if necessary
-                Console.WriteLine($"An error occurred while accessing the directory {directoryPath}: {ex.Message}");
-                return; // Skip this directory and move on to the next
+                // Skips this directory and goes on with the next one.
+                Console.WriteLine($"An error occurred while accessing the directory {DirectoryPath}: {ex.Message}");
+                cache.IsIncomplete = true;
             }
+        }
+
+        private static BeatmapInfo? FromCache(BeatmapCache cache, DirectoryInfo directory)
+        {
+            if (cache.Use(directory.FullName, directory.LastWriteTimeUtc.Ticks) is not { } cached)
+                return null;
+            var map = BsParser.ParseInfo(cached.Info, directory.FullName);
+            map?.Files = cached.Files;
+            return map;
+        }
+
+        /// <summary>Null if the folder is no map.</summary>
+        private static BeatmapInfo? ReadMap(BeatmapCache cache, string path, long folderModifiedTicks)
+        {
+            byte[] info;
+            long infoModifiedTicks;
+            try
+            {
+                // Opens it without asking first if it exists, which would double the time on a network drive.
+                using var file = File.OpenHandle(Path.Combine(path, "Info.dat"));
+                infoModifiedTicks = File.GetLastWriteTimeUtc(file).Ticks;
+                info = new byte[RandomAccess.GetLength(file)];
+                int read = 0;
+                while (read < info.Length && RandomAccess.Read(file, info.AsSpan(read), read) is > 0 and int count)
+                    read += count;
+                if (read < info.Length)
+                    throw new EndOfStreamException("Info.dat became shorter while it was read.");
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return null;
+            }
+
+            var map = BsParser.ParseInfo(info, path);
+            if (map is not null)
+                cache.Set(path, new CachedBeatmap { FolderModifiedTicks = folderModifiedTicks, InfoModifiedTicks = infoModifiedTicks, Info = info });
+            return map;
+        }
+
+        /// <summary>
+        /// Lists the files of all maps, sets <see cref="BeatmapInfo.Files"/> and returns the maps that were edited since
+        /// they were cached, read again. The date of the folder does not tell this. Takes a while on a network drive.
+        /// </summary>
+        public List<BeatmapInfo> FindChangedMaps(BeatmapCache cache, CancellationToken ct = default)
+        {
+            var changed = new ConcurrentBag<BeatmapInfo>();
+            RunParallel(GetBeatmaps().ToList(), map =>
+            {
+                if (ct.IsCancellationRequested)
+                    return;
+                string path = map.BeatmapPath;
+                try
+                {
+                    // Maps downloaded since the last refresh are not in the cache. They have just been read.
+                    if (cache.Find(path) is not { } cached)
+                        return;
+                    var files = ListFiles(path);
+                    var info = files.FirstOrDefault(file => file.Name.Equals("Info.dat", StringComparison.OrdinalIgnoreCase));
+                    bool sameInfo = info.Length == cached.Info.Length && info.ModifiedTicks == cached.InfoModifiedTicks;
+                    if (sameInfo && (cached.Files is null || cached.Files.SequenceEqual(files)))
+                    {
+                        map.Files = files;
+                        if (cached.Files is null)
+                            cache.Set(path, cached.WithFiles(files));
+                        return;
+                    }
+
+                    if (ReadMap(cache, path, cached.FolderModifiedTicks) is not { } current)
+                        return;
+                    // The new Info.dat may be newer than the list of files. Then the next check finds the difference.
+                    cache.Set(path, cache.Find(path)!.WithFiles(files));
+                    current.Files = files;
+                    current.FolderCreated = map.FolderCreated;
+                    changed.Add(current);
+                }
+                catch (Exception ex)
+                {
+                    // Being edited right now, or deleted. The next refresh reads it again.
+                    Console.WriteLine($"Could not check the map in {path}: {ex.Message}");
+                    cache.Remove(path);
+                }
+            });
+            ct.ThrowIfCancellationRequested();
+            return [.. changed];
+        }
+
+        /// <summary>The files directly in a folder, with one question to the drive.</summary>
+        public static BeatmapFile[] ListFiles(string path) => new DirectoryInfo(path).GetFiles()
+            .Select(file => new BeatmapFile(file.Name, file.Length, file.LastWriteTimeUtc.Ticks))
+            .OrderBy(file => file.Name, StringComparer.Ordinal)
+            .ToArray();
+
+        /// <summary>
+        /// Uses own threads: opening files blocks, and the thread pool, which also serves the pages, adds new threads only slowly.
+        /// </summary>
+        private static void RunParallel<T>(IReadOnlyList<T> items, Action<T> action)
+        {
+            int next = -1;
+            var threads = Enumerable.Range(0, Math.Min(ParallelReads, items.Count)).Select(_ =>
+            {
+                var thread = new Thread(() =>
+                {
+                    for (int i; (i = Interlocked.Increment(ref next)) < items.Count;)
+                        action(items[i]);
+                })
+                { IsBackground = true, Name = "Read beatmaps" };
+                thread.Start();
+                return thread;
+            }).ToList();
+            foreach (var thread in threads)
+                thread.Join();
+        }
+
+        /// <summary>Puts new versions in the place of the maps with the same folder. Call it on the main directory.</summary>
+        public void ReplaceMaps(IReadOnlyCollection<BeatmapInfo> maps)
+        {
+            var byPath = maps.ToDictionary(map => map.BeatmapPath, StringComparer.OrdinalIgnoreCase);
+            var replaced = GetBeatmaps().Where(map => byPath.ContainsKey(map.BeatmapPath))
+                .ToHashSet<BeatmapInfo>(ReferenceEqualityComparer.Instance);
+            ReplaceItems(byPath);
+            RemoveFromIndex(Beatmaps, replaced);
+            RemoveFromIndex(BeatmapsByKey, replaced);
+            // The index of the hashes is made anew when it is needed.
+            beatmapHashesIndexed = false;
+        }
+
+        /// <summary>Like <see cref="ReplaceMaps"/>, but only for the lists. Use it for a filtered copy.</summary>
+        public void ReplaceItems(IReadOnlyDictionary<string, BeatmapInfo> byPath)
+        {
+            foreach (var item in Items.OfType<DirectoryDirectoryItem>())
+                item.Directory.ReplaceItems(byPath);
+            // A new list, because the UI may be reading the old one.
+            if (Items.Any(item => GetNew(item) is not null))
+                Items = [.. Items.Select(item => GetNew(item) is { } map ? new BeatmapDirectoryItem(map.Title, map) : item)];
+
+            BeatmapInfo? GetNew(IDirectoryItem item) =>
+                item is BeatmapDirectoryItem { BeatmapInfo: { NotDownloaded: false } old } ? byPath.GetValueOrDefault(old.BeatmapPath) : null;
         }
 
         /// <summary>Takes maps out of this directory and the ones below. Call it on the main directory.</summary>
@@ -285,7 +403,7 @@ namespace BeatmapPlayer.Beatsaber
                 return;
             // Of several copies only the first one is in the index, so one that stayed has to take its place.
             foreach (var map in GetBeatmaps())
-                AddBeatmapToIndex(map);
+                AddBeatmapToIndex(map, calculateHash: true);
         }
 
         private void RemoveItems(HashSet<BeatmapInfo> removed)
@@ -322,7 +440,7 @@ namespace BeatmapPlayer.Beatsaber
             return null;
         }
 
-        private void EnsureBeatmapHashIndex()
+        private void EnsureBeatmapHashIndex(bool calculateHashes = true)
         {
             BeatmapList root = this;
             while (root.ParentList is not null)
@@ -331,26 +449,26 @@ namespace BeatmapPlayer.Beatsaber
             if (root.beatmapHashesIndexed)
                 return;
 
-            root.IndexBeatmapHashesInSubtree();
-            root.beatmapHashesIndexed = true;
+            root.IndexBeatmapHashesInSubtree(calculateHashes);
+            root.beatmapHashesIndexed = calculateHashes;
         }
 
-        private void IndexBeatmapHashesInSubtree()
+        private void IndexBeatmapHashesInSubtree(bool calculateHashes)
         {
             foreach (var item in Items)
             {
                 if (item is BeatmapDirectoryItem beatmapItem)
                 {
-                    AddBeatmapToIndex(beatmapItem.BeatmapInfo);
+                    AddBeatmapToIndex(beatmapItem.BeatmapInfo, calculateHashes);
                 }
                 else if (item is DirectoryDirectoryItem directoryItem)
                 {
-                    directoryItem.Directory.IndexBeatmapHashesInSubtree();
+                    directoryItem.Directory.IndexBeatmapHashesInSubtree(calculateHashes);
                 }
             }
         }
 
-        private void AddBeatmapToIndex(BeatmapInfo beatmapInfo)
+        private void AddBeatmapToIndex(BeatmapInfo beatmapInfo, bool calculateHash)
         {
             if (!string.IsNullOrEmpty(beatmapInfo.Key))
                 BeatmapsByKey.TryAdd(beatmapInfo.Key, beatmapInfo);
@@ -358,7 +476,7 @@ namespace BeatmapPlayer.Beatsaber
             string? hash = null;
             try
             {
-                hash = beatmapInfo.Hash;
+                hash = calculateHash ? beatmapInfo.Hash : beatmapInfo.KnownHash;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -384,7 +502,7 @@ namespace BeatmapPlayer.Beatsaber
                     Items = [.. Items.Where(item => item is not BeatmapDirectoryItem existing
                                 || !string.Equals(existing.BeatmapInfo.BeatmapPath, mapDirectory, StringComparison.OrdinalIgnoreCase)),
                         new BeatmapDirectoryItem(beatmapInfo.Title, beatmapInfo)];
-                    AddBeatmapToIndex(beatmapInfo);
+                    AddBeatmapToIndex(beatmapInfo, calculateHash: true);
                 }
                 return true;
             }

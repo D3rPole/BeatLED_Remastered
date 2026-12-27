@@ -31,7 +31,13 @@ namespace BeatmapPlayer.Beatsaber.Parsing
             string infoDatPath = Path.Combine(path, "Info.dat");
             if (File.Exists(infoDatPath) == false) return null;
 
-            byte[] json = await File.ReadAllBytesAsync(infoDatPath);
+            return ParseInfo(await File.ReadAllBytesAsync(infoDatPath), path);
+        }
+
+        /// <param name="json">Content of Info.dat.</param>
+        /// <param name="path">Folder of the map.</param>
+        public static BeatmapInfo? ParseInfo(byte[] json, string path)
+        {
             string? version = ReadVersion(json);
             if (string.IsNullOrEmpty(version))
                 return null;

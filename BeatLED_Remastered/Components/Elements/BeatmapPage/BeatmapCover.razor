@@ -1,0 +1,21 @@
+﻿@using global::BeatmapPlayer.Beatsaber
+
+@* Fills its parent. The browser fetches the picture on its own, so a slow drive does not hold up the page. *@
+<div class="beatmap-cover">
+    <MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="IconSize" />
+    @if (Map.ThumbnailPath.Length > 0)
+    {
+        @* Hidden, not removed, if there is no picture: a list reuses the element for other maps. *@
+        <img src="@CoverUrl" alt="" loading="lazy" draggable="false" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'" />
+    }
+</div>
+
+@code {
+    /// <summary>Address of the endpoint in Program.cs that returns the pictures.</summary>
+    public const string Endpoint = "/beatmap-cover";
+
+    [Parameter, EditorRequired] public BeatmapInfo Map { get; set; } = null!;
+    [Parameter] public Size IconSize { get; set; } = Size.Medium;
+
+    private string CoverUrl => $"{Endpoint}?map={Uri.EscapeDataString(Map.BeatmapPath)}";
+}
