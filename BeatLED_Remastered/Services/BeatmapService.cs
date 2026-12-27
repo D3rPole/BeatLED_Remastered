@@ -1,5 +1,6 @@
 ﻿using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Lighting;
+using BeatLED.Beatsaber;
 using BeatmapPlayer.Beatsaber;
 using Newtonsoft.Json;
 using Nextended.Core.Extensions;
@@ -644,9 +645,7 @@ public class BeatmapService : IDisposable
         {
             if (CurrentList is null)
                 return;
-            CurrentList = new BeatmapList(playlistDirectoryItem.Playlist, CurrentList);
-            DisplayedList = CurrentList;
-            OnDirectoryChanged?.Invoke();
+            OpenPlaylist(playlistDirectoryItem.Playlist, CurrentList);
         }
 
         if (item is DirectoryDirectoryItem directoryItem)
@@ -655,6 +654,14 @@ public class BeatmapService : IDisposable
             DisplayedList = CurrentList;
             OnDirectoryChanged?.Invoke();
         }
+    }
+
+    /// <param name="folder">Where <see cref="NavigateBack"/> leads to.</param>
+    public void OpenPlaylist(BeatmapPlaylist playlist, BeatmapList folder)
+    {
+        CurrentList = new BeatmapList(playlist, folder);
+        DisplayedList = CurrentList;
+        OnDirectoryChanged?.Invoke();
     }
 
     public void NavigateBack()

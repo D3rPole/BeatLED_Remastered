@@ -18,6 +18,10 @@ namespace BeatLED.Beatsaber
         public string playlistDescription { get; set; }
         public string image { get; set; }
         public IEnumerable<PlaylistItem> songs { get; set; }
+
+        /// <summary>When the file was last written, which is the time of the download unless it was edited since.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public DateTime FileModified { get; set; }
     }
 
     public class PlaylistItem

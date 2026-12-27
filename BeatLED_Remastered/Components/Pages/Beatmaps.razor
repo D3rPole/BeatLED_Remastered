@@ -3,13 +3,18 @@
 @using BeatmapPlayer.Beatsaber
 
 <div class="beatmaps-tabs">
-    <MudTabs>
+    <MudTabs @bind-ActivePanelIndex="activeTab">
         <MudTabPanel Text="Beatmaps">
             <div class="beatmaps-tab-content beatmaps-browser-content">
                 <div class="beatmaps-browser-layout">
                     <BeatmapExplorer @bind-SelectedItem="directoryItem" />
                     <DifficultySelector SelectedItem="directoryItem" />
                 </div>
+            </div>
+        </MudTabPanel>
+        <MudTabPanel Text="Playlists">
+            <div class="beatmaps-tab-content more-songs-content">
+                <LocalPlaylists View="playlistsView" OnOpened="PlaylistOpened" />
             </div>
         </MudTabPanel>
         <MudTabPanel Text="More songs">
@@ -32,5 +37,16 @@
 
 
 @code {
+    private const int BeatmapsTab = 0;
+    private int activeTab = BeatmapsTab;
+    /// <summary>Kept here, because a tab is removed while another one is open.</summary>
+    private readonly LocalPlaylists.ViewSettings playlistsView = new();
     private IDirectoryItem? directoryItem { get; set; }
+
+    /// <summary>The songs are shown in the first tab, where they can be played.</summary>
+    private void PlaylistOpened(PlaylistDirectoryItem playlist)
+    {
+        directoryItem = playlist;
+        activeTab = BeatmapsTab;
+    }
 }
