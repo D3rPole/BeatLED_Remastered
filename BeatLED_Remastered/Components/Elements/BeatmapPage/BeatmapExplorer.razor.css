@@ -24,28 +24,18 @@
 }
 
 .beatmap-filter-panel {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--bl-gap-sm);
-    padding: var(--bl-panel-padding);
-    margin-bottom: var(--bl-gap-md);
-    border: 1px solid var(--mud-palette-divider);
-    border-radius: 10px;
-    background: var(--mud-palette-surface);
-}
-
-.beatmap-filter-panel ::deep .beatmap-lights-filter {
-    flex: 1 1 230px;
-    max-width: 320px;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(228px, 308px); /* as in the toolbar above */
+    gap: var(--bl-gap-md);
+    padding: 0 0 var(--bl-gap-md);
 }
 
 .beatmap-filter-progress {
     display: flex;
-    flex: 1 1 100%;
+    flex: 0 0 auto;
     flex-direction: column;
     gap: 6px;
+    padding-bottom: var(--bl-gap-md);
 }
 
 .beatmap-explorer-actions {
@@ -158,7 +148,8 @@
 }
 
 @media (max-width: 700px) {
-    .beatmap-explorer-toolbar {
+    .beatmap-explorer-toolbar,
+    .beatmap-filter-panel {
         grid-template-columns: minmax(0, 1fr);
     }
 
