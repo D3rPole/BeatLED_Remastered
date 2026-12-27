@@ -152,7 +152,7 @@ The `Lightshow` effect writes a beatmap-like lightshow live and shows it with th
 With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules when which group changes. `LightshowService` runs both shows (`Rules`, `Learned`), so switching takes effect at once.
 
 - `LightshowFeatures` (50 frames per second: 2 x 40 bands, beat, energy) → `LightshowModelRunner` (small network in plain C#, about 1 % of a core) → `LightshowDirector.Model.cs` (cues). Colors, song parts and drops still come from the rules.
-- The file `Models/lightshow.model` (2 MB) is ignored by git: whether weights learned from private maps may be public is the user's decision. Without it everything must work, and the switch is disabled.
+- The file `Models/lightshow.model` (2 MB) is in the repository with the user's permission (2026-12-28), which covers the weights only, not the maps, songs or training data. Without the file everything must work, and the switch is disabled.
 - The model was trained with the output of `LightshowFeatures`, `BeatTracker` and `EnergyTracker`. After changing the numbers any of them gives, compute the features again and train again.
 - It holds two networks: one that knows 1.24 s of what comes (from 1.5 s look-ahead on) and one for live. Both know 8 styles, each learned from one map; every song gets one.
 - The network judges each moment anew. What makes the show regular is around it: groups and colors stick to what the same place of the last bars had. Do not remove that for a better match with the maps.
