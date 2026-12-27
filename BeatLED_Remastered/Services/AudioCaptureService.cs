@@ -1,23 +1,45 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using BeatLED_Remastered.Configuration;
+using Microsoft.AspNetCore.Components;
 using NAudio.CoreAudioApi;
 using NAudio.Dsp;
 using NAudio.Wave;
 
 namespace BeatLED_Remastered.Services
 {
+    /// <param name="Position">First sample. Counts on through pauses, which are silence in the sound that is played.</param>
+    public sealed record AudioBlock(float[][] Channels, int SampleRate, long Position);
+
+    /// <summary>
+    /// Captures the sound of an output device. With <see cref="AudioConfig.LookAhead"/> that is a virtual audio cable,
+    /// and <see cref="DelayedPlayback"/> plays its sound on the speakers later.
+    /// </summary>
     public class AudioCaptureService : IDisposable
     {
         public bool IsCapturing => captureCount > 0;
 
         public int captureCount;
         public int SampleRate { get; private set; }
+        /// <summary>The sound at the moment it is heard, also when it is played delayed. For everything that reacts to it.</summary>
         public event Action<float[][], double>? AudioDataAvailable;
+        /// <summary>
+        /// The sound as soon as it is known. <see cref="SecondsUntilHeard"/> tells when it is heard, which is right
+        /// now without look-ahead. Runs on the capture thread, so handlers must return quickly.
+        /// </summary>
+        public event Action<AudioBlock>? AudioAhead;
+
+        /// <summary>The delayed playback, null while listening live.</summary>
+        public DelayedPlayback? Playback => playback;
+        /// <summary>Why look-ahead is switched on but not used, otherwise null.</summary>
+        public string? LookAheadProblem { get; private set; }
 
         private readonly ConfigService _configService;
         private WasapiCapture? capture;
         private BufferedWaveProvider? waveProvider;
         private ISampleProvider? sampleProvider;
-        private bool disposed;
+        private volatile DelayedPlayback? playback;
+        private long livePosition;
+        private readonly Lock restartLock = new();
+        private volatile bool disposed;
         public static AudioCaptureService? Instance { get; private set; }
 
         public AudioCaptureService(ConfigService configService)
@@ -29,13 +51,87 @@ namespace BeatLED_Remastered.Services
 
         private void StartCapture()
         {
-            var device = _configService.GetMMDevice();
-            capture = new WasapiLoopbackCapture(device);
+            var audio = _configService.GetSettings().Audio;
+            var cable = audio.LookAhead ? FindCable(audio.CableDeviceId) : null;
+            LookAheadProblem = audio.LookAhead && cable is null
+                ? "The virtual cable was not found, so BeatLED listens live." : null;
+
+            capture = new WasapiLoopbackCapture(cable ?? _configService.GetMMDevice());
             SampleRate = capture.WaveFormat.SampleRate;
+            if (cable is not null)
+            {
+                playback = new DelayedPlayback(cable, audio.PlaybackDeviceId ?? audio.CaptureDeviceId, SampleRate,
+                    Math.Clamp(audio.LookAheadSeconds, AudioConfig.MinLookAheadSeconds, AudioConfig.MaxLookAheadSeconds),
+                    (channels, duration) => AudioDataAvailable?.Invoke(channels, duration));
+                capture.RecordingStopped += Capture_RecordingStopped;
+            }
             waveProvider = new BufferedWaveProvider(capture.WaveFormat);
             sampleProvider = waveProvider.ToSampleProvider();
             capture.DataAvailable += Capture_DataAvailable;
             capture.StartRecording();
+        }
+
+        private static MMDevice? FindCable(string? id)
+        {
+            if (string.IsNullOrEmpty(id))
+                return null;
+            try
+            {
+                using var enumerator = new MMDeviceEnumerator();
+                var device = enumerator.GetDevice(id);
+                return device.State == DeviceState.Active ? device : null;
+            }
+            catch (Exception)
+            {
+                return null; // uninstalled
+            }
+        }
+
+        /// <summary>
+        /// Without this the music would stay silent after the cable was interrupted, for example because its format
+        /// was changed in Windows.
+        /// </summary>
+        private async void Capture_RecordingStopped(object? sender, StoppedEventArgs e)
+        {
+            while (!disposed && ReferenceEquals(sender, capture))
+            {
+                await Task.Delay(1000);
+                try
+                {
+                    lock (restartLock)
+                    {
+                        if (disposed || !ReferenceEquals(sender, capture))
+                            return;
+                        StopCapture();
+                        StartCapture();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error restarting the audio capture: " + ex.Message);
+                    sender = capture;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Time until the sound at a position is heard, negative once it was. 0 without look-ahead.
+        /// </summary>
+        public double SecondsUntilHeard(long position) => playback?.SecondsUntilHeard(position) ?? 0;
+
+        /// <summary>
+        /// Where sound of BeatLED itself must be played to be heard at once: the speakers if the default device of
+        /// Windows is the cable, otherwise null for the default device.
+        /// </summary>
+        public string? GetDirectOutputDevice()
+        {
+            if (playback is not { SpeakersId: { } speakers } active)
+                return null;
+            using var enumerator = new MMDeviceEnumerator();
+            if (!enumerator.TryGetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out var device) || device is null)
+                return speakers;
+            using (device)
+                return active.IsFedBack(device) ? speakers : null;
         }
 
         private void Capture_DataAvailable(object? sender, WaveInEventArgs e)
@@ -67,15 +163,22 @@ namespace BeatLED_Remastered.Services
             }
 
             double deltaTime = (double)e.BytesRecorded / activeCapture.WaveFormat.AverageBytesPerSecond;
-            double deltaTimeMs = deltaTime * 1000.0;
-            AudioDataAvailable?.Invoke(channelData, deltaTime);
+            var activePlayback = playback;
+            long position = activePlayback?.Add(channelData) ?? livePosition;
+            livePosition = position + channelData[0].Length;
+            AudioAhead?.Invoke(new AudioBlock(channelData, activeCapture.WaveFormat.SampleRate, position));
+            if (activePlayback is null)
+                AudioDataAvailable?.Invoke(channelData, deltaTime);
         }
 
         public void RestartAudioCapture()
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            StopCapture();
-            StartCapture();
+            lock (restartLock)
+            {
+                StopCapture();
+                StartCapture();
+            }
         }
 
         private void StopCapture()
@@ -85,11 +188,21 @@ namespace BeatLED_Remastered.Services
                 return;
 
             activeCapture.DataAvailable -= Capture_DataAvailable;
+            activeCapture.RecordingStopped -= Capture_RecordingStopped;
             capture = null;
             waveProvider = null;
             sampleProvider = null;
-            activeCapture.StopRecording();
-            activeCapture.Dispose();
+            try
+            {
+                activeCapture.StopRecording();
+                activeCapture.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error stopping the audio capture: " + ex.Message); // the device is gone
+            }
+            playback?.Dispose();
+            playback = null;
         }
 
         public void Dispose()
@@ -100,6 +213,7 @@ namespace BeatLED_Remastered.Services
             disposed = true;
             StopCapture();
             AudioDataAvailable = null;
+            AudioAhead = null;
             if (ReferenceEquals(Instance, this))
                 Instance = null;
         }

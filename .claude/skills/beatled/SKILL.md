@@ -89,6 +89,11 @@ Make it look right on every strip and frame rate:
 
 `AudioCaptureService` (WASAPI loopback) raises `AudioDataAvailable` on the capture thread → `FFT` keeps the last 1024 samples of channel 0 and raises `OnFFTUpdate` with a new array → `AudioAnalyzer` swaps the reference; all analysis runs on the render thread.
 
+- Look-ahead (`AudioConfig.LookAhead`, optional): the captured device is a virtual cable, and `DelayedPlayback` plays its sound on the speakers `LookAheadSeconds` later. `AudioDataAvailable` is then raised when a block leaves the speakers, so everything that reacts to sound needs no change. Anything that wants to know the music early uses `AudioAhead` and `SecondsUntilHeard(position)`; both also work live, with 0 seconds.
+- `DelayLine` is the pure part: pauses become silence, the drift between the clocks of the two devices is corrected by up to 0.2 % speed. It is tested offline with simulated clocks, much faster than real time.
+- Play sound of BeatLED itself on `GetDirectOutputDevice()` (see `BeatmapPlayer.SelectOutputDevice`), or it goes through the cable and comes late if the cable is the default device.
+- `AudioCaptureService` is started with the app if look-ahead is on, otherwise when it is first needed. Never play on a device of the cable (`IsFedBack`).
+- For tests of real devices use virtual ones, which nobody hears, and loopback on both ends.
 - Loopback delivers **no callbacks at all** while nothing plays. Code that listens to `FFT` directly freezes on its last data; `AudioAnalyzer` treats 0.15 s without data as silence.
 - Only the first half of the FFT bins is usable; the second half mirrors it.
 - `FFT` divides by its running peak by default. `AudioAnalyzer` turns that off and uses its own automatic gain.

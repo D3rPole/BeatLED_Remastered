@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Configuration
 @using BeatLED_Remastered.Services
 @using BeatLED_Remastered.Components.Elements.BeatmapPage
+@using BeatLED_Remastered.Components.Elements.ConfigComponents
 @using NAudio.CoreAudioApi
 @inject ConfigService configService
 @inject AudioCaptureService AudioCaptureService
@@ -61,15 +62,53 @@
             <MudIcon Icon="@Icons.Material.Filled.GraphicEq" Color="Color.Primary" />
             <div>
                 <MudText Typo="Typo.subtitle1">Audio input</MudText>
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Select the output device used for audio-reactive effects.</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Where the audio-reactive effects get the music from.</MudText>
             </div>
         </div>
-        <MudSelect @bind-Value="@config.Audio.CaptureDeviceId" Label="Audio device" Variant="Variant.Outlined">
-            @foreach (var device in devices)
+        <MudSwitch T="bool" Value="@config.Audio.LookAhead" ValueChanged="SetLookAhead" Color="Color.Primary"
+                   Label="Look ahead: hear the music before it plays" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Optional, needs a virtual audio cable such as VB-CABLE or Voicemeeter. The music player plays into the cable, and BeatLED
+            plays it on your speakers a moment later, in time with the lights. Without it, BeatLED listens live.
+        </MudText>
+        @if (config.Audio.LookAhead)
+        {
+            <MudSelect @bind-Value="@config.Audio.CableDeviceId" Label="Virtual cable" Variant="Variant.Outlined">
+                @foreach (var device in devices)
+                {
+                    <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect @bind-Value="@config.Audio.PlaybackDeviceId" Label="Speakers" Variant="Variant.Outlined">
+                @foreach (var device in devices)
+                {
+                    <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSlider T="double" @bind-Value="@config.Audio.LookAheadSeconds" Min="@AudioConfig.MinLookAheadSeconds"
+                       Max="@AudioConfig.MaxLookAheadSeconds" Step="0.1">
+                Delay: @config.Audio.LookAheadSeconds.ToString("F1") seconds
+            </MudSlider>
+            @if (GetLookAheadWarning() is { } warning)
             {
-                <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
+                <MudAlert Severity="Severity.Warning" Dense="true">@warning</MudAlert>
             }
-        </MudSelect>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                In Windows, open Settings &gt; System &gt; Sound &gt; Volume mixer and set the output device of your music player to the
+                virtual cable. Leave videos and games on your speakers, or their sound comes too late. Pause and skip are heard with the
+                delay, and while BeatLED is closed you hear nothing from the cable. Beatmaps play without the delay.
+            </MudText>
+        }
+        else
+        {
+            <MudSelect @bind-Value="@config.Audio.CaptureDeviceId" Label="Audio device" Variant="Variant.Outlined">
+                @foreach (var device in devices)
+                {
+                    <MudSelectItem Value="@device.ID">@device.FriendlyName</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        <LookAheadStatus />
     </MudPaper>
 
     <div class="settings-actions">
@@ -91,6 +130,35 @@
 
         var enumerator = new MMDeviceEnumerator();
         devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active).ToList();
+    }
+
+    private void SetLookAhead(bool isOn)
+    {
+        config.Audio.LookAhead = isOn;
+        if (!isOn)
+            return;
+        if (devices.All(d => d.ID != config.Audio.CableDeviceId))
+            config.Audio.CableDeviceId = VirtualCable.Find(devices)?.ID;
+        // Usually the speakers BeatLED has listened to so far.
+        string? speakers = config.Audio.PlaybackDeviceId ?? config.Audio.CaptureDeviceId;
+        if (devices.FirstOrDefault(d => d.ID == speakers) is not { } current || VirtualCable.IsCable(current))
+            speakers = devices.FirstOrDefault(d => !VirtualCable.IsVirtual(d))?.ID;
+        config.Audio.PlaybackDeviceId = speakers;
+    }
+
+    private string? GetLookAheadWarning()
+    {
+        var cable = devices.FirstOrDefault(d => d.ID == config.Audio.CableDeviceId);
+        var speakers = devices.FirstOrDefault(d => d.ID == config.Audio.PlaybackDeviceId);
+        if (cable is null)
+            return "No virtual cable was found. Install one, for example VB-CABLE from vb-audio.com/Cable, or choose it here.";
+        if (speakers is null)
+            return "Choose the speakers on which you want to hear the music.";
+        if (VirtualCable.IsSameDevice(cable, speakers))
+            return "The speakers belong to the virtual cable. Choose the speakers or headphones on which you want to hear the music.";
+        if (!VirtualCable.IsCable(cable))
+            return $"{cable.FriendlyName} does not look like a virtual cable. If it plays sound itself, you hear everything twice.";
+        return null;
     }
 
     private void SaveConfig()
