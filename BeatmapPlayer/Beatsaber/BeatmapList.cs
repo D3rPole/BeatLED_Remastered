@@ -100,6 +100,17 @@ namespace BeatmapPlayer.Beatsaber
             };
         }
 
+        /// <summary>Folders by name on top, everything else below in the given order.</summary>
+        public static List<IDirectoryItem> FoldersFirst(IEnumerable<IDirectoryItem> items)
+        {
+            var all = items.ToList();
+            return
+            [
+                .. all.Where(item => item is DirectoryDirectoryItem).OrderBy(item => item.Name),
+                .. all.Where(item => item is not DirectoryDirectoryItem)
+            ];
+        }
+
         /// <summary>All maps in this directory and the ones below.</summary>
         public IEnumerable<BeatmapInfo> GetBeatmaps() => Items.SelectMany(item => item switch
         {
@@ -244,7 +255,7 @@ namespace BeatmapPlayer.Beatsaber
                     if (BpListParser.ParseBpList(file) is { } playlist)
                         items.Add(new PlaylistDirectoryItem(playlist.playlistTitle, playlist));
                 }
-                Items = items;
+                Items = FoldersFirst(items);
             }
             catch (Exception ex)
             {
@@ -530,7 +541,7 @@ namespace BeatmapPlayer.Beatsaber
                         if (childList is null)
                         {
                             childList = new BeatmapList(childPath, this);
-                            Items = [.. Items, new DirectoryDirectoryItem(Path.GetFileName(childPath), childList)];
+                            Items = FoldersFirst([.. Items, new DirectoryDirectoryItem(Path.GetFileName(childPath), childList)]);
                         }
                         return await childList.LoadMap(mapDirectory);
                     }
