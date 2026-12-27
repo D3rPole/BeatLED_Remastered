@@ -166,12 +166,16 @@ namespace BeatLED_Remastered.Services
             var effect = effectService.CreateEffectOfType(stored.Type);
             if (effect is null)
                 return null; // effect type no longer exists
-            if (!string.IsNullOrEmpty(stored.Parameters))
-                JsonConvert.PopulateObject(stored.Parameters, effect, parameterSettings);
 
             // Keep the preset selection only while that preset still exists.
-            if (stored.PresetId is { } presetId && effectPresets.GetPresets(stored.Type).Any(p => p.Id == presetId))
-                effect.PresetId = presetId;
+            var preset = stored.PresetId is { } presetId
+                ? effectPresets.GetPresets(effect).FirstOrDefault(p => p.Id == presetId)
+                : null;
+            effect.PresetId = preset?.Id;
+
+            // With the default preset the new effect is right already, also if its defaults changed since.
+            if (preset is not { IsDefault: true } && !string.IsNullOrEmpty(stored.Parameters))
+                JsonConvert.PopulateObject(stored.Parameters, effect, parameterSettings);
             return effect;
         }
     }

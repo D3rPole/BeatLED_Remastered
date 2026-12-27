@@ -46,6 +46,7 @@ Rules that are easy to miss:
 - `Initialize()` runs inside the base constructor, before the derived constructor body. Field initializers have already run. Set defaults there; it also runs on `Clone()`.
 - Reference-type parameters (`ColorSpectrum`) must be copied in `Clone()`. `SpectrumEffect`, the base of `AudioEffect` and `BeatEffect`, does this already.
 - Override `UsesFFT` / `UsesBeatDetection` / `UsesEnergy` (default false) if the effect uses them: they show the wave, heart and flame icons in the effect list. `AudioEffect`, `BeatEffect` and `SpectrumEffect` set theirs.
+- The built-in "Default" preset takes its values from a new instance (`EffectPresets.GetPresets`), so it only covers `[EffectParameter]` properties and needs nothing per effect.
 - `Dispose` must release every subscription, or the capture thread keeps feeding a dead instance.
 
 ## Add an audio reactive effect

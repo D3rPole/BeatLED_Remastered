@@ -58,6 +58,7 @@
                     }
 
                     <MudIconButton OnClick="@((MouseEventArgs args) => { editingName = !editingName; InvokeAsync(() => StateHasChanged()); })"
+                                   Disabled="@(selectedPreset is { IsDefault: true })"
                                    Icon="@(editingName ? Icons.Material.Filled.EditOff : Icons.Material.Filled.Edit)"
                                    aria-label="@(editingName ? "Stop editing preset name" : "Edit preset name")" />
                     <MudIconButton OnClick="SavePreset"
@@ -220,6 +221,7 @@
         }
     }
     private bool showingStoredPreset;
+    private bool loadingPreset;
     private IDevice allDevices = AllDevices.Instance;
     private bool effectChanged = true;
 
@@ -281,11 +283,7 @@
             field = value;
             if (field == null)
                 return;
-            var presets = effectPresets.GetPresets(field.GetType().Name);
-            if (presets is null)
-                Presets = new();
-
-            Presets = presets;
+            Presets = effectPresets.GetPresets(field);
             field.OnChanged += SelectedEffect_OnChanged;
 
             // Show the preset this effect was last set from, without re-applying it.
@@ -317,6 +315,19 @@
 
     private void SelectedEffect_OnChanged(EffectParameterChangedEventArgs args)
     {
+        if (loadingPreset)
+            return; // changes from the preset itself, LoadPreset does the rest
+
+        if (selectedPreset is { IsDefault: true } && selectedEffect is not null)
+        {
+            if (effectPresets.Matches(selectedEffect, selectedPreset))
+                return;
+            // No longer the default settings. They can be saved as a new preset, the default itself stays as it is.
+            selectedPreset = null;
+            presetName = string.Empty;
+            selectedEffect.PresetId = null;
+        }
+
         effectChanged = true;
         if (selectedPreset is null)
             editingName = true;
@@ -475,9 +486,8 @@
 
         selectedPreset = effectPresets.AddPreset(selectedEffect,
             presetName is null || presetName == string.Empty ?
-            "Preset" + (Presets is null ? 0 :
-                Presets.Count) : presetName);
-        Presets = effectPresets.GetPresets(selectedEffect.GetType().Name);
+            "Preset" + (Presets?.Count(preset => !preset.IsDefault) ?? 0) : presetName);
+        Presets = effectPresets.GetPresets(selectedEffect);
         effectChanged = false;
     }
 
@@ -485,9 +495,15 @@
     {
         if (selectedEffect is null)
             return;
-        if (effectPresets.PopulateEffect(selectedEffect, preset))
+        loadingPreset = true;
+        try
         {
-            effectChanged = false;
+            if (effectPresets.PopulateEffect(selectedEffect, preset))
+                effectChanged = false;
+        }
+        finally
+        {
+            loadingPreset = false;
         }
     }
 
