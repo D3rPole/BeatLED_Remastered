@@ -6,7 +6,7 @@ namespace BeatLED_Remastered.Services
         Fade,
         /// <summary>Lights a group until its next cue.</summary>
         Hold,
-        /// <summary>Like <see cref="Hold"/>, but it starts brighter.</summary>
+        /// <summary>Like <see cref="Hold"/>, but it starts brighter. Also for a group that is still on.</summary>
         Flash,
         /// <summary>Fades a held group out over <see cref="LightCue.Value"/> seconds.</summary>
         Release,
@@ -56,8 +56,16 @@ namespace BeatLED_Remastered.Services
         private const double EnergyDelaySeconds = 0.4;
 
         private const double TripletTolerance = 0.12;
+        private const int TripletRun = 5;
         /// <summary>With more beats in triplets than this they are the normal rhythm of the song, or the tempo is wrong.</summary>
         private const double MaxTripletShare = 0.25;
+        // The usual rhythm: a bar in quarters of a beat, each remembers whether it had a drum hit lately.
+        private const int PatternLength = 16;
+        private const double PatternMemory = 0.35, PatternWeight = 0.4;
+        /// <summary>With drums on more of the beats than this they are steady.</summary>
+        private const double SteadyShare = 0.88;
+        /// <summary>So many missed beats in a row are filled in while the drums are steady.</summary>
+        private const int MaxFilledBeats = 3;
         private const double FillSeconds = 0.17;
         private const int FillHits = 5;
 
@@ -65,7 +73,7 @@ namespace BeatLED_Remastered.Services
         private const int LevelsPerSecond = 20;
         private const int NewLevels = 2 * LevelsPerSecond, OldLevels = 6 * LevelsPerSecond;
         private const double NewSectionDistance = 4.5;
-        private const int MinSectionBeats = 16, MaxSectionBeats = 64;
+        private const int MinSectionBeats = 16, MaxSectionBeats = 128;
 
         private const double MemorySeconds = 4;
 
@@ -80,7 +88,7 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>What a part of the song looks like. The arrays are in the order in which their groups take turns.</summary>
         private sealed record Look(int[] Snare, int[] Kick, int[] Melody, double KickColor, double SnareColor, double Spread,
-            int PatternBeats, bool[] Swaps, double HoldChance, int SpinBeats, int SpinDirection);
+            int PatternBeats, int SwapBeats, double HoldChance, int SpinBeats, int SpinDirection);
 
         private readonly int sampleRate;
         private readonly Random random;
@@ -114,10 +122,29 @@ namespace BeatLED_Remastered.Services
         private double lastSpinBeat = double.NegativeInfinity;
         private double lastSpeedBeat = double.NegativeInfinity;
         private double tripletShare;
+
+        private readonly double[] patternHits = new double[PatternLength], patternSnares = new double[PatternLength];
+        private long patternStep = long.MaxValue;
+        private double patternHit, patternSnare;
+        /// <summary>Where in the counted beats the drums are, as a direction and as a part of a beat.</summary>
+        private System.Numerics.Complex drumPlace;
+        private double drumOffset;
+        private bool isSteady;
+        /// <summary>Which of two beats has the snare, -1 if there is none.</summary>
+        private int snareBeat = -1;
+        private Note? lastSteady;
+        private double steadyVolume, steadyDrum;
+        private int filledBeats;
+        /// <summary>How loud the music is, 0..1. Changes with the bars only, so equal hits look the same.</summary>
+        private double loud;
+        private double loudBeat = double.NaN;
         private long heard;
+        private bool isAhead;
 
         /// <summary>Raised while <see cref="Process"/> runs. Cues may be due in any order, and some at once.</summary>
         public event Action<LightCue>? Cue;
+        /// <summary>Raised with the position at which a new part of the song gets another look.</summary>
+        internal event Action<long>? NewSection;
 
         /// <summary>Samples processed so far.</summary>
         public long Position => hits.Position;
@@ -161,6 +188,8 @@ namespace BeatLED_Remastered.Services
             levelCount = 0;
             tripletShare = 0;
             burstUntil = long.MinValue;
+            ForgetPattern();
+            (drumPlace, drumOffset, steadyVolume, loudBeat) = (default, 0, 0, double.NaN);
             StartSong();
         }
 
@@ -182,6 +211,7 @@ namespace BeatLED_Remastered.Services
             }
 
             double wait = Math.Clamp(secondsAhead - ReserveSeconds, 0, MaxWaitSeconds);
+            isAhead = wait >= 0.3;
             Decide(Position - (long)(wait * sampleRate));
         }
 
@@ -211,7 +241,11 @@ namespace BeatLED_Remastered.Services
         private void Decide(long until)
         {
             for (; undecided < notes.Count && notes[undecided].Position <= until; undecided++)
+            {
+                FillBeats(notes[undecided].Position);
                 Decide(undecided);
+            }
+            FillBeats(until);
 
             for (int group = 0; group < GroupCount; group++)
             {
@@ -229,23 +263,37 @@ namespace BeatLED_Remastered.Services
 
         private void Decide(int index)
         {
+            // Beats are counted from the drums from here on: the tracker may count between them.
             var note = notes[index];
+            UpdateDrumPlace(note);
+            note = note with { Beat = note.Beat - drumOffset };
             var hit = note.Hit;
-            double loud = Math.Clamp((energy.Energy - 0.4) / 0.4, 0, 1);
             bool isOnBeat = IsOnGrid(note, 1), isOnHalf = IsOnGrid(note, 2);
 
+            UpdateLoudness(note);
             UpdateSection(note, isOnBeat);
+            UpdatePattern(note);
 
             // The beat only decides close calls.
-            double limit = double.IsNaN(note.Beat) ? 1 : isOnBeat ? 0.75 : isOnHalf ? 0.95 : 1.15;
+            double limit = double.IsNaN(note.Beat) ? 1 : isOnBeat ? 0.85 : isOnHalf ? 1 : 1.15;
+            limit += GetSurprise(note);
             bool isSnare = hit.Snare >= limit, isKick = hit.Kick >= limit;
+            if (isSteady && isOnBeat && (isSnare || isKick || hit.Strength >= 0.35))
+            {
+                // A distorted kick sounds like a snare, too. The one that differs from the other beats is the snare.
+                isSnare = IsSnareBeat(note);
+                isKick = !isSnare;
+                KeepSteady(note);
+            }
+            else if (isSteady && hit.Kick + hit.Snare < 0.6 * steadyDrum)
+                isSnare = isKick = false; // the bass between the kicks
             double sinceLit = ToSeconds(note.Position - lastLit);
             bool drumsPause = note.Position - lastDrum > ToSamples(Math.Max(1.5 * note.Period, 0.7));
             if (isSnare || isKick)
                 lastDrum = note.Position;
 
             bool isTriplet = IsTriplet(index);
-            tripletShare += ((isTriplet ? 1 : 0) - tripletShare) * 0.02;
+            tripletShare += ((isTriplet ? 1 : 0) - tripletShare) * 0.005;
             if (note.Position >= burstFrom && note.Position <= burstUntil && (hit.IsDrum || isSnare || isKick))
             {
                 Burst(note.Position);
@@ -263,12 +311,154 @@ namespace BeatLED_Remastered.Services
             if (sinceLit < minGap)
                 return;
             if (isSnare)
-                LightSnare(note, loud);
+                LightSnare(note);
             else if (isKick && (loud > 0.5 || isOnBeat || (isOnHalf && loud > 0.2) || double.IsNaN(note.Beat)))
-                LightKick(note, loud);
-            else if ((drumsPause || loud > 0.6) && hit.Melody >= 1 && sinceLit >= 0.45 * note.Period && (isOnBeat || isOnHalf || hit.Strength >= 0.5))
-                LightMelody(note, loud);
+                LightKick(note);
+            else if (drumsPause && hit.Melody >= 1 && sinceLit >= 0.45 * note.Period && (isOnBeat || isOnHalf))
+                LightMelody(note);
         }
+
+        #region Usual rhythm
+
+        private void UpdateLoudness(Note note)
+        {
+            double beat = double.IsNaN(note.Beat) ? ToSeconds(note.Position) * 2 : note.Beat;
+            double now = Math.Clamp((GetEnergy(note.Position) - 0.4) / 0.4, 0, 1);
+            // The energy compares with the rest of the song, so music that is loud all the time looks calm to it.
+            if (isSteady)
+                now = Math.Max(now, 0.5);
+            if (beat - loudBeat < 3.5 && beat >= loudBeat && Math.Abs(now - loud) < 0.35)
+                return;
+            // Small changes are none, or it would jump to and fro around a limit.
+            if (double.IsNaN(loudBeat) || Math.Abs(now - loud) > 0.2)
+                loud = now;
+            loudBeat = beat;
+        }
+
+        private void UpdateDrumPlace(Note note)
+        {
+            if (double.IsNaN(note.Beat) || GetDrum(note.Hit) < 0.8)
+                return;
+            var place = System.Numerics.Complex.FromPolarCoordinates(note.Hit.Strength, 2 * Math.PI * note.Beat);
+            drumPlace += (place - drumPlace) * 0.06;
+            double offset = drumPlace.Phase / (2 * Math.PI);
+            double change = offset - drumOffset;
+            change -= Math.Round(change);
+            if (drumPlace.Magnitude > 0.4 && Math.Abs(change) > 0.06)
+                drumOffset += change;
+        }
+
+        private static double GetDrum(Hit hit) => Math.Max(hit.Kick, hit.Snare);
+
+        private static long ToStep(Note note) => (long)Math.Round(note.Beat * 4);
+        private static int ToPlace(long step) => (int)((step % PatternLength + PatternLength) % PatternLength);
+
+        private void UpdatePattern(Note note)
+        {
+            if (double.IsNaN(note.Beat))
+            {
+                ForgetPattern();
+                return;
+            }
+            long step = ToStep(note);
+            if (patternStep == long.MaxValue || Math.Abs(step - patternStep) > 2 * PatternLength)
+            {
+                ForgetPattern();
+                patternStep = step;
+            }
+            for (; patternStep < step; patternStep++)
+            {
+                int place = ToPlace(patternStep);
+                patternHits[place] += ((patternHit >= 0.8 ? 1 : 0) - patternHits[place]) * PatternMemory;
+                if (patternHit > 0)
+                    patternSnares[place] += (patternSnare - patternSnares[place]) * PatternMemory;
+                patternHit = patternSnare = 0;
+                if (place % 4 == 0)
+                {
+                    double share = (patternHits[0] + patternHits[4] + patternHits[8] + patternHits[12]) / 4;
+                    UpdateSnareBeats();
+                    isSteady = share > (isSteady ? SteadyShare - 0.2 : SteadyShare);
+                }
+            }
+            if (step == patternStep)
+            {
+                patternHit = Math.Max(patternHit, GetDrum(note.Hit));
+                patternSnare = Math.Max(patternSnare, note.Hit.Snare);
+            }
+        }
+
+        private void ForgetPattern()
+        {
+            Array.Fill(patternHits, 0.5);
+            Array.Fill(patternSnares, 0.5);
+            patternStep = long.MaxValue;
+            patternHit = patternSnare = 0;
+            isSteady = false;
+            snareBeat = -1;
+            steadyDrum = 0;
+            lastSteady = null;
+        }
+
+        /// <summary>
+        /// Music repeats itself, so a hit where there usually is one is likely real, and any other has to be clearer.
+        /// </summary>
+        private double GetSurprise(Note note) =>
+            double.IsNaN(note.Beat) ? 0 : (0.5 - patternHits[ToPlace(ToStep(note))]) * PatternWeight * (isSteady ? 2 : 1);
+
+        /// <summary>
+        /// Finds the beats with a snare, every second one, by comparing them with the others. Once found they are kept
+        /// until the difference is nearly gone, so kicks and snares do not trade their lights by chance.
+        /// </summary>
+        private void UpdateSnareBeats()
+        {
+            double difference = (patternSnares[4] + patternSnares[12] - patternSnares[0] - patternSnares[8]) / 2;
+            int stronger = difference > 0 ? 1 : 0;
+            if (Math.Abs(difference) > 0.25)
+                snareBeat = stronger;
+            else if (Math.Abs(difference) < 0.1 || snareBeat != stronger)
+                snareBeat = -1;
+        }
+
+        private bool IsSnareBeat(Note note) => snareBeat >= 0 && ToPlace((long)Math.Round(note.Beat) * 4) / 4 % 2 == snareBeat;
+
+        private void KeepSteady(Note note)
+        {
+            lastSteady = note;
+            filledBeats = 0;
+            steadyDrum += (note.Hit.Kick + note.Hit.Snare - steadyDrum) * 0.2;
+            double volume = hits.GetVolume(note.Position, note.Position + ToSamples(0.1));
+            steadyVolume = steadyVolume == 0 ? volume : steadyVolume + (volume - steadyVolume) * 0.2;
+        }
+
+        /// <summary>
+        /// Lights the beats whose hit was not detected, as long as the drums are steady and the music does not get
+        /// quieter. It takes look-ahead: live it would be too late.
+        /// </summary>
+        private void FillBeats(long until)
+        {
+            while (isSteady && isAhead && lastSteady is { } last && filledBeats < MaxFilledBeats)
+            {
+                long next = last.Position + ToSamples(last.Period);
+                if (next + ToSamples(0.15 * last.Period) >= until)
+                    return;
+                if (hits.GetVolume(next, next + ToSamples(0.1)) < steadyVolume - 4)
+                {
+                    lastSteady = null;
+                    return;
+                }
+                filledBeats++;
+                lastSteady = new Note(last.Hit with { Position = next }, last.Beat + 1, last.Period);
+                if (Math.Abs(next - lastLit) < ToSamples(0.15 * last.Period))
+                    continue;
+                lastDrum = next;
+                if (IsSnareBeat(lastSteady))
+                    LightSnare(lastSteady);
+                else
+                    LightKick(lastSteady);
+            }
+        }
+
+        #endregion
 
         private static bool IsOnGrid(Note note, int parts)
         {
@@ -277,8 +467,8 @@ namespace BeatLED_Remastered.Services
         }
 
         /// <summary>
-        /// Whether a hit is one of at least four evenly spaced ones, a third of a beat apart. Live, only the ones before
-        /// it are known, so three have to do.
+        /// Whether a hit is part of a run of notes a third of a beat apart. One of five may be missing, as not every note
+        /// is detected. Live, only the ones before it are known, so three in a row have to do.
         /// </summary>
         private bool IsTriplet(int index)
         {
@@ -286,26 +476,42 @@ namespace BeatLED_Remastered.Services
             if (double.IsNaN(note.Beat) || !note.IsClear || tripletShare > MaxTripletShare)
                 return false;
 
+            const int reach = TripletRun - 1;
             double third = note.Period / 3;
-            int before = Count(-1), after = Count(1);
-            return before + after >= 3 || (before == 2 && index == notes.Count - 1);
-
-            int Count(int direction)
+            Span<bool> isPlayed = stackalloc bool[2 * reach + 1];
+            Span<int> between = stackalloc int[2 * reach + 1];
+            isPlayed[reach] = true;
+            for (int direction = -1; direction <= 1; direction += 2)
             {
-                int count = 0;
-                long last = note.Position;
-                for (int i = index + direction; i >= 0 && i < notes.Count && count < 6; i += direction)
+                for (int i = index + direction; i >= 0 && i < notes.Count; i += direction)
                 {
+                    double place = ToSeconds(notes[i].Position - note.Position) / third;
+                    int nearest = (int)Math.Round(place);
+                    if (Math.Abs(nearest) > reach)
+                        break;
                     if (!notes[i].IsClear)
                         continue;
-                    double distance = Math.Abs(ToSeconds(notes[i].Position - last));
-                    if (Math.Abs(distance - third) > TripletTolerance * third + 0.005)
-                        break;
-                    last = notes[i].Position;
-                    count++;
+                    if (Math.Abs(place - nearest) <= TripletTolerance + 0.005 / third)
+                        isPlayed[reach + nearest] = true;
+                    else
+                        between[reach + nearest]++;
                 }
-                return count;
             }
+
+            if (index == notes.Count - 1 && isPlayed[reach - 1] && isPlayed[reach - 2] && between[reach - 1] == 0)
+                return true;
+            for (int start = 0; start <= reach; start++)
+            {
+                int played = 0, others = 0;
+                for (int i = start; i < start + TripletRun; i++)
+                {
+                    played += isPlayed[i] ? 1 : 0;
+                    others += between[i];
+                }
+                if (played >= TripletRun - 1 && others <= (played == TripletRun ? 3 : 0))
+                    return true;
+            }
+            return false;
         }
 
         private bool IsInFill(int index)
@@ -335,21 +541,23 @@ namespace BeatLED_Remastered.Services
 
         #region Lighting
 
-        private void LightSnare(Note note, double loud)
+        private void LightSnare(Note note)
         {
-            bool isBig = look.Snare.Length > 1 && (note.Hit.Strength > 0.75 || loud > 0.7);
-            Light(note, isBig ? look.Snare : look.Snare[..1], look.SnareColor, loud, isFlash: isBig && note.Hit.Strength > 0.95 && GetStep(note) % 16 == 4);
+            bool isBig = look.Snare.Length > 1 && loud > 0.4;
+            Light(note, isBig ? look.Snare : look.Snare[..1], look.SnareColor, isFlash: loud > 0.7 && note.Hit.Strength > 0.8 && GetStep(note) % 16 == 4);
             Spin(note);
         }
 
-        private void LightKick(Note note, double loud)
+        private void LightKick(Note note)
         {
             // In calm parts always the same group, otherwise they take turns.
             int turn = loud < 0.3 ? 0 : (int)(GetStep(note) / 4 % look.Kick.Length);
-            Light(note, [look.Kick[turn]], look.KickColor, loud, isFlash: false);
+            // With nothing but kicks the main group pulses with all of them, and the others take turns.
+            bool isAlone = isSteady && loud > 0.4 && snareBeat < 0;
+            Light(note, isAlone && look.Kick[turn] != look.Snare[0] ? [look.Kick[turn], look.Snare[0]] : [look.Kick[turn]], look.KickColor, isFlash: false);
         }
 
-        private void LightMelody(Note note, double loud)
+        private void LightMelody(Note note)
         {
             int group = look.Melody[step++ % look.Melody.Length];
             Mark(note);
@@ -367,10 +575,10 @@ namespace BeatLED_Remastered.Services
         /// <summary>A color between the two of the look.</summary>
         private double Middle(double part) => look.KickColor + (look.SnareColor - look.KickColor) * part;
 
-        private void Light(Note note, int[] lit, double color, double loud, bool isFlash)
+        private void Light(Note note, int[] lit, double color, bool isFlash)
         {
             long place = GetStep(note);
-            if (look.Swaps[place % look.Swaps.Length])
+            if (place / 4 % look.SwapBeats == look.SwapBeats - 1)
                 color = look.KickColor + look.SnareColor - color;
             // Fading and holding are equally common in beatmaps. Calm parts fade here, loud ones hold.
             bool holds = isFlash || look.HoldChance < loud;
@@ -383,14 +591,16 @@ namespace BeatLED_Remastered.Services
             }
             foreach (int group in lit)
             {
+                // Switching on what is on already cannot be seen.
+                bool isAgain = holds && heldUntil[group] > note.Position && Math.Abs(heldColor[group] - color) < 0.1;
                 if (holds)
                 {
                     heldSince[group] = note.Position;
                     heldUntil[group] = note.Position + ToSamples(Math.Clamp((2 + loud) * note.Period, 0.6, 2));
                     heldColor[group] = color;
                 }
-                double seconds = Math.Clamp((3 - loud) * note.Period, 0.6, 2);
-                Send(new LightCue(note.Position, isFlash ? CueKind.Flash : holds ? CueKind.Hold : CueKind.Fade, group, color, look.Spread, seconds));
+                double seconds = isSteady ? Math.Clamp(1.6 * note.Period, 0.4, 2) : Math.Clamp((3 - loud) * note.Period, 0.6, 2);
+                Send(new LightCue(note.Position, isFlash || isAgain ? CueKind.Flash : holds ? CueKind.Hold : CueKind.Fade, group, color, look.Spread, seconds));
             }
         }
 
@@ -468,12 +678,11 @@ namespace BeatLED_Remastered.Services
             from -= Math.Floor(from);
             double to = from + (from < 0.5 ? 1 : -1) * (0.35 + 0.15 * random.NextDouble());
             int patternBeats = 4 << random.Next(3);
-            var swaps = new bool[patternBeats * 4];
-            for (int i = 0; i < swaps.Length; i += 4)
-                swaps[i] = random.NextDouble() < 0.2;
+            // The colors trade places on the last of so many beats: regular, or it looks random.
+            int swapBeats = random.Next(4) switch { 0 => 2, 1 => 4, 2 => 8, _ => int.MaxValue };
 
             look = new Look([songSnare, .. others.Where(group => !kick.Contains(group)).Take(1)], kick, melody, from, to,
-                random.NextDouble() < 0.5 ? 0 : 0.15 + 0.2 * random.NextDouble(), patternBeats, swaps,
+                random.NextDouble() < 0.5 ? 0 : 0.15 + 0.2 * random.NextDouble(), patternBeats, swapBeats,
                 0.25 + 0.5 * random.NextDouble(), 2 << random.Next(2), look is null ? 0 : 1 - look.SpinDirection);
             isSectionDue = false;
             sectionBeat = double.NaN;
@@ -494,6 +703,7 @@ namespace BeatLED_Remastered.Services
             {
                 NextLook();
                 sectionBeat = beat;
+                NewSection?.Invoke(note.Position);
             }
 
             if (beat - lastSpeedBeat >= 8 || beat < lastSpeedBeat)

@@ -10,7 +10,7 @@ description: Architecture, conventions and recipes for the BeatLED_Remastered pr
 | Path | Content |
 | --- | --- |
 | `BeatLED_Remastered/Effects/` | One folder per effect, plus `BaseEffect.cs` and `Audio/AudioEffect.cs` |
-| `BeatLED_Remastered/Services/` | `DeviceService` (render threads), `EffectService` (registry), `AudioCaptureService` + `FFT`, `AudioAnalyzer`, `BpmService` + `BeatTracker`, `EnergyService` + `EnergyTracker`, `BeatmapService` |
+| `BeatLED_Remastered/Services/` | `DeviceService` (render threads), `EffectService` (registry), `AudioCaptureService` + `FFT`, `AudioAnalyzer`, `BpmService` + `BeatTracker`, `EnergyService` + `EnergyTracker`, `LightshowService` + `LightshowDirector` + `HitDetector`, `BeatmapService` |
 | `BeatLED_Remastered/Connectivity/` | Devices (`WLED/` sends UDP), `Segment`, `FixtureMappings/` |
 | `BeatLED_Remastered/Lighting/` | `RGB`, `ColorSpectrum`, Beat Saber fixtures and lamps |
 | `BeatLED_Remastered/Components/` | Pages and controls; `Elements/ConfigComponents/` holds the settings controls |
@@ -132,6 +132,20 @@ For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat
 - Tune limits on real songs (`SpectrumEffect.GetDrive`), synthetic ones hide what becomes the norm.
 - Intense must not mean less light: faster things leave the strip sooner, so make them larger or more numerous as well.
 - Checked against the note density of 80 local Beat Saber maps (a rough stand-in for intensity): clear agreement in about half of the songs. Treating missing bass as a build-up found more drops, but mostly wrong ones.
+
+## Lightshow: beatmap events for any music
+
+The `Lightshow` effect writes a beatmap-like lightshow live and shows it with the same fixture mappings as the beatmap effect. It works without look-ahead; with it, triplets are lit from the first note and drops are dimmed beforehand.
+
+- `HitDetector` (kick, snare, melody) + `BeatTracker` + `EnergyTracker` → `LightshowDirector` (the rules, raises `LightCue`s) → `LightshowService` (singleton, holds each cue until it is heard) → `LightshowInstance` (cues to `BeatmapLightEvent`s) → `FixtureMappingRenderer`.
+- The first three and the director are pure and count samples: test them offline on audio files, much faster than real time.
+- `IRingRotation` is what fixture mappings need of a player, so `BeatmapService` and `LightshowService` can both feed them.
+- The rules come from what mappers light: snares nearly always, kicks mostly, melody mainly while the drums pause, hi-hats never. The beat only decides close calls. Change a rule only after measuring it on many real maps, not by ear on one song.
+- Compare lit moments with the light events of the maps per quarter of a beat. Finding more triplets quickly costs precision in all other songs, so always measure both.
+- Equal hits must look equal, or the show seems random. In hard techno every distorted kick also scores as a snare, so while the drums are steady (`isSteady`) the kind of a beat comes from the last bars, not from the single hit. Loudness only changes the look per bar and with a margin, colors swap at a fixed interval.
+- `Hold` on a group that is already on in that color cannot be seen: use `Flash`.
+- Test steady music too, not only songs with maps: artificial kicks at 145 to 160 BPM with distortion, rumble and hats show flicker at once. Measure how many beats light up, how often the same bar looks the same, and lights between the beats.
+- The repository is public: no songs, maps or data taken from them in it.
 
 ## Default state without music
 
