@@ -30,6 +30,7 @@
                 <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
                 <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
                 <MudSelectItem Value="@("downloaded")">Downloaded latest</MudSelectItem>
+                <MudSelectItem Value="@("lights")">Most light events</MudSelectItem>
             </MudSelect>
             <MudIconButton Icon="@Icons.Material.Filled.Refresh"
                            Variant="Variant.Outlined"
@@ -51,25 +52,31 @@
     </div>
     <MudCollapse Expanded="showFilters" Class="beatmap-filter-collapse">
         <div class="beatmap-filter-panel">
-            <MudCheckBox T="bool?" Value="@chromaFilter" ValueChanged="ChromaFilterChanged" Label="Chroma / Noodle" Color="Color.Primary" TriState="true" Disabled="beatmapService.Refreshing" />
+            <MudSelect T="ChromaFilter" Label="Chroma / Noodle" Value="@chromaFilter" ValueChanged="ChromaFilterChanged" ToStringFunc="ChromaFilterName"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="beatmapService.Refreshing">
+                @foreach (var filter in Enum.GetValues<ChromaFilter>())
+                {
+                    <MudSelectItem Value="@filter">@ChromaFilterName(filter)</MudSelectItem>
+                }
+            </MudSelect>
             <MudSelect T="LightsFilter" Label="Lights" Value="@lightsFilter" ValueChanged="LightsFilterChanged" ToStringFunc="LightsFilterName"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="beatmap-lights-filter" Disabled="beatmapService.Refreshing">
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="beatmapService.Refreshing">
                 @foreach (var filter in Enum.GetValues<LightsFilter>())
                 {
                     <MudSelectItem Value="@filter">@LightsFilterName(filter)</MudSelectItem>
                 }
             </MudSelect>
-            @if (metadataProgress is { } progress)
-            {
-                <div class="beatmap-filter-progress">
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                        Reading new maps: @progress.Done of @progress.Total (only once per map)
-                    </MudText>
-                    <MudProgressLinear Value="@(100d * progress.Done / progress.Total)" Color="Color.Primary" aria-label="Reading new maps" />
-                </div>
-            }
         </div>
     </MudCollapse>
+    @if (metadataProgress is { } progress)
+    {
+        <div class="beatmap-filter-progress">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Reading new maps: @progress.Done of @progress.Total (only once per map)
+            </MudText>
+            <MudProgressLinear Value="@(100d * progress.Done / progress.Total)" Color="Color.Primary" aria-label="Reading new maps" />
+        </div>
+    }
     @if (beatmapService.Refreshing)
     {
         <div class="d-flex flex-column align-center justify-center mt-8">
@@ -154,7 +161,7 @@
                                     }
                                     <div class="browser-entry-title">
                                         <MudText Typo="Typo.subtitle1">@beatmapDirectoryItem.Name</MudText>
-                                        <MudText Typo="Typo.caption">@(unavailable ? "Not downloaded" : $"{beatmapDirectoryItem.BeatmapInfo.Artist} | Mapped by {beatmapDirectoryItem.BeatmapInfo.Mapper}")</MudText>
+                                        <MudText Typo="Typo.caption">@(unavailable ? "Not downloaded" : $"{beatmapDirectoryItem.BeatmapInfo.Artist} | Mapped by {beatmapDirectoryItem.BeatmapInfo.Mapper}{LightCount(beatmapDirectoryItem.BeatmapInfo)}")</MudText>
                                     </div>
                                     @if (unavailable && !string.IsNullOrWhiteSpace(songKey))
                                     {
@@ -216,9 +223,11 @@
         ? 0
         : (double)beatmapService.LoadedBeatmaps / beatmapService.TotalBeatmaps * 100;
 
-    private bool? chromaFilter;
+    private enum ChromaFilter { All, Only, Without }
+
+    private ChromaFilter chromaFilter;
     private LightsFilter lightsFilter;
-    private bool HasFilter => chromaFilter.HasValue || lightsFilter != LightsFilter.All;
+    private bool HasFilter => chromaFilter != ChromaFilter.All || lightsFilter != LightsFilter.All;
     /// <summary>Only set while the filter has to read maps that are not in the database yet.</summary>
     private (int Done, int Total)? metadataProgress;
     private bool showFilters;
@@ -345,7 +354,7 @@
         showFilters = !showFilters;
     }
 
-    private async Task ChromaFilterChanged(bool? value)
+    private async Task ChromaFilterChanged(ChromaFilter value)
     {
         chromaFilter = value;
         await FilterMaps();
@@ -356,6 +365,17 @@
         lightsFilter = value;
         await FilterMaps();
     }
+
+    /// <summary>Shown while the list is sorted by it.</summary>
+    private string LightCount(BeatmapInfo map) =>
+        sort == "lights" && map.Metadata is { } metadata ? $" | {metadata.LightEvents:N0} light events" : "";
+
+    private static string ChromaFilterName(ChromaFilter filter) => filter switch
+    {
+        ChromaFilter.Only => "Only Chroma / Noodle",
+        ChromaFilter.Without => "Hide Chroma / Noodle",
+        _ => "Show all"
+    };
 
     private static string LightsFilterName(LightsFilter filter) => filter switch
     {
@@ -371,7 +391,8 @@
         bool finished = false;
         // Known maps are loaded at once, a bar would only flash up. So wait a moment before the first update.
         long nextUpdate = Environment.TickCount64 + 300;
-        await beatmapService.FilterMapsAsync(search, sort, chromaFilter, lightsFilter, ReportProgress);
+        bool? isChroma = chromaFilter == ChromaFilter.All ? null : chromaFilter == ChromaFilter.Only;
+        await beatmapService.FilterMapsAsync(search, sort, isChroma, lightsFilter, ReportProgress);
         if (requestVersion != Volatile.Read(ref filterRequestVersion))
             return;
 

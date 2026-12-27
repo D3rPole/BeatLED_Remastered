@@ -324,7 +324,7 @@ public class BeatmapService : IDisposable
             return;
 
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
-        if (chromaFilter.HasValue || lightsFilter != LightsFilter.All)
+        if (chromaFilter.HasValue || lightsFilter != LightsFilter.All || order == "lights")
         {
             var maps = currentList.Items.OfType<BeatmapDirectoryItem>().Select(item => item.BeatmapInfo).Where(map => !map.NotDownloaded).ToList();
             int known = maps.Count(map => map.Metadata is not null);
@@ -383,6 +383,11 @@ public class BeatmapService : IDisposable
                 .OrderByDescending(i => i is BeatmapDirectoryItem beatmap
                     ? Directory.GetCreationTimeUtc(beatmap.BeatmapInfo.BeatmapPath)
                     : DateTime.MinValue)
+                .ToList(),
+            // Folders and maps whose lights are not known come last.
+            "lights" => filteredItems
+                .OrderByDescending(i => i is BeatmapDirectoryItem { BeatmapInfo.Metadata: { } metadata } ? metadata.LightEvents : -1)
+                .ThenBy(i => i.Name)
                 .ToList(),
             _ => filteredItems.OrderBy(i => i.Name).ToList()
         };
