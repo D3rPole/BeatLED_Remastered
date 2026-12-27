@@ -452,7 +452,7 @@ public class BeatmapService : IDisposable
                     ? beatmap.BeatmapInfo.FolderCreated
                     : DateTime.MinValue)
                 .ToList(),
-            // Folders and maps whose lights are not known come last.
+            // Maps whose lights are not known come last.
             "lights" => filteredItems
                 .OrderByDescending(i => i is BeatmapDirectoryItem { BeatmapInfo.Metadata: { } metadata } ? metadata.LightEvents : -1)
                 .ThenBy(i => i.Name)
@@ -460,7 +460,7 @@ public class BeatmapService : IDisposable
             _ => filteredItems.OrderBy(i => i.Name).ToList()
         };
 
-        DisplayedList = new BeatmapList(orderedItems, CurrentList.ParentList);
+        DisplayedList = new BeatmapList(BeatmapList.FoldersFirst(orderedItems), CurrentList.ParentList);
         OnDirectoryChanged?.Invoke();
     }
 
