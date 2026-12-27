@@ -15,18 +15,18 @@
     "name": "Left rotatings lasers",
     "type": "lights_rotating_l",
     "id": 2,
-    "lightCount": 4
+    "lightCount": 7
   },
   {
     "name": "Right rotating lasers",
     "type": "lights_rotating_r",
     "id": 3,
-    "lightCount": 4
+    "lightCount": 7
   },
   {
     "name": "Center lights",
     "type": "lights",
     "id": 4,
-    "lightCount": 10
+    "lightCount": 12
   }
 ]
