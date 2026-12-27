@@ -62,16 +62,18 @@ namespace BeatLED_Remastered.Services
         /// Tells whether a rhythm is really twice as fast, which <see cref="RepeatWeights"/> cannot: a fast song also
         /// repeats at half its tempo, and there it lies closer to <see cref="PreferredBpm"/>. Shifts are in beats of
         /// the slower tempo. Its fractions say yes, as they are whole and half beats of the fast one. Fitted to
-        /// 184 songs, checked on others.
+        /// 1200 songs, checked on 259 others.
         /// </summary>
         private static readonly (double Beats, double Weight)[] DoubleWeights =
         [
-            (0.125, 2.3), (0.25, 1.8), (0.375, 2.7), (0.5, 1.3), (0.75, 1.5), (1, -1.1),
+            (0.125, 4.2), (0.25, 4.5), (0.375, 2.8), (0.5, 3.9), (0.75, 2.4), (1, -1.7),
         ];
-        /// <summary>The slower that tempo is, the more likely the music is twice as fast: log odds per octave, and where they start.</summary>
-        private const double DoubleTempoWeight = -6.3, DoubleTempoCenter = 120, DoubleBias = -2.0;
+        /// <summary>The slower that tempo is, the more likely the music is twice as fast: log odds per octave, and where they start.
+        /// Both are stricter than the fit: slow songs are far more common than fast ones, and reading them twice as fast
+        /// is the worse mistake.</summary>
+        private const double DoubleTempoWeight = -5.0, DoubleTempoCenter = 120, DoubleBias = -2.4;
         /// <summary>Single passages mislead here, so this is averaged for longer than the rest.</summary>
-        private const double DoubleSeconds = 6;
+        private const double DoubleSeconds = 12;
 
         /// <summary>How much more likely another tempo has to be before it replaces the current one (log odds), and for how long.</summary>
         private const double SwitchMargin = 0.7, SwitchSeconds = 1;
