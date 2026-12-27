@@ -3,10 +3,24 @@
 @inject BeatmapService beatmapService
 @inject ConfigService configService
 @inject ISnackbar Snackbar
+@implements IDisposable
 
 <MudDialog>
     <DialogContent>
-        @if (deleting)
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@error</MudAlert>
+        }
+        else if (Duplicates is null)
+        {
+            <MudText Class="mb-2">Checking your beatmaps for duplicates. The first time this can take a few minutes...</MudText>
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (Duplicates.Count == 0)
+        {
+            <MudText>There are no duplicate beatmaps in your library.</MudText>
+        }
+        else if (deleting)
         {
             <MudText Class="mb-2">Removing @done of @total duplicates...</MudText>
             <MudProgressLinear Value="@(total == 0 ? 0 : 100d * done / total)" Color="Color.Primary" />
@@ -28,12 +42,18 @@
                     </div>
                 </Virtualize>
             </div>
-            <MudCheckBox T="bool" @bind-Value="dontShowAgain" Color="Color.Primary" Label="Don't show again" Class="mt-2" />
+            @if (!searchHere)
+            {
+                <MudCheckBox T="bool" @bind-Value="dontShowAgain" Color="Color.Primary" Label="Don't show again" Class="mt-2" />
+            }
         }
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteSweep" Disabled="deleting" OnClick="RemoveAsync">Remove duplicates</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="deleting" OnClick="Close">OK</MudButton>
+        @if (Duplicates is { Count: > 0 })
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteSweep" Disabled="deleting" OnClick="RemoveAsync">Remove duplicates</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="deleting" OnClick="Close">@(Duplicates is null && error is null ? "Cancel" : "OK")</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -41,13 +61,39 @@
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
+    /// <summary>Leave it out to let the dialog look for duplicates itself.</summary>
     [Parameter]
-    public List<DuplicateBeatmaps> Duplicates { get; set; } = [];
+    public List<DuplicateBeatmaps>? Duplicates { get; set; }
+
+    private readonly CancellationTokenSource closing = new();
+    private bool searchHere;
+    private string? error;
 
     private bool dontShowAgain;
     private bool deleting;
     private int done;
     private int total;
+
+    protected override void OnInitialized() => searchHere = Duplicates is null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !searchHere)
+            return;
+        try
+        {
+            Duplicates = await beatmapService.FindDuplicatesAsync(closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            error = $"Could not check the beatmaps: {ex.Message}";
+        }
+        StateHasChanged();
+    }
 
     private async Task RemoveAsync()
     {
@@ -55,7 +101,7 @@
         SaveChoice();
         try
         {
-            var (removed, failed) = await beatmapService.RemoveDuplicatesAsync(Duplicates, ReportProgress);
+            var (removed, failed) = await beatmapService.RemoveDuplicatesAsync(Duplicates!, ReportProgress);
             if (removed > 0)
                 Snackbar.Add($"{removed} {(removed == 1 ? "duplicate" : "duplicates")} moved to the recycle bin.", Severity.Success);
             if (failed.Count > 0)
@@ -76,6 +122,11 @@
 
     private void Close()
     {
+        if (Duplicates is null)
+        {
+            MudDialog.Cancel();
+            return;
+        }
         SaveChoice();
         MudDialog.Close();
     }
@@ -88,4 +139,6 @@
         settings.General.WarnAboutDuplicates = false;
         configService.SaveSettings(settings);
     }
+
+    public void Dispose() => closing.Cancel();
 }

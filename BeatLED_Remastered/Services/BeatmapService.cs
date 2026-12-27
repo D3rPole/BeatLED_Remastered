@@ -395,14 +395,7 @@ public class BeatmapService : IDisposable
     /// <param name="progress">Called with the number of checked maps and of all maps, from any thread.</param>
     public async Task<List<BeatmapInfo>> FindBoringMapsAsync(int minLightsPerMinute, Action<int, int> progress, CancellationToken ct)
     {
-        // The library may not be loaded yet, or the beatmap folder was changed in the settings since.
-        string directory = configService.GetSettings().General.BeatmapDirectory;
-        if (!Directory.Exists(directory))
-            throw new DirectoryNotFoundException("The beatmap directory does not exist.");
-        if (MainDirectory is null || !string.Equals(MainDirectory.DirectoryPath, Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)), StringComparison.OrdinalIgnoreCase))
-            await RefreshBeatmaps();
-
-        var maps = MainDirectory!.GetBeatmaps().ToList();
+        var maps = (await GetLibraryAsync()).GetBeatmaps().ToList();
         int known = maps.Count(map => map.Metadata is not null);
         progress(known, maps.Count);
         await Task.Run(() => metadataCache.LoadAsync(maps, done => progress(known + done, maps.Count), ct), ct);
@@ -410,6 +403,28 @@ public class BeatmapService : IDisposable
             .OrderBy(map => map.Metadata!.LightsPerMinute ?? 0)
             .ThenBy(map => map.Title)
             .ToList();
+    }
+
+    /// <summary>The library may not be loaded yet, or the beatmap folder was changed in the settings since.</summary>
+    private async Task<BeatmapList> GetLibraryAsync()
+    {
+        string directory = configService.GetSettings().General.BeatmapDirectory;
+        if (!Directory.Exists(directory))
+            throw new DirectoryNotFoundException("The beatmap directory does not exist.");
+        if (MainDirectory is null || !string.Equals(MainDirectory.DirectoryPath, Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)), StringComparison.OrdinalIgnoreCase))
+            await RefreshBeatmaps();
+        return MainDirectory!;
+    }
+
+    /// <summary>Looks for duplicates now, also if the popup after a refresh is switched off.</summary>
+    public async Task<List<DuplicateBeatmaps>> FindDuplicatesAsync(CancellationToken ct)
+    {
+        var library = await GetLibraryAsync();
+        return await Task.Run(async () =>
+        {
+            await hashCache.LoadHashesAsync(library.GetBeatmaps().ToList(), ct);
+            return DuplicateBeatmaps.Find(library, CurrentBeatmap?.BeatmapPath);
+        }, ct);
     }
 
     /// <summary>The user has seen the <see cref="Duplicates"/>. They are reported again after the next refresh.</summary>
