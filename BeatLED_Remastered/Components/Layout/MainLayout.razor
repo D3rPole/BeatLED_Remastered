@@ -19,8 +19,7 @@
         <BeatmapControlls />
         <DownloadQueue />
         <MudIconButton OnClick="PlayToggle" Icon="@(DeviceService.IsRunning ? Icons.Material.Filled.Stop : Icons.Material.Filled.PlayArrow)" aria-label="@(DeviceService.IsRunning ? "Stop effects" : "Start effects")" />
-        <MudIconButton Icon="@DarkLightModeButtonIcon" Color="Color.Inherit" OnClick="DarkModeToggle" aria-label="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")" />
-        <MudIconButton Icon="@Icons.Material.Filled.MoreVert" Color="Color.Inherit" Edge="Edge.End" />
+        <MudIconButton Icon="@DarkLightModeButtonIcon" Color="Color.Inherit" Edge="Edge.End" OnClick="DarkModeToggle" aria-label="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")" />
     </MudAppBar>
     <MudDrawer id="nav-drawer" @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
         <NavMenu />
