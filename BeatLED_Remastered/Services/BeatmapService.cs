@@ -12,7 +12,7 @@ namespace BeatLED_Remastered.Services;
 /// <summary>Which maps are listed, by their light events.</summary>
 public enum LightsFilter { All, WithLights, NotBoring }
 
-public class BeatmapService : IDisposable
+public class BeatmapService : IDisposable, IRingRotation
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
     private readonly ConfigService configService;

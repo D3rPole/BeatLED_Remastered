@@ -41,7 +41,7 @@ public class LaserFixtureMapping : BaseFixtureMapping
         this.beatmapEventType = beatmapEventType;
     }
 
-    public override void PrepareFrame(BaseFixture fixture, BeatmapService beatmapService)
+    public override void PrepareFrame(BaseFixture fixture, IRingRotation rings)
     {
         if (fixture is not LaserFixture laser)
             return;

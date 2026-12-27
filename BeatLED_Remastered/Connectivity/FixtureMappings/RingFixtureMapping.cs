@@ -56,7 +56,7 @@ public class RingFixtureMapping : BaseFixtureMapping
     }
 
     /// <summary>Moves the pattern forward to now: kicks on new ring rotation events, then coasts.</summary>
-    public override void PrepareFrame(BaseFixture fixture, BeatmapService beatmapService)
+    public override void PrepareFrame(BaseFixture fixture, IRingRotation rings)
     {
         lock (motionLock)
         {
@@ -77,13 +77,13 @@ public class RingFixtureMapping : BaseFixtureMapping
                 velocity *= decay;
 
                 // Kick once per new ring rotation event; the first call only takes over the current count.
-                int ringRotationCount = beatmapService.RingRotationCount;
+                int ringRotationCount = rings.RingRotationCount;
                 if (lastRingRotationCount < 0 || ringRotationCount < lastRingRotationCount)
                     lastRingRotationCount = ringRotationCount;
                 if (ringRotationCount > lastRingRotationCount)
                 {
                     lastRingRotationCount = ringRotationCount;
-                    velocity = KickSpeed * KickSign(beatmapService.LastRingDirection);
+                    velocity = KickSpeed * KickSign(rings.LastRingDirection);
                 }
             }
 
