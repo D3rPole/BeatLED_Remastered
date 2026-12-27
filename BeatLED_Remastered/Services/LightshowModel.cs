@@ -22,8 +22,7 @@ namespace BeatLED_Remastered.Services
     /// convolutions over time (kernel 3, growing gaps) and hears about the last ten seconds. The same sound always gives
     /// the same lights. How mappers do it differs a lot, so the network also knows some styles, of which one is chosen.
     /// <para>
-    /// The file is not part of the repository. Without it <see cref="Load"/> gives null, and the lightshow keeps to its
-    /// rules.
+    /// Without the file <see cref="Load"/> gives null, and the lightshow keeps to its rules.
     /// </para>
     /// </summary>
     public sealed class LightshowModel
