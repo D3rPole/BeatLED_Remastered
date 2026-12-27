@@ -4,6 +4,7 @@
 @inject BeatmapService beatmapService
 @inject BeatmapDownloadQueue downloadQueue
 @inject IDialogService DialogService
+@inject ConfigService configService
 @implements IDisposable
 
 <div class="beatmap-explorer">
@@ -307,6 +308,38 @@
 
     private static string FormatSpeed(double bytesPerSecond) => $"{bytesPerSecond / (1024d * 1024d):F1} MB/s";
 
+    private bool duplicatesOpen;
+
+    private async Task ShowDuplicatesAsync()
+    {
+        if (duplicatesOpen || disposed || beatmapService.Duplicates is not { } duplicates || !configService.GetSettings().General.WarnAboutDuplicates)
+            return;
+
+        duplicatesOpen = true;
+        try
+        {
+            var dialog = await DialogService.ShowAsync<DuplicateMapsDialog>("Duplicate beatmaps detected",
+                new DialogParameters<DuplicateMapsDialog> { { dialog => dialog.Duplicates, duplicates } },
+                new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false });
+            await dialog.Result;
+            beatmapService.DismissDuplicates();
+        }
+        finally
+        {
+            duplicatesOpen = false;
+        }
+        if (disposed)
+            return;
+
+        if (SelectedItem is BeatmapDirectoryItem { BeatmapInfo: { NotDownloaded: false } selected } && !Directory.Exists(selected.BeatmapPath))
+        {
+            SelectedItem = null;
+            await SelectedItemChanged.InvokeAsync(null);
+        }
+        // Deleting maps resets the list to all maps.
+        await FilterMaps();
+    }
+
     private void ToggleFilters()
     {
         showFilters = !showFilters;
@@ -369,6 +402,8 @@
             if (beatmapService.CurrentList is not null)
             {
                 await FilterMaps();
+                // Found while another page was open.
+                await ShowDuplicatesAsync();
                 return;
             }
             await beatmapService.RefreshBeatmaps();
@@ -383,6 +418,7 @@
         beatmapService.OnDirectoryChanged += BeatmapService_OnDirectoryChanged;
         beatmapService.OnRefreshStop += BeatmapService_OnChanged;
         beatmapService.OnMissingSongsFound += BeatmapService_OnChanged;
+        beatmapService.OnDuplicatesFound += BeatmapService_OnDuplicatesFound;
         beatmapService.OnBeatmapStartedPlaying += BeatmapService_OnChanged;
         beatmapService.OnBeatmapStoppedPlaying += BeatmapService_OnChanged;
         beatmapService.OnRefreshStart += BeatmapService_OnRefreshStart;
@@ -395,6 +431,8 @@
     {
         _ = InvokeAsync(StateHasChanged);
     }
+
+    private void BeatmapService_OnDuplicatesFound() => _ = InvokeAsync(ShowDuplicatesAsync);
 
     private void BeatmapService_OnDirectoryChanged() => _ = InvokeAsync(async () =>
     {
@@ -418,8 +456,12 @@
         _ = InvokeAsync(StateHasChanged);
     }
 
+    private bool disposed;
+
     public void Dispose()
     {
+        disposed = true;
+        beatmapService.OnDuplicatesFound -= BeatmapService_OnDuplicatesFound;
         beatmapService.OnDirectoryChanged -= BeatmapService_OnDirectoryChanged;
         beatmapService.OnRefreshStop -= BeatmapService_OnChanged;
         beatmapService.OnMissingSongsFound -= BeatmapService_OnChanged;

@@ -84,6 +84,7 @@ namespace BeatLED_Remastered.Services
                     stored.General.AutoBeatmapEffect = settings.General?.AutoBeatmapEffect ?? true;
                     stored.General.EnableOneClickDownloads = settings.General?.EnableOneClickDownloads ?? true;
                     stored.General.MinLightsPerMinute = settings.General?.MinLightsPerMinute ?? GeneralConfig.DefaultMinLightsPerMinute;
+                    stored.General.WarnAboutDuplicates = settings.General?.WarnAboutDuplicates ?? true;
                     stored.Audio.BufferSize = settings.Audio?.BufferSize ?? stored.Audio.BufferSize;
                     stored.Audio.CaptureDeviceId = settings.Audio?.CaptureDeviceId;
                     db.SaveChanges();

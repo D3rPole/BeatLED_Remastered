@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226202816_BeatmapMetadata";
+    public override string LastMigrationId => "20261227133056_WarnAboutDuplicates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -313,6 +313,11 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                             .ValueGeneratedOnAdd()
                             .HasColumnType("INTEGER")
                             .HasDefaultValue(20);
+
+                        b1.Property<bool>("WarnAboutDuplicates")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("INTEGER")
+                            .HasDefaultValue(true);
 
                         b1.HasKey("AppSettingsId");
 

@@ -1,0 +1,91 @@
+﻿@using BeatLED_Remastered.Services
+@using Color = MudBlazor.Color
+@inject BeatmapService beatmapService
+@inject ConfigService configService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        @if (deleting)
+        {
+            <MudText Class="mb-2">Removing @done of @total duplicates...</MudText>
+            <MudProgressLinear Value="@(total == 0 ? 0 : 100d * done / total)" Color="Color.Primary" />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                @(Duplicates.Count == 1 ? "This beatmap is" : $"These {Duplicates.Count} beatmaps are") in your library more than once.
+                "Remove duplicates" keeps one copy of each and moves the others to the recycle bin.
+            </MudText>
+            <div class="duplicate-maps bl-scroll">
+                <Virtualize Items="@Duplicates" Context="duplicate" ItemSize="56">
+                    <div class="duplicate-map">
+                        <div class="duplicate-map-title">
+                            <MudText Typo="Typo.body1" title="@string.Join("\n", duplicate.Copies.Select(map => map.BeatmapPath))">@duplicate.Keep.Title</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@duplicate.Keep.Artist | Mapped by @duplicate.Keep.Mapper</MudText>
+                        </div>
+                        <MudText Typo="Typo.body2" Class="duplicate-map-count">@duplicate.Copies.Count copies</MudText>
+                    </div>
+                </Virtualize>
+            </div>
+            <MudCheckBox T="bool" @bind-Value="dontShowAgain" Color="Color.Primary" Label="Don't show again" Class="mt-2" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteSweep" Disabled="deleting" OnClick="RemoveAsync">Remove duplicates</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="deleting" OnClick="Close">OK</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public List<DuplicateBeatmaps> Duplicates { get; set; } = [];
+
+    private bool dontShowAgain;
+    private bool deleting;
+    private int done;
+    private int total;
+
+    private async Task RemoveAsync()
+    {
+        deleting = true;
+        SaveChoice();
+        try
+        {
+            var (removed, failed) = await beatmapService.RemoveDuplicatesAsync(Duplicates, ReportProgress);
+            if (removed > 0)
+                Snackbar.Add($"{removed} {(removed == 1 ? "duplicate" : "duplicates")} moved to the recycle bin.", Severity.Success);
+            if (failed.Count > 0)
+                Snackbar.Add($"{failed.Count} duplicates could not be removed: {string.Join(", ", failed.Take(5).Select(map => map.Title))}", Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not remove the duplicates: {ex.Message}", Severity.Error);
+        }
+        MudDialog.Close();
+    }
+
+    private void ReportProgress(int count, int of) => _ = InvokeAsync(() =>
+    {
+        (done, total) = (count, of);
+        StateHasChanged();
+    });
+
+    private void Close()
+    {
+        SaveChoice();
+        MudDialog.Close();
+    }
+
+    private void SaveChoice()
+    {
+        if (!dontShowAgain)
+            return;
+        var settings = configService.GetSettings();
+        settings.General.WarnAboutDuplicates = false;
+        configService.SaveSettings(settings);
+    }
+}

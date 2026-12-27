@@ -60,6 +60,7 @@ namespace BeatLED_Remastered.Data
                     // Existing settings rows get the option switched on, like new installs.
                     general.Property(g => g.AutoBeatmapEffect).HasDefaultValue(true).HasSentinel(true);
                     general.Property(g => g.EnableOneClickDownloads).HasDefaultValue(true).HasSentinel(true);
+                    general.Property(g => g.WarnAboutDuplicates).HasDefaultValue(true).HasSentinel(true);
                     general.Property(g => g.MinLightsPerMinute).HasDefaultValue(GeneralConfig.DefaultMinLightsPerMinute)
                         .HasSentinel(GeneralConfig.DefaultMinLightsPerMinute);
                 });
