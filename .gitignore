@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Trained model of the Lightshow effect, learned from private maps
+BeatLED_Remastered/Models/lightshow.model

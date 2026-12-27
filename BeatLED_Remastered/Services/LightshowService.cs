@@ -4,10 +4,75 @@ using BeatLED_Remastered.Lighting;
 namespace BeatLED_Remastered.Services
 {
     /// <summary>
-    /// The live lightshow for the captured music, see <see cref="LightshowDirector"/>. Hands out its cues when they are
-    /// heard, the same ones to every segment. Starts listening when it is first requested.
+    /// The live lightshows for the captured music: one written by rules, one by a trained model. Starts listening when it
+    /// is first requested.
     /// </summary>
-    public sealed class LightshowService : IDisposable, IRingRotation
+    public sealed class LightshowService : IDisposable
+    {
+        private readonly AudioCaptureService capture;
+        private float[] mono = [];
+
+        /// <summary>The show that follows rules.</summary>
+        public LiveShow Rules { get; }
+        /// <summary>
+        /// The show of the trained model, null if the model is missing. Also runs while the segments show the other one, so
+        /// switching between them takes effect at once.
+        /// </summary>
+        public LiveShow? Learned { get; }
+
+        public LightshowService(AudioCaptureService capture)
+        {
+            this.capture = capture;
+            Rules = new LiveShow(capture, null);
+            if (LightshowModel.Installed is { } model)
+                Learned = new LiveShow(capture, model);
+            capture.AudioAhead += OnAudio;
+        }
+
+        private void OnAudio(AudioBlock block)
+        {
+            int length = block.Channels.Length == 0 ? 0 : block.Channels[0].Length;
+            if (block.SampleRate <= 0 || length == 0)
+                return;
+
+            if (mono.Length < length)
+                mono = new float[length];
+            for (int i = 0; i < length; i++)
+            {
+                float sum = 0;
+                foreach (var channel in block.Channels)
+                    sum += channel[i];
+                mono[i] = sum / block.Channels.Length;
+            }
+            Rules.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
+            if (Learned is { HasSegments: true })
+                Learned.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
+        }
+
+        /// <summary>
+        /// Tells which light groups a segment shows. The shows only use groups that some segment shows, or they would
+        /// light many hits where nobody sees them.
+        /// </summary>
+        public void SetVisibleGroups(object segment, int[] groups)
+        {
+            Rules.SetVisibleGroups(segment, groups);
+            Learned?.SetVisibleGroups(segment, groups);
+        }
+
+        public void RemoveSegment(object segment)
+        {
+            Rules.RemoveSegment(segment);
+            Learned?.RemoveSegment(segment);
+        }
+
+        public void Dispose() => capture.AudioAhead -= OnAudio;
+    }
+
+    /// <summary>
+    /// One live lightshow, see <see cref="LightshowDirector"/>. Hands out its cues when they are heard, the same ones to
+    /// every segment.
+    /// </summary>
+    public sealed class LiveShow : IRingRotation
     {
         /// <summary>Live, nothing is captured while no sound plays. After this long the next song may have started.</summary>
         private const double PauseSeconds = 1.5;
@@ -15,6 +80,7 @@ namespace BeatLED_Remastered.Services
         private const int KeptCues = 1000;
 
         private readonly AudioCaptureService capture;
+        private readonly LightshowModel? model;
         private readonly Lock sync = new();
 
         // Guarded by sync.
@@ -24,7 +90,6 @@ namespace BeatLED_Remastered.Services
         private long offset;
         private long nextPosition;
         private long lastAudio;
-        private float[] mono = [];
         /// <summary>Cues that are not heard yet, with positions of the capture. The number keeps the order of those due at the same time.</summary>
         private readonly PriorityQueue<LightCue, (long Position, long Number)> waiting = new();
         private long cueNumber;
@@ -38,10 +103,19 @@ namespace BeatLED_Remastered.Services
         public int RingRotationCount => ringRotationCount;
         public int? LastRingDirection => lastRingDirection;
 
-        public LightshowService(AudioCaptureService capture)
+        internal LiveShow(AudioCaptureService capture, LightshowModel? model)
         {
             this.capture = capture;
-            capture.AudioAhead += OnAudio;
+            this.model = model;
+        }
+
+        internal bool HasSegments
+        {
+            get
+            {
+                lock (sync)
+                    return visibleGroups.Count > 0;
+            }
         }
 
         /// <summary>Number of cues performed so far. New segments start from here, see <see cref="Read"/>.</summary>
@@ -89,11 +163,7 @@ namespace BeatLED_Remastered.Services
             }
         }
 
-        /// <summary>
-        /// Tells which light groups a segment shows. The show only uses groups that some segment shows, or it would
-        /// light many hits where nobody sees them.
-        /// </summary>
-        public void SetVisibleGroups(object segment, int[] groups)
+        internal void SetVisibleGroups(object segment, int[] groups)
         {
             lock (sync)
             {
@@ -102,7 +172,7 @@ namespace BeatLED_Remastered.Services
             }
         }
 
-        public void RemoveSegment(object segment)
+        internal void RemoveSegment(object segment)
         {
             lock (sync)
             {
@@ -117,45 +187,33 @@ namespace BeatLED_Remastered.Services
                 director.Groups = [.. visibleGroups.Values.SelectMany(groups => groups)];
         }
 
-        private void OnAudio(AudioBlock block)
+        /// <param name="position">Position of the capture at the start of this audio.</param>
+        internal void Process(ReadOnlySpan<float> audio, int newSampleRate, long position)
         {
-            int length = block.Channels.Length == 0 ? 0 : block.Channels[0].Length;
-            if (block.SampleRate <= 0 || length == 0)
-                return;
-
             lock (sync)
             {
                 // The positions start over when the capture is restarted.
-                if (director is null || block.SampleRate != sampleRate || block.Position < nextPosition)
+                if (director is null || newSampleRate != sampleRate || position < nextPosition)
                 {
-                    sampleRate = block.SampleRate;
+                    sampleRate = newSampleRate;
                     waiting.Clear();
-                    director = new LightshowDirector(sampleRate);
+                    director = new LightshowDirector(sampleRate) { Model = model };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
                     UpdateGroups();
                 }
-                else if (block.Position - nextPosition > PauseSeconds * sampleRate
+                else if (position - nextPosition > PauseSeconds * sampleRate
                     || Stopwatch.GetElapsedTime(lastAudio).TotalSeconds > PauseSeconds)
                 {
                     director.Pause();
                 }
-                offset = block.Position - director.Position;
-                nextPosition = block.Position + length;
+                offset = position - director.Position;
+                nextPosition = position + audio.Length;
                 lastAudio = Stopwatch.GetTimestamp();
-
-                if (mono.Length < length)
-                    mono = new float[length];
-                for (int i = 0; i < length; i++)
-                {
-                    float sum = 0;
-                    foreach (var channel in block.Channels)
-                        sum += channel[i];
-                    mono[i] = sum / block.Channels.Length;
-                }
-                director.Process(mono.AsSpan(0, length), capture.SecondsUntilHeard(nextPosition));
+                director.Process(audio, capture.SecondsUntilHeard(nextPosition));
+                // Nobody reads them while no segment shows this. They must not all come at once later.
+                while (waiting.TryPeek(out var cue, out _) && capture.SecondsUntilHeard(cue.Position) < -1)
+                    waiting.Dequeue();
             }
         }
-
-        public void Dispose() => capture.AudioAhead -= OnAudio;
     }
 }

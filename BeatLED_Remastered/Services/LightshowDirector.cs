@@ -36,8 +36,9 @@ namespace BeatLED_Remastered.Services
     /// It decides later than it listens if the sound is known early. Then it sees the first note of a triplet coming, and
     /// dims before a drop. Without look-ahead it lights each hit as soon as it is detected.
     /// </para>
+    /// <para>With a <see cref="Model"/>, that one decides instead when which group changes.</para>
     /// </summary>
-    public sealed class LightshowDirector
+    public sealed partial class LightshowDirector
     {
         public const int BackLights = 0, Rings = 1, LeftLaser = 2, RightLaser = 3, CenterLights = 4;
         public const int GroupCount = 5;
@@ -190,12 +191,14 @@ namespace BeatLED_Remastered.Services
             burstUntil = long.MinValue;
             ForgetPattern();
             (drumPlace, drumOffset, steadyVolume, loudBeat) = (default, 0, 0, double.NaN);
+            StopModel();
             StartSong();
         }
 
         /// <param name="secondsAhead">Time until the end of this audio is heard, 0 when listening live.</param>
         public void Process(ReadOnlySpan<float> audio, double secondsAhead)
         {
+            PrepareModel(secondsAhead);
             heard = Position + audio.Length - (long)(Math.Max(secondsAhead, 0) * sampleRate);
             int slice = sampleRate / 100;
             int levelInterval = sampleRate / LevelsPerSecond;
@@ -206,13 +209,17 @@ namespace BeatLED_Remastered.Services
                 beats.Process(part);
                 energy.Process(part);
                 hits.Process(part); // last, as a hit is placed on the current beat
+                features?.Process(part, beats, energy);
                 if (before / levelInterval != Position / levelInterval)
                     AddLevel();
             }
 
             double wait = Math.Clamp(secondsAhead - ReserveSeconds, 0, MaxWaitSeconds);
             isAhead = wait >= 0.3;
-            Decide(Position - (long)(wait * sampleRate));
+            if (runner is not null)
+                DecideFrames();
+            else
+                Decide(Position - (long)(wait * sampleRate));
         }
 
         /// <summary>Energy of the music at a position. As far as the sound is known, it does not lag behind.</summary>
@@ -299,6 +306,8 @@ namespace BeatLED_Remastered.Services
                 Burst(note.Position);
                 return;
             }
+            if (runner is not null)
+                return;
 
             if (isTriplet)
             {
@@ -436,7 +445,7 @@ namespace BeatLED_Remastered.Services
         /// </summary>
         private void FillBeats(long until)
         {
-            while (isSteady && isAhead && lastSteady is { } last && filledBeats < MaxFilledBeats)
+            while (runner is null && isSteady && isAhead && lastSteady is { } last && filledBeats < MaxFilledBeats)
             {
                 long next = last.Position + ToSamples(last.Period);
                 if (next + ToSamples(0.15 * last.Period) >= until)
@@ -648,6 +657,7 @@ namespace BeatLED_Remastered.Services
         {
             songSnare = PickWeighted(groups);
             NextLook();
+            PickStyle();
         }
 
         private int PickWeighted(int[] from)

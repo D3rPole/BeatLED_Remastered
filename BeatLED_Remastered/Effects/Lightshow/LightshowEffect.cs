@@ -27,6 +27,10 @@ namespace BeatLED_Remastered.Effects.Lightshow
         [EffectParameter]
         public string Environment { get { return field; } set { field = SetProperty(nameof(Environment), value); } }
 
+        /// <summary>Let the trained <see cref="LightshowModel"/> decide what is lit instead of the rules.</summary>
+        [EffectParameter]
+        public bool UseModel { get { return field; } set { field = SetProperty(nameof(UseModel), value); } }
+
         public override Type ConfigComponent => typeof(LightshowConfig);
         public override Type EffectInstance => typeof(LightshowInstance);
 
@@ -43,12 +47,14 @@ namespace BeatLED_Remastered.Effects.Lightshow
         {
             base.Initialize();
             Environment = DefaultEnvironment;
+            UseModel = false;
         }
 
         public override IEffectConfig Clone()
         {
             var clone = (LightshowEffect)base.Clone();
             clone.Environment = Environment;
+            clone.UseModel = UseModel;
             return clone;
         }
 
@@ -62,7 +68,8 @@ namespace BeatLED_Remastered.Effects.Lightshow
         /// <summary>Brightness at which a lamp stays on, see <see cref="Lamp"/>.</summary>
         private const float HeldBrightness = Lamp.DefaultBrightness;
 
-        private readonly LightshowService show = Program.Services.GetRequiredService<LightshowService>();
+        private readonly LightshowService shows = Program.Services.GetRequiredService<LightshowService>();
+        private LiveShow show;
         private readonly List<LightCue> cues = [];
         private long nextCue;
         private int drops;
@@ -84,10 +91,11 @@ namespace BeatLED_Remastered.Effects.Lightshow
 
         public LightshowInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
+            show = shows.Rules;
             nextCue = show.CueCount;
         }
 
-        public override void Dispose() => show.RemoveSegment(this);
+        public override void Dispose() => shows.RemoveSegment(this);
 
         protected override void UpdateSources(double deltaSeconds)
         {
@@ -95,6 +103,14 @@ namespace BeatLED_Remastered.Effects.Lightshow
             {
                 environment = Effect.Environment;
                 fixtures = EnvironmentItem.LoadFixtures(environment);
+            }
+
+            var wanted = Effect.UseModel && shows.Learned is { } learned ? learned : shows.Rules;
+            if (show != wanted)
+            {
+                show = wanted;
+                nextCue = show.CueCount;
+                dim = dimPerSecond = 0;
             }
 
             cues.Clear();
@@ -190,7 +206,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             if (groups.SequenceEqual(visibleGroups))
                 return;
             visibleGroups = groups;
-            show.SetVisibleGroups(this, groups);
+            shows.SetVisibleGroups(this, groups);
         }
 
         /// <summary>Some environments have more than the five usual groups. These follow the laser on their side.</summary>

@@ -27,6 +27,13 @@
 	  <ProjectReference Include="..\BeatmapPlayer\BeatmapPlayer.csproj" />
 	</ItemGroup>
 
+	<!-- The trained model of the Lightshow effect. Works without it, too. -->
+	<ItemGroup Condition="Exists('Models\lightshow.model')">
+		<Content Include="Models\lightshow.model">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
 	<ItemGroup>
 		<Content Update="wwwroot\helpers.txt">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
