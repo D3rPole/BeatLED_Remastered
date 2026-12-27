@@ -14,10 +14,7 @@ public class LaserFixture : BaseFixture
     {
         if (Type == beatmapEvent.Type)
         {
-            foreach (var lamp in Lamps)
-            {
-                lamp.ApplyEvent(beatmapEvent);
-            }
+            ApplyToLamps(beatmapEvent);
             return;
         }
         if (speedEvent == beatmapEvent.Type)
