@@ -1,0 +1,29 @@
+﻿.duplicate-maps {
+    --bl-bleed: 24px;
+    max-height: min(336px, 45vh);
+    margin-top: var(--bl-gap-md);
+}
+
+.duplicate-map {
+    display: flex;
+    align-items: center;
+    gap: var(--bl-gap-sm);
+    height: 56px;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+.duplicate-map-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.duplicate-map-title ::deep .mud-typography {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.duplicate-map ::deep .duplicate-map-count {
+    flex: 0 0 auto;
+}

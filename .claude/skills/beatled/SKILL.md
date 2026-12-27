@@ -152,6 +152,10 @@ Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 
 
 The same map can be in the library in two folders, or twice in a playlist, so a hash or BeatSaver id does not identify a list entry. Never use one as `@key` (duplicate keys end the circuit and the page freezes), and address the rotation (`CurrentPlaylist`) by position.
 
+The same background check (`BeatmapService.CheckLibraryAsync`) looks for duplicates (`DuplicateBeatmaps`: same hash, not only same id) and the Beatmaps page shows `DuplicateMapsDialog` once per refresh, unless `GeneralConfig.WarnAboutDuplicates` is off. Maps behind linked folders (BSManager makes them) are never duplicates: deleting one would delete the only copy.
+
+Lists of maps must use `Virtualize`: a library can have 5,000 maps with 2 GB of covers, and covers go to the browser as text.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.

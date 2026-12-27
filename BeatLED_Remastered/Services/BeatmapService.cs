@@ -28,6 +28,8 @@ public class BeatmapService : IDisposable
     public event Action OnRefreshStop;
     /// <summary><see cref="MissingPlaylistSongs"/> is known after a refresh. Raised on any thread.</summary>
     public event Action? OnMissingSongsFound;
+    /// <summary><see cref="Duplicates"/> is known after a refresh, and there are some. Raised on any thread.</summary>
+    public event Action? OnDuplicatesFound;
     public event Action OnBeatmapStartedPlaying;
     public event Action OnBeatmapStoppedPlaying;
     /// <summary>Playback paused (true) or resumed (false) through <see cref="PauseBeatmap"/>.</summary>
@@ -42,6 +44,8 @@ public class BeatmapService : IDisposable
     public BeatmapList? DisplayedList { get; private set; }
     /// <summary>Songs of all playlists that are not in the library. Null until they are known, shortly after a refresh.</summary>
     public IReadOnlyList<BeatmapInfo>? MissingPlaylistSongs { get; private set; }
+    /// <summary>Maps found several times after the last refresh, until the user has seen them. Null if there is nothing to tell.</summary>
+    public List<DuplicateBeatmaps>? Duplicates { get; private set; }
     public bool Refreshing { get; private set; }
     private int loadedBeatmaps;
     public int LoadedBeatmaps => Volatile.Read(ref loadedBeatmaps);
@@ -237,6 +241,7 @@ public class BeatmapService : IDisposable
         TotalBeatmaps = 0;
         missingSongsSearch?.Cancel();
         MissingPlaylistSongs = null;
+        Duplicates = null;
         OnRefreshStart?.Invoke();
         CurrentList = MainDirectory;
         try
@@ -254,7 +259,7 @@ public class BeatmapService : IDisposable
             OnDirectoryChanged?.Invoke();
             missingSongsSearch = new CancellationTokenSource();
             var (library, ct) = (MainDirectory, missingSongsSearch.Token);
-            _ = Task.Run(() => FindMissingSongsAsync(library, ct));
+            _ = Task.Run(() => CheckLibraryAsync(library, ct));
         }
         finally
         {
@@ -268,15 +273,13 @@ public class BeatmapService : IDisposable
     private CancellationTokenSource? missingSongsSearch;
 
     /// <summary>
-    /// Runs in the background after a refresh. Playlists name maps by hash, and hashing a whole library for the first
-    /// time takes half a minute or more.
+    /// Runs in the background after a refresh. Missing songs of playlists and duplicates are found by hash, and hashing a
+    /// whole library for the first time takes half a minute or more.
     /// </summary>
-    private async Task FindMissingSongsAsync(BeatmapList library, CancellationToken ct)
+    private async Task CheckLibraryAsync(BeatmapList library, CancellationToken ct)
     {
         try
         {
-            if (!library.GetPlaylists().Any())
-                return;
             await hashCache.LoadHashesAsync(library.GetBeatmaps().ToList(), ct);
 
             // Under the lock, or a map that finishes downloading right now would stay in the list.
@@ -285,12 +288,15 @@ public class BeatmapService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 MissingPlaylistSongs = library.FindMissingPlaylistSongs();
+                Duplicates = DuplicateBeatmaps.Find(library, CurrentBeatmap?.BeatmapPath) is { Count: > 0 } found ? found : null;
             }
             finally
             {
                 libraryLock.Release();
             }
             OnMissingSongsFound?.Invoke();
+            if (Duplicates is not null)
+                OnDuplicatesFound?.Invoke();
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -298,7 +304,7 @@ public class BeatmapService : IDisposable
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not check the playlists for missing songs.");
+            logger.LogError(ex, "Could not check the library for missing songs and duplicates.");
         }
     }
 
@@ -406,6 +412,28 @@ public class BeatmapService : IDisposable
             .ToList();
     }
 
+    /// <summary>The user has seen the <see cref="Duplicates"/>. They are reported again after the next refresh.</summary>
+    public void DismissDuplicates() => Duplicates = null;
+
+    /// <summary>Keeps one copy of each map and moves the others to the recycle bin.</summary>
+    /// <param name="progress">Called with the number of finished copies and of all copies.</param>
+    public async Task<(int Removed, List<BeatmapInfo> Failed)> RemoveDuplicatesAsync(IEnumerable<DuplicateBeatmaps> duplicates, Action<int, int> progress)
+    {
+        if (MainDirectory is not { } library)
+            return (0, []);
+
+        // Looks again: since the popup opened, a copy may have been deleted or another one started to play.
+        var hashes = duplicates.Select(duplicate => duplicate.Hash).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var extra = await Task.Run(() => DuplicateBeatmaps.Find(library, CurrentBeatmap?.BeatmapPath)
+            .Where(duplicate => hashes.Contains(duplicate.Hash))
+            .SelectMany(duplicate => duplicate.Extra)
+            .ToList());
+        if (extra.Count == 0)
+            return (0, []);
+        var failed = await DeleteMapsAsync(extra, count => progress(count, extra.Count));
+        return (extra.Count - failed.Count, failed);
+    }
+
     /// <summary>Moves the folders of maps to the recycle bin and takes the maps out of the library.</summary>
     /// <returns>The maps that could not be deleted.</returns>
     public async Task<List<BeatmapInfo>> DeleteMapsAsync(IReadOnlyCollection<BeatmapInfo> maps, Action<int> progress)
@@ -467,12 +495,16 @@ public class BeatmapService : IDisposable
 
     private void RemoveFromQueue(List<BeatmapInfo> deleted)
     {
-        if (CurrentPlaylist is not { } playlist || !playlist.Any(deleted.Contains))
+        // By folder: another copy of the map stays, and after a refresh the queue still has the old objects.
+        var paths = deleted.Select(map => map.BeatmapPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (CurrentPlaylist is not { } playlist || !playlist.Any(IsDeleted))
             return;
-        BeatmapInfo? current = CurrentPlaylistIndex >= 0 ? playlist[CurrentPlaylistIndex] : null;
-        var remaining = playlist.Where(map => !deleted.Contains(map)).ToList();
-        CurrentPlaylist = remaining;
-        index = current is null ? -1 : remaining.IndexOf(current);
+        int current = CurrentPlaylistIndex;
+        int newIndex = current < 0 || IsDeleted(playlist[current]) ? -1 : playlist.Take(current).Count(map => !IsDeleted(map));
+        CurrentPlaylist = playlist.Where(map => !IsDeleted(map)).ToList();
+        index = newIndex;
+
+        bool IsDeleted(BeatmapInfo map) => paths.Contains(map.BeatmapPath);
     }
 
     public void InitializeScene(string Environment)
