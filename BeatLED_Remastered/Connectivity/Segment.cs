@@ -40,11 +40,11 @@ namespace BeatLED_Remastered.Connectivity
             get;
             set
             {
-                if (ReferenceEquals(field, value))
-                    return;
-
-                field?.Dispose();
-                field = value;
+                // The render loop and the UI can replace the instance at the same time. The exchange hands each old
+                // instance to exactly one of them, so it is disposed once and none is left listening to the audio.
+                var previous = Interlocked.Exchange(ref field, value);
+                if (!ReferenceEquals(previous, value))
+                    previous?.Dispose();
             }
         }
     }
