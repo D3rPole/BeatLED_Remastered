@@ -150,6 +150,8 @@ If the app is running, its debug files are locked: create migrations with `dotne
 
 Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 maps). `BeatmapHashCache` stores the hashes (table `BeatmapHashes`) under the same kind of fingerprint as the metadata. After each refresh `BeatmapService` loads them in the background and then sets `MissingPlaylistSongs`, which is null until then. Do not call `FindMissingPlaylistSongs` from the UI. If the calculation of the hash changes, empty the table in a migration.
 
+The same map can be in the library in two folders, or twice in a playlist, so a hash or BeatSaver id does not identify a list entry. Never use one as `@key` (duplicate keys end the circuit and the page freezes), and address the rotation (`CurrentPlaylist`) by position.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.

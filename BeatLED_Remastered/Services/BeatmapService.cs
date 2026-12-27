@@ -552,18 +552,25 @@ public class BeatmapService : IDisposable
             fromIndex == toIndex)
             return;
 
-        BeatmapInfo? currentBeatmap = CurrentPlaylistIndex >= 0 ? playlist[CurrentPlaylistIndex] : null;
         BeatmapInfo movedBeatmap = playlist[fromIndex];
         playlist.RemoveAt(fromIndex);
         playlist.Insert(toIndex, movedBeatmap);
-        index = currentBeatmap is null ? -1 : playlist.IndexOf(currentBeatmap);
+        // Follows the position, not the map: the same map can be in the rotation more than once.
+        if (index == fromIndex)
+            index = toIndex;
+        else if (fromIndex < index && index <= toIndex)
+            index--;
+        else if (toIndex <= index && index < fromIndex)
+            index++;
     }
 
-    public async Task PlayPlaylistItemAsync(BeatmapInfo beatmapInfo)
+    /// <param name="targetIndex">Position in <see cref="CurrentPlaylist"/>, as the same map can be in it more than once.</param>
+    public async Task PlayPlaylistItemAsync(int targetIndex)
     {
-        if (CurrentPlaylist is not { } playlist || !playlist.Contains(beatmapInfo))
+        if (CurrentPlaylist is not { } playlist || targetIndex < 0 || targetIndex >= playlist.Count)
             return;
 
+        var beatmapInfo = playlist[targetIndex];
         var difficulty = beatmapInfo.Difficulties?.FirstOrDefault();
         if (difficulty is null)
         {
@@ -578,8 +585,12 @@ public class BeatmapService : IDisposable
             return;
         }
 
-        int targetIndex = playlist.IndexOf(beatmapInfo);
-        if (!ReferenceEquals(CurrentPlaylist, playlist) || targetIndex < 0)
+        // The rotation may have been changed while the map was parsed.
+        if (!ReferenceEquals(CurrentPlaylist, playlist))
+            return;
+        if (targetIndex >= playlist.Count || !ReferenceEquals(playlist[targetIndex], beatmapInfo))
+            targetIndex = playlist.FindIndex(map => ReferenceEquals(map, beatmapInfo));
+        if (targetIndex < 0)
             return;
 
         InitializeScene(beatmapInfo.EnvironmentName);
@@ -599,7 +610,10 @@ public class BeatmapService : IDisposable
                 CurrentPlaylist.Add(beatmapDirectoryItem.BeatmapInfo);
             }
         }
-        index = CurrentPlaylist.FindIndex(i => beatmap.BeatmapInfo.Hash == i.Hash);
+        // The chosen copy first: the library can hold the same map in two folders.
+        index = CurrentPlaylist.FindIndex(i => ReferenceEquals(i, beatmap.BeatmapInfo));
+        if (index < 0)
+            index = CurrentPlaylist.FindIndex(i => beatmap.BeatmapInfo.Hash == i.Hash);
     }
 
     public async Task PlayNextBeatmap()
