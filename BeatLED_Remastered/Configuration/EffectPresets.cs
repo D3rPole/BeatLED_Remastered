@@ -21,6 +21,9 @@ namespace BeatLED_Remastered.Configuration
             /// <summary>Presets are listed in creation order.</summary>
             public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+            /// <summary>The built-in preset with the settings of a new effect. It is not stored and cannot be changed.</summary>
+            public bool IsDefault => Id == DefaultPresetId;
+
             public override bool Equals(object obj)
             {
                 if (obj is Preset other)
@@ -30,6 +33,8 @@ namespace BeatLED_Remastered.Configuration
 
             public override int GetHashCode() => Id.GetHashCode();
         }
+
+        private static readonly Guid DefaultPresetId = new("6f0d3f0e-5a0b-4c39-9d5e-2b1c7a8e4d10");
 
         private static readonly JsonSerializerSettings parameterSettings = new()
         {
@@ -59,26 +64,42 @@ namespace BeatLED_Remastered.Configuration
             return preset;
         }
 
-        public List<Preset> GetPresets(string effectName)
+        /// <summary>The presets for the type of the effect: the built-in default first, then the saved ones.</summary>
+        public List<Preset> GetPresets(IEffectConfig effect)
         {
+            string effectType = effect.GetType().Name;
             using var db = dbFactory.CreateDbContext();
-            return db.EffectPresets.AsNoTracking()
-                .Where(p => p.EffectType == effectName)
-                .OrderBy(p => p.CreatedAt)
-                .ToList();
+            return [CreateDefaultPreset(effect), .. db.EffectPresets.AsNoTracking()
+                .Where(p => p.EffectType == effectType)
+                .OrderBy(p => p.CreatedAt)];
         }
+
+        /// <summary>Takes the values from a new effect, so they always match its Initialize().</summary>
+        private static Preset CreateDefaultPreset(IEffectConfig effect) => new()
+        {
+            Id = DefaultPresetId,
+            EffectType = effect.GetType().Name,
+            Name = "Default",
+            JsonData = JsonConvert.SerializeObject(Activator.CreateInstance(effect.GetType()), parameterSettings)
+        };
+
+        /// <summary>Whether the effect has exactly the settings of the preset.</summary>
+        public bool Matches(IEffectConfig effect, Preset preset) =>
+            JsonConvert.SerializeObject(effect, parameterSettings) == preset.JsonData;
 
         public bool PopulateEffect(IEffectConfig effect, Preset preset)
         {
             if (effect is null || preset is null || string.IsNullOrEmpty(preset.JsonData))
                 return false;
             JsonConvert.PopulateObject(preset.JsonData, effect, parameterSettings);
+            // Colors are changed in place, which raises no event by itself.
+            (effect as BaseEffect)?.TriggerChange();
             return true;
         }
 
         public bool OverridePreset(IEffectConfig effect, Preset preset)
         {
-            if (effect is null || preset is null)
+            if (effect is null || preset is null || preset.IsDefault)
                 return false;
 
             using var db = dbFactory.CreateDbContext();

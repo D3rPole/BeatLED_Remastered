@@ -120,6 +120,8 @@ Beat effects also show the detected tempo. Give them a few seconds to find a ste
 
 To keep your settings, change something, type a name at the top of **Effect settings** and click the save icon. The preset is then in the list for that effect. To update it, select it, change the settings and save again.
 
+**Default** is in the list of every effect and brings back its original settings. It cannot be changed: if you change something after selecting it, you can save that as a new preset.
+
 ## Beat Saber maps
 
 ### 1. Choose a folder
