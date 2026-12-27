@@ -55,6 +55,10 @@
                     Download missing songs of all playlists (@missing.Count)
                 </MudButton>
             }
+            else if (beatmapService.MissingPlaylistSongs is null)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Checking which songs are missing...</MudText>
+            }
         </div>
         <div class="local-playlists-list bl-scroll">
             @if (shown.Count == 0)

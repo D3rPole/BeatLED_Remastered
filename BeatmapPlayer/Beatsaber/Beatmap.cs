@@ -39,6 +39,12 @@ public class BeatmapInfo
         }
     }
 
+    /// <summary>
+    /// The folder is named like a download from BeatSaver, "1a2b3 (Title - Mapper)" or "1a2b3 Title", so <see cref="Key"/> is its id there.
+    /// Any other folder also has a key, which is just the first word of its name.
+    /// </summary>
+    public bool HasBeatSaverId => System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(BeatmapPath), @"^([0-9a-fA-F]+( \(|$)|(?=[a-fA-F]*[0-9])[0-9a-fA-F]{4,6} )");
+
     /// <summary>Takes over a <see cref="Hash"/> that was calculated earlier, as calculating it reads all files of the map.</summary>
     public void SetHash(string hash) => this.hash = hash;
 

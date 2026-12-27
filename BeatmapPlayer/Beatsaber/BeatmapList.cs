@@ -130,23 +130,36 @@ namespace BeatmapPlayer.Beatsaber
             _ => Enumerable.Empty<(BeatmapPlaylist, BeatmapList)>()
         });
 
-        /// <summary>Songs of a playlist that are not in the library. Only reliable once the hashes of the maps are known.</summary>
-        public int CountMissingSongs(BeatmapPlaylist playlist) => (playlist.songs ?? [])
-            .Count(song => song is not null && FindDownloaded(song) is null && CreateMissing(song).Key.Length > 0);
+        /// <summary>Number of songs of a playlist that are not in the library, by the same rules as <see cref="FindMissingPlaylistSongs"/>.</summary>
+        public int CountMissingSongs(BeatmapPlaylist playlist) => (playlist.songs ?? []).Count(song => FindMissing(song) is not null);
+
+        /// <summary>Null if the song is in the library, is one of the game itself, or cannot be looked up yet.</summary>
+        private BeatmapInfo? FindMissing(PlaylistItem? song)
+        {
+            if (song is null || FindDownloaded(song) is not null)
+                return null;
+            // Can only be found by hash, so it may belong to a map that has none yet.
+            if (string.IsNullOrWhiteSpace(song.key) && !Root.beatmapHashesIndexed)
+                return null;
+            // Without key and hash it is a song of the game itself.
+            return CreateMissing(song) is { Key.Length: > 0 } missing ? missing : null;
+        }
 
         /// <summary>
-        /// Songs of all playlists that are not in the library, each one once. Hashes all maps that
-        /// have no hash yet the first time, which can take a while.
+        /// Songs of all playlists that are not in the library, each one once.
         /// </summary>
-        public List<BeatmapInfo> FindMissingPlaylistSongs()
+        /// <param name="calculateHashes">
+        /// Hashes all maps that have no hash yet, which can take a while. Without it, songs are found by their BeatSaver id
+        /// and the known hashes, and songs that a playlist names only by hash are left out.
+        /// </param>
+        public List<BeatmapInfo> FindMissingPlaylistSongs(bool calculateHashes = true)
         {
-            EnsureBeatmapHashIndex();
+            EnsureBeatmapHashIndex(calculateHashes);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var missing = new List<BeatmapInfo>();
             foreach (var song in GetPlaylists().SelectMany(playlist => playlist.songs ?? []))
             {
-                // Without key and hash it is a song of the game itself.
-                if (song is null || FindDownloaded(song) is not null || CreateMissing(song) is not { Key.Length: > 0 } info)
+                if (FindMissing(song) is not { } info)
                     continue;
                 bool isNewKey = seen.Add(info.Key);
                 bool isNewHash = info.MissingHash.Length == 0 || info.MissingHash == info.Key || seen.Add(info.MissingHash);
@@ -396,6 +409,8 @@ namespace BeatmapPlayer.Beatsaber
             RemoveFromIndex(BeatmapsByKey, replaced);
             // The index of the hashes is made anew when it is needed.
             beatmapHashesIndexed = false;
+            // The new versions can be found at once, by id.
+            EnsureBeatmapHashIndex(calculateHashes: false);
         }
 
         /// <summary>Like <see cref="ReplaceMaps"/>, but only for the lists. Use it for a filtered copy.</summary>
@@ -460,12 +475,11 @@ namespace BeatmapPlayer.Beatsaber
             return null;
         }
 
+        private BeatmapList Root => ParentList?.Root ?? this;
+
         private void EnsureBeatmapHashIndex(bool calculateHashes = true)
         {
-            BeatmapList root = this;
-            while (root.ParentList is not null)
-                root = root.ParentList;
-
+            BeatmapList root = Root;
             if (root.beatmapHashesIndexed)
                 return;
 

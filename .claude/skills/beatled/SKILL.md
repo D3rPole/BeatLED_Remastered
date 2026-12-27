@@ -170,7 +170,7 @@ If the app is running, its debug files are locked: create migrations with `dotne
 
 ## Hashes of the maps
 
-Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 maps). `BeatmapHashCache` stores the hashes (table `BeatmapHashes`) under the same kind of fingerprint as the metadata. After each refresh `BeatmapService` loads them in the background and then sets `MissingPlaylistSongs`, which is null until then. Do not call `FindMissingPlaylistSongs` from the UI. If the calculation of the hash changes, empty the table in a migration.
+Playlists name maps by hash, and hashing reads all files of a map (35 s for 600 maps). `BeatmapHashCache` stores the hashes (table `BeatmapHashes`) under the same kind of fingerprint as the metadata. After each refresh `BeatmapService` loads them in the background, which takes very long on a network drive with many new maps. So `MissingPlaylistSongs` (null at first) is set early from the BeatSaver ids in the folder names, after hashing only the maps in other folders, and again once all hashes are known. Nothing the user waits for may depend on all hashes. Do not call `FindMissingPlaylistSongs` from the UI. If the calculation of the hash changes, empty the table in a migration.
 
 The same map can be in the library in two folders, or twice in a playlist, so a hash or BeatSaver id does not identify a list entry. Never use one as `@key` (duplicate keys end the circuit and the page freezes), and address the rotation (`CurrentPlaylist`) by position.
 
