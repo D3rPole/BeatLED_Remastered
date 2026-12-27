@@ -14,29 +14,33 @@
         {
             <MudPaper Class="player-queue" Elevation="12" Style="background-color: var(--mud-palette-surface, #17263d);">
                 <MudText Typo="Typo.subtitle2" Class="player-queue-title">Current rotation</MudText>
-                @foreach (var (song, songIndex) in playlist.Select((song, index) => (song, index)))
-                {
-                    // No key per song: the same map can be in the rotation more than once, and duplicate keys end the circuit.
-                    var isCurrentlyPlaying = songIndex == beatmapService.CurrentPlaylistIndex;
-                    <div class="player-queue-song @(isCurrentlyPlaying ? "player-queue-current" : string.Empty)"
-                         draggable="true"
-                         @ondragstart="() => StartDragging(songIndex)"
-                         @ondragover:preventDefault
-                         @ondrop="() => DropSong(songIndex)"
-                         @ondragend="EndDragging"
-                         @onclick="() => PlayQueuedSong(songIndex)">
-                        <MudImage Src="@($"data:image/png;base64,{song.ThumbnailBase64}")" Alt="" Class="player-queue-cover" />
-                        <div class="player-queue-meta">
-                            <MudText Typo="Typo.body2" Class="mud-typography-nowrap">@song.Title</MudText>
-                            <MudText Typo="Typo.caption" Class="mud-typography-nowrap">@song.Artist</MudText>
+                @* Only the visible songs: the covers of a whole library are gigabytes, and the list would never open. *@
+                <Virtualize Items="@GetQueueRows(playlist.Count)" Context="songIndex" ItemSize="56" OverscanCount="4">
+                    @if (songIndex < playlist.Count)
+                    {
+                        var song = playlist[songIndex];
+                        // No key per song: the same map can be in the rotation more than once, and duplicate keys end the circuit.
+                        var isCurrentlyPlaying = songIndex == beatmapService.CurrentPlaylistIndex;
+                        <div class="player-queue-song @(isCurrentlyPlaying ? "player-queue-current" : string.Empty)"
+                             draggable="true"
+                             @ondragstart="() => StartDragging(songIndex)"
+                             @ondragover:preventDefault
+                             @ondrop="() => DropSong(songIndex)"
+                             @ondragend="EndDragging"
+                             @onclick="() => PlayQueuedSong(songIndex)">
+                            <MudImage Src="@($"data:image/png;base64,{song.ThumbnailBase64}")" Alt="" Class="player-queue-cover" />
+                            <div class="player-queue-meta">
+                                <MudText Typo="Typo.body2" Class="mud-typography-nowrap">@song.Title</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-typography-nowrap">@song.Artist</MudText>
+                            </div>
+                            @if (isCurrentlyPlaying)
+                            {
+                                <span class="player-queue-playing-badge">Now playing</span>
+                            }
+                            <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Class="player-queue-drag" />
                         </div>
-                        @if (isCurrentlyPlaying)
-                        {
-                            <span class="player-queue-playing-badge">Now playing</span>
-                        }
-                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Class="player-queue-drag" />
-                    </div>
-                }
+                    }
+                </Virtualize>
             </MudPaper>
         }
     </div>
@@ -128,6 +132,16 @@
     private bool isHolding;
     private bool queueOpen;
     private int? draggedSongIndex;
+
+    private List<int> queueRows = [];
+
+    /// <summary>The positions in the rotation. They stay unique if a map is in it more than once.</summary>
+    private List<int> GetQueueRows(int count)
+    {
+        if (queueRows.Count != count)
+            queueRows = [.. Enumerable.Range(0, count)];
+        return queueRows;
+    }
 
     private void ToggleQueue() => queueOpen = !queueOpen;
 
