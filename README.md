@@ -96,7 +96,7 @@ The icons in the list show what an effect follows: the sound (bars), the beat (h
 | Stardust | Treble scatters stars over a bass glow |
 | BeatBlink | Blinks on every beat |
 | Dancefloor | Disco tiles that change on every beat |
-| Helix | A twisted strand that glides in calm parts and flicks with the beat in intense ones |
+| Helix | A twisted strand that floats slowly in calm parts and flicks with the beat in intense ones |
 | Juggler | Balls that land exactly on the beat |
 | Stacker | Stacks a block per beat until the tower bursts |
 | Fireworks | Rockets that burst on the beat |
