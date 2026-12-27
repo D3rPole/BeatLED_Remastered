@@ -1,0 +1,30 @@
+﻿@using System.Globalization
+@using BeatLED_Remastered.Services
+@using MudBlazor
+@implements IDisposable
+@inject EnergyService EnergyService
+@* Live energy of the song, with a small line at every energy in Marks. *@
+<div class="d-flex align-center gap-2" title="Energy of the song right now">
+    <MudIcon Icon="@Icons.Material.Filled.LocalFireDepartment" Size="Size.Small" Color="MudBlazor.Color.Warning" aria-label="Energy" />
+    <div class="meter">
+        <MudProgressLinear Color="MudBlazor.Color.Warning" Rounded="true" Size="Size.Medium" Value="@(EnergyService.Energy * 100)" />
+        @foreach (double mark in Marks)
+        {
+            <div class="mark" style="@string.Create(CultureInfo.InvariantCulture, $"left:{mark * 100:F2}%")" aria-hidden="true"></div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Energies (0..1) at which something happens.</summary>
+    [Parameter] public IReadOnlyList<double> Marks { get; set; } = [];
+    private Timer? refresh;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            refresh = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, 200, 200);
+    }
+
+    public void Dispose() => refresh?.Dispose();
+}

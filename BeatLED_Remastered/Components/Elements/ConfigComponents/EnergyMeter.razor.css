@@ -1,0 +1,16 @@
+﻿.meter {
+    position: relative; /* the anchor for the marks */
+    flex-grow: 1;
+}
+
+/* A little higher than the bar, so it shows on the filled and on the empty part. */
+.mark {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--mud-palette-text-primary);
+    pointer-events: none;
+}

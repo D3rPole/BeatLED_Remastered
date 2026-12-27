@@ -44,6 +44,27 @@ namespace BeatLED_Remastered.Effects
         public double GetDrive(double energy) =>
             Math.Max(1 + Math.Clamp(EnergyAmount, 0, 1) * (2 * Stretch(energy) - 1), 0.15);
 
+        /// <summary>
+        /// Values of the drive at which the effect starts or stops doing something, shown as lines on the energy
+        /// meter. Leave it empty if the effect only gets gradually stronger.
+        /// </summary>
+        protected virtual IEnumerable<double> DriveMarks => [];
+
+        /// <summary>
+        /// The energies at which <see cref="GetDrive"/> reaches the <see cref="DriveMarks"/>. Marks which it never
+        /// reaches with the current <see cref="EnergyAmount"/> are left out.
+        /// </summary>
+        public IReadOnlyList<double> GetEnergyMarks()
+        {
+            double amount = Math.Clamp(EnergyAmount, 0, 1);
+            if (amount == 0)
+                return [];
+            return [.. DriveMarks
+                .Select(drive => ((drive - 1) / amount + 1) / 2)
+                .Where(level => level is >= 0 and <= 1)
+                .Select(Unstretch)];
+        }
+
         /// <summary>Brightness for an energy. Usual parts are dimmed too, which leaves room for the intense ones.</summary>
         public double GetLight(double energy)
         {
@@ -55,11 +76,14 @@ namespace BeatLED_Remastered.Effects
         /// Spreads the energy over the whole range. Measured on 40 songs: half of the time it is between 0.55 and
         /// 0.77, intense parts reach 0.85 and calm ones go far down. So there is less room above the middle.
         /// </summary>
-        private static double Stretch(double energy)
-        {
-            const double Middle = 0.6;
-            return Math.Clamp(0.5 + (energy > Middle ? 2 : 1) * (energy - Middle), 0, 1);
-        }
+        private static double Stretch(double energy) =>
+            Math.Clamp(0.5 + (energy > Middle ? StretchAbove : 1) * (energy - Middle), 0, 1);
+
+        /// <summary>The energy for a level from <see cref="Stretch"/>.</summary>
+        private static double Unstretch(double level) => Middle + (level - 0.5) / (level > 0.5 ? StretchAbove : 1);
+
+        private const double Middle = 0.6;
+        private const double StretchAbove = 2;
 
         /// <summary>The color stops a new effect starts with.</summary>
         protected abstract ColorSpectrumLine[] DefaultColors { get; }
