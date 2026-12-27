@@ -15,6 +15,13 @@ namespace BeatLED_Remastered.Effects.Stacker
         [EffectParameter]
         public int Blocks { get { return field; } set { field = SetProperty(nameof(Blocks), value); } }
 
+        /// <summary>Segment lengths a block falls per beat in usual parts.</summary>
+        internal const double UsualSpeed = 1.25;
+        /// <summary>At least 1, so that a block can cross the whole segment within its beat.</summary>
+        internal const double SlowestSpeed = 1;
+        /// <summary>Blocks fall faster from here on.</summary>
+        protected override IEnumerable<double> DriveMarks => [SlowestSpeed / UsualSpeed];
+
         public override Type ConfigComponent => typeof(StackerConfig);
         public override Type EffectInstance => typeof(StackerInstance);
         protected override ColorSpectrumLine[] DefaultColors =>
@@ -29,11 +36,8 @@ namespace BeatLED_Remastered.Effects.Stacker
 
     public class StackerInstance : BeatEffectInstance<StackerEffect>
     {
-        /// <summary>Segment lengths a block falls per beat in usual parts.</summary>
-        private const double UsualSpeed = 1.25;
-
-        // Same for every height of the stack. At least 1, so that a block can cross the whole segment within its beat.
-        private double speed = UsualSpeed;
+        // Same for every height of the stack.
+        private double speed = StackerEffect.UsualSpeed;
 
         public StackerInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
 
@@ -41,7 +45,7 @@ namespace BeatLED_Remastered.Effects.Stacker
         {
             // Once per beat, or a falling block would jump when the energy changes.
             if (Clock.IsBeat)
-                speed = Math.Max(UsualSpeed * Drive, 1);
+                speed = Math.Max(StackerEffect.UsualSpeed * Drive, StackerEffect.SlowestSpeed);
         }
 
         protected override RGB? GetColor(double position, int ledIndex)

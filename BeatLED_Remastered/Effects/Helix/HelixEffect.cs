@@ -24,6 +24,15 @@ namespace BeatLED_Remastered.Effects.Helix
         [EffectParameter]
         public double Snap { get { return field; } set { field = SetProperty(nameof(Snap), value); } }
 
+        /// <summary>Up to this drive the strands float freely.</summary>
+        internal const double FloatDrive = 0.7;
+        /// <summary>From this drive on they move exactly with the beat.</summary>
+        internal const double BeatDrive = 1;
+        /// <summary>From this drive on they flick as hard as <see cref="Snap"/> allows.</summary>
+        internal const double FlickDrive = 1.7;
+        protected override IEnumerable<double> DriveMarks =>
+            Snap > 0 ? [FloatDrive, BeatDrive, FlickDrive] : [FloatDrive, BeatDrive];
+
         public override Type ConfigComponent => typeof(HelixConfig);
         public override Type EffectInstance => typeof(HelixInstance);
         protected override ColorSpectrumLine[] DefaultColors =>
@@ -67,7 +76,7 @@ namespace BeatLED_Remastered.Effects.Helix
             if (!isStarted)
                 calmDrive = Drive;
             calmDrive += (Drive - calmDrive) * (1 - Math.Exp(-deltaSeconds / 0.8));
-            grip = SmoothStep(0.7, 1, calmDrive);
+            grip = SmoothStep(HelixEffect.FloatDrive, HelixEffect.BeatDrive, calmDrive);
 
             // Only between two steps: a change in the middle of one would make the strands jerk.
             if (Clock.IsBeat || !isStarted)
@@ -108,8 +117,7 @@ namespace BeatLED_Remastered.Effects.Helix
         private double GetFlick()
         {
             const double CalmDrive = 0.4;
-            const double IntenseDrive = 1.7;
-            double level = Math.Clamp((Drive - CalmDrive) / (IntenseDrive - CalmDrive), 0, 1);
+            double level = Math.Clamp((Drive - CalmDrive) / (HelixEffect.FlickDrive - CalmDrive), 0, 1);
             // Squared, so that usual parts still glide and only intense ones flick.
             return 1 + Math.Clamp(Effect.EnergyAmount, 0, 1) * (level * level - 1);
         }
