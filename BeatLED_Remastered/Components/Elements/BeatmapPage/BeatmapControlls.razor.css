@@ -43,8 +43,9 @@
     gap: 10px;
     box-sizing: border-box;
     height: 56px; /* ItemSize of the list */
-    padding: 8px;
-    border-radius: 6px;
+    padding: 7px;
+    border: 1px solid transparent;
+    border-radius: 8px;
     cursor: pointer;
 }
 
@@ -53,7 +54,7 @@
 }
 
 .player-queue-song.player-queue-current {
-    background: var(--mud-palette-action-selected);
+    border-color: var(--mud-palette-primary);
 }
 
 .player-queue-playing-badge {
