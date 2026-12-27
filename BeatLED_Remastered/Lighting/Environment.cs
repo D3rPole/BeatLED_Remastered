@@ -1,6 +1,7 @@
 ﻿using BeatLED_Remastered.Lighting.Fixtures;
 using BeatmapPlayer.Beatsaber;
 using Microsoft.AspNetCore.Routing.Matching;
+using Newtonsoft.Json;
 
 namespace BeatLED_Remastered.Lighting
 {
@@ -30,6 +31,16 @@ namespace BeatLED_Remastered.Lighting
                     _ => EnvironmentType.Lights, // default to regular lights if type is unrecognized
                 };
             }
+        }
+
+        /// <summary>The fixtures of an environment, or of the default one if it is unknown.</summary>
+        public static List<BaseFixture> LoadFixtures(string environment)
+        {
+            string path = Path.Combine("Environments", Path.GetFileName(environment) + ".json");
+            if (!File.Exists(path))
+                path = Path.Combine("Environments", "DefaultEnvironment.json");
+            var items = JsonConvert.DeserializeObject<List<EnvironmentItem>>(File.ReadAllText(path)) ?? [];
+            return items.ConvertAll(item => item.ToFixture());
         }
 
         public BaseFixture ToFixture()

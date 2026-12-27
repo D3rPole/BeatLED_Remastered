@@ -142,21 +142,26 @@ namespace BeatLED_Remastered.Effects
         /// and the audio run on slowly in it, so most effects need nothing of their own.
         /// </summary>
         protected double Idle { get; private set; }
+        /// <summary>Energy of the song right now, and the number of drops so far.</summary>
+        protected virtual double Energy => energyService.Energy;
+        protected virtual int DropCount => energyService.DropCount;
+        /// <summary>Brightness from the energy of the song. <see cref="GetSpectrumColor"/> has it included.</summary>
+        protected double Light => light;
         protected virtual bool IsIdle => !musicDetector.HasMusic;
 
         protected SpectrumEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
-            seenDrops = energyService.DropCount;
+            seenDrops = DropCount;
         }
 
         protected sealed override void BeginFrame(double deltaSeconds)
         {
             double amount = Math.Clamp(Effect.EnergyAmount, 0, 1);
-            double energy = energyService.Energy;
+            double energy = Energy;
             Idle = Math.Clamp(Idle + (IsIdle ? deltaSeconds / IdleInSeconds : -deltaSeconds / IdleOutSeconds), 0, 1);
             Drive = Blend(Effect.GetDrive(energy), IdleDrive);
 
-            int drops = energyService.DropCount;
+            int drops = DropCount;
             IsDrop = drops != seenDrops && amount > 0;
             seenDrops = drops;
             dropFlash = IsDrop ? 1 : dropFlash * Math.Exp(-deltaSeconds / DropSeconds);

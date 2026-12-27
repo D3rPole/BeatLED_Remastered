@@ -13,7 +13,7 @@ public static class FixtureMappingRenderer
         int rangeEnd,
         BaseFixtureMapping mapping,
         IEnumerable<BaseFixture> fixtures,
-        BeatmapService beatmapService)
+        IRingRotation rings)
     {
         int length = mapping.Length;
         if (length <= 0)
@@ -29,7 +29,7 @@ public static class FixtureMappingRenderer
             if (fixture.Type != mapping.beatmapEventType || fixture.Lamps.Length == 0)
                 continue;
 
-            mapping.PrepareFrame(fixture, beatmapService);
+            mapping.PrepareFrame(fixture, rings);
             for (int i = start; i < end; i++)
             {
                 double position = (i - mapping.StartIndex + 0.5) / length;

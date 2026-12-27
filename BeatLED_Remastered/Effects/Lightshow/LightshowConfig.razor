@@ -1,0 +1,37 @@
+@using BeatLED_Remastered.Components.Elements.ConfigComponents
+@using BeatLED_Remastered.Services
+@using MudBlazor
+@inject BeatmapService BeatmapService
+@inject AudioCaptureService AudioCaptureService
+<div class="effect-config">
+    <BpmDisplay />
+    <LabeledSlider Max="2.0" Min="0.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Brightness" @bind-Value="@effect.Brightness" />
+    <EnergySettings Effect="effect" />
+    <MudSelect T="string" @bind-Value="@effect.Environment" Label="Environment" Variant="Variant.Outlined"
+               HelperText="Uses the mappings you made for it on the Beatmaps page. Without any, the groups are placed next to each other.">
+        @foreach (string environment in BeatmapService.Environments ?? [])
+        {
+            <MudSelectItem T="string" Value="@environment">@GetTitle(environment)</MudSelectItem>
+        }
+    </MudSelect>
+    @if (AudioCaptureService.Playback is null)
+    {
+        <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">
+            Listening live. With "Look ahead" in the settings, triplets are lit from the first note and the lights dim before a
+            drop. A delay of 2.5 to 3 seconds works best.
+        </MudText>
+    }
+    <ColorSpectrum Spectrum="effect.Spectrum" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IEffectConfig Effect
+    {
+        set => effect = value as LightshowEffect
+            ?? throw new Exception($"{value.GetType().Name} does not match {nameof(LightshowEffect)}");
+    }
+    private LightshowEffect effect = default!;
+
+    private static string GetTitle(string environment) => environment.Replace("Environment", "");
+}

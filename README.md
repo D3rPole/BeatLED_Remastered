@@ -101,6 +101,7 @@ The icons in the list show what an effect follows: the sound (bars), the beat (h
 | Stacker | Stacks a block per beat until the tower bursts |
 | Fireworks | Rockets that burst on the beat |
 | Warp | Jumps to light speed on every beat |
+| Lightshow | Writes a light show like that of a Beat Saber map for any music, live |
 | Beatmap | Shows the lights of the Beat Saber map that is playing |
 
 > [!WARNING]
@@ -115,6 +116,12 @@ Changes apply immediately. Settings that several effects share:
 - **Color Spectrum**: double-click the bar to add a color, drag a point to move it, or select it to change or remove its color.
 
 Beat effects also show the detected tempo. Give them a few seconds to find a steady rhythm.
+
+### Lightshow
+
+**Lightshow** lights the drums and notes of any music with the same light groups as a Beat Saber map. It uses the [fixture mappings](#beat-saber-maps) of the chosen environment, so you don't have to set up anything new. A device without mappings shows the groups next to each other.
+
+It works live. With **Look ahead** in the [Settings](#settings) it knows the music before you hear it: it lights sudden triplets from the first note and dims before a drop. For that, set the delay to 2.5 to 3 seconds.
 
 ### Presets
 

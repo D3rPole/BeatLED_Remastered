@@ -41,7 +41,7 @@ namespace BeatLED_Remastered.Connectivity
         /// (laser rotation, ring motion). It can be called from several device loops in the same frame,
         /// so animations should advance by elapsed time (<see cref="ConsumeElapsedSeconds"/>), not per call.
         /// </summary>
-        public virtual void PrepareFrame(BaseFixture fixture, BeatmapService beatmapService) { }
+        public virtual void PrepareFrame(BaseFixture fixture, IRingRotation rings) { }
 
         /// <summary>
         /// Color of the fixture at <paramref name="position"/> along this mapping, from 0 (start) to 1 (end).
