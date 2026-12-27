@@ -12,6 +12,7 @@ namespace BeatLED_Remastered.Effects.Beat
     public sealed class BeatClock
     {
         private const double FadeSeconds = 0.6;
+        private const double SlewSeconds = 0.4;
         /// <summary>No double time above this tempo: the steps would come too fast to see, and flash unpleasantly.</summary>
         private const double MaxDoubledBpm = 205;
 
@@ -27,6 +28,9 @@ namespace BeatLED_Remastered.Effects.Beat
         // The current speed counts from here.
         private long baseBeat;
         private double basePosition;
+        private bool wasIdle;
+        /// <summary>Distance to the real position after a change between idle and real beats. Fades, so nothing jumps.</summary>
+        private double slew;
 
         /// <summary>Steps so far including the fraction to the next one. Never runs backwards, rests without a rhythm.</summary>
         public double Position { get; private set; }
@@ -38,14 +42,23 @@ namespace BeatLED_Remastered.Effects.Beat
         public bool IsBeat { get; private set; }
         /// <summary>Steps per beat: 1, or 0.5 and 2 in the parts of <see cref="FollowParts"/>.</summary>
         public double Speed { get; private set; } = 1;
-        /// <summary>1 while a rhythm is running, fades to 0 without one. Multiply the brightness with it.</summary>
+        /// <summary>No rhythm is known. The clock runs slowly for the default state.</summary>
+        public bool IsIdle { get; private set; }
+        /// <summary>How far the effect is in its default state, 0..1. Makes the pulse a soft swell.</summary>
+        public double Idle { get; set; }
+        /// <summary>
+        /// 1 while a rhythm is running or the clock is idle, 0 in a short break of the music. Multiply the brightness
+        /// with it.
+        /// </summary>
         public double Presence { get; private set; }
 
         public void Update(double deltaSeconds)
         {
             var now = bpmService.Position;
             int previous = Beat;
-            if (now.IsRunning)
+            bool isActive = now.IsRunning || now.IsIdle;
+            IsIdle = now.IsIdle;
+            if (isActive)
             {
                 if (!isStarted)
                 {
@@ -65,11 +78,17 @@ namespace BeatLED_Remastered.Effects.Beat
                 }
 
                 double position = basePosition + (now.Beat - baseBeat + Math.Min(now.Phase, 0.9999)) * Speed;
-                Position = isStarted ? Math.Max(Position, position) : position;
+                if (now.IsIdle != wasIdle)
+                {
+                    slew = isStarted && Presence > 0 ? Position - position : 0;
+                    wasIdle = now.IsIdle;
+                }
+                slew *= Math.Exp(-deltaSeconds / SlewSeconds);
+                Position = isStarted ? Math.Max(Position, position + slew) : position;
             }
             IsBeat = isStarted && Beat != previous;
-            isStarted |= now.IsRunning;
-            Presence = Math.Clamp(Presence + (now.IsRunning ? deltaSeconds : -deltaSeconds) / FadeSeconds, 0, 1);
+            isStarted |= isActive;
+            Presence = Math.Clamp(Presence + (isActive ? deltaSeconds : -deltaSeconds) / FadeSeconds, 0, 1);
         }
 
         private double GetSpeed(SongPart part) => part switch
@@ -80,6 +99,10 @@ namespace BeatLED_Remastered.Effects.Beat
         };
 
         /// <summary>Hit on the step that fades until the next one: 1 to nearly 0.</summary>
-        public double Pulse(double speed = 4) => Math.Exp(-Phase * speed);
+        public double Pulse(double speed = 4)
+        {
+            double swell = 0.25 - 0.25 * Math.Cos(2 * Math.PI * Phase);
+            return Math.Exp(-Phase * speed) * (1 - Idle) + swell * Idle;
+        }
     }
 }

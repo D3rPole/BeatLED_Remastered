@@ -46,6 +46,7 @@ namespace BeatLED_Remastered.Effects.Audio
         protected sealed override void UpdateSources(double deltaSeconds)
         {
             Audio.Sensitivity = Effect.Sensitivity;
+            Audio.Idle = Idle;
             Audio.Update(deltaSeconds);
         }
     }

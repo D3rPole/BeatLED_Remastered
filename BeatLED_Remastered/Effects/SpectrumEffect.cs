@@ -120,7 +120,11 @@ namespace BeatLED_Remastered.Effects
     public abstract class SpectrumEffectInstance<TEffect> : BaseEffectInstance<TEffect> where TEffect : SpectrumEffect
     {
         private const double DropSeconds = 0.5;
+        /// <summary>Drive and light of the default state, whatever the energy settings are.</summary>
+        private const double IdleDrive = 0.5, IdleLight = 0.5;
+        private const double IdleInSeconds = 1.5, IdleOutSeconds = 0.6;
 
+        private readonly MusicDetector musicDetector = Program.Services.GetRequiredService<MusicDetector>();
         private readonly EnergyService energyService = Program.Services.GetRequiredService<EnergyService>();
         private int seenDrops;
         private double dropFlash;
@@ -133,6 +137,13 @@ namespace BeatLED_Remastered.Effects
         /// <summary>True for one frame when the song drops (never if the effect does not follow the energy).</summary>
         protected bool IsDrop { get; private set; }
 
+        /// <summary>
+        /// How far the effect is in its default state, 0..1: calm, slow and dimmed, for when no music plays. The clock
+        /// and the audio run on slowly in it, so most effects need nothing of their own.
+        /// </summary>
+        protected double Idle { get; private set; }
+        protected virtual bool IsIdle => !musicDetector.HasMusic;
+
         protected SpectrumEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device)
         {
             seenDrops = energyService.DropCount;
@@ -142,17 +153,20 @@ namespace BeatLED_Remastered.Effects
         {
             double amount = Math.Clamp(Effect.EnergyAmount, 0, 1);
             double energy = energyService.Energy;
-            Drive = Effect.GetDrive(energy);
+            Idle = Math.Clamp(Idle + (IsIdle ? deltaSeconds / IdleInSeconds : -deltaSeconds / IdleOutSeconds), 0, 1);
+            Drive = Blend(Effect.GetDrive(energy), IdleDrive);
 
             int drops = energyService.DropCount;
             IsDrop = drops != seenDrops && amount > 0;
             seenDrops = drops;
             dropFlash = IsDrop ? 1 : dropFlash * Math.Exp(-deltaSeconds / DropSeconds);
 
-            light = Effect.GetLight(energy) * (1 + amount * dropFlash);
+            light = Blend(Effect.GetLight(energy) * (1 + amount * dropFlash), IdleLight);
 
             UpdateSources(deltaSeconds);
             Animate(deltaSeconds);
+
+            double Blend(double playing, double idle) => playing + (idle - playing) * Idle;
         }
 
         /// <summary>Brings the inputs (audio, beat) up to date, before <see cref="Animate"/>.</summary>

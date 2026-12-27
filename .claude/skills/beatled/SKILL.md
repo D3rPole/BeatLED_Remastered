@@ -98,7 +98,7 @@ Make it look right on every strip and frame rate:
 
 `BpmService` (singleton) has `float Bpm` (0 until a steady rhythm is found and after the music stopped), `Confidence` and the event `Beat`. `Effects/BeatBlink/` is the example. Use it for anything that should follow the musical beat; `AudioAnalyzer.IsBeat` only means "the bass just jumped".
 
-For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat/`) and wrap the panel in `<BeatEffectSettings Effect="effect">` (shows the live BPM). `Clock` offers `Position` (beats so far with fraction, never runs backwards), `Beat`, `Phase`, `Pulse()`, `IsBeat` and `Presence` (fades to 0 without a rhythm; multiply every brightness with it).
+For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat/`) and wrap the panel in `<BeatEffectSettings Effect="effect">` (shows the live BPM). `Clock` offers `Position` (beats so far with fraction, never runs backwards), `Beat`, `Phase`, `Pulse()`, `IsBeat` and `Presence` (fades to 0 in a short break; multiply every brightness with it).
 
 - Compute the picture from `Clock.Position` and `Hash(beat, x)` instead of timers and random numbers where possible: then all segments and devices show the same, and movements can arrive exactly on a beat. `Juggler` is the example.
 - To combine beat and sound, add an own `AudioAnalyzer` and override `UsesFFT`; see `Warp` and `Fireworks`.
@@ -126,6 +126,17 @@ For an effect, derive from `BeatEffect` / `BeatEffectInstance<T>` (`Effects/Beat
 - Tune limits on real songs (`SpectrumEffect.GetDrive`), synthetic ones hide what becomes the norm.
 - Intense must not mean less light: faster things leave the strip sooner, so make them larger or more numerous as well.
 - Checked against the note density of 80 local Beat Saber maps (a rough stand-in for intensity): clear agreement in about half of the songs. Treating missing bass as a build-up found more drops, but mostly wrong ones.
+
+## Default state without music
+
+Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton) is false after about 2 s without sound, or with almost no energy and no rhythm. `SpectrumEffectInstance` turns that into `Idle` (0..1, faded), and most effects need nothing of their own:
+
+- `Drive` and the brightness blend to fixed calm values, whatever `EnergyAmount` is.
+- `BpmService.Position` counts slow beats (`IsIdle`) in the same count as the real ones, without raising `Beat`. `BeatClock` follows them, `Presence` stays 1 and `Pulse()` becomes a soft swell. Beat effects show this until a tempo is found, too.
+- `AudioAnalyzer.Idle` mixes in slow made-up levels, but never `IsBeat`. An effect with its own analyzer sets `audio.Idle = Idle` before `Update` (see `Warp`); one that draws only on beats needs its own slow trigger (see `Shockwave`).
+- `BeatBlink` and `FFT` are debug effects and may go dark (user's decision).
+- `EnergyService.Energy` keeps its last value while loopback delivers nothing, so energy alone does not reveal silence. Very quiet noise can keep a tempo alive, so the tempo alone does not either.
+- A break under 2 s or a quiet part with a known rhythm does not count as no music. Checked offline on 32 songs: only 4 showed the default state within the song, in very quiet parts without a known tempo.
 
 ## Downloads
 

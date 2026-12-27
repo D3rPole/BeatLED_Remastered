@@ -16,7 +16,14 @@ namespace BeatLED_Remastered.Effects.Beat
 
         protected BeatEffectInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
 
-        protected sealed override void UpdateSources(double deltaSeconds) => Clock.Update(deltaSeconds);
+        /// <summary>Without a rhythm there is nothing to move to, so the default state also shows until it is found.</summary>
+        protected sealed override bool IsIdle => Clock.IsIdle || base.IsIdle;
+
+        protected sealed override void UpdateSources(double deltaSeconds)
+        {
+            Clock.Idle = Idle;
+            Clock.Update(deltaSeconds);
+        }
 
         /// <summary>
         /// Random looking number 0..1 that is always the same for the same input. Use it with the beat number

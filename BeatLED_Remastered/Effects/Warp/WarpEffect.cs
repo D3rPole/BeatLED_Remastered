@@ -54,6 +54,7 @@ namespace BeatLED_Remastered.Effects.Warp
 
         protected override void Animate(double deltaSeconds)
         {
+            audio.Idle = Idle;
             audio.Update(deltaSeconds);
             speed = Effect.Speed * Drive * (0.5 + 5 * Clock.Pulse(5) * Clock.Presence);
 

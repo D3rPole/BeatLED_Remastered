@@ -74,6 +74,7 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<AudioCaptureService>();
             builder.Services.AddSingleton<BpmService>();
             builder.Services.AddSingleton<EnergyService>();
+            builder.Services.AddSingleton<MusicDetector>();
             builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapMetadataCache>();
             builder.Services.AddSingleton<BeatmapHashCache>();
