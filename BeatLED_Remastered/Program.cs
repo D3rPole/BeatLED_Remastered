@@ -2,6 +2,7 @@ using BeatLED_Remastered.Configuration;
 using BeatLED_Remastered.Data;
 using Microsoft.EntityFrameworkCore;
 using BeatLED_Remastered.Components;
+using BeatLED_Remastered.Components.Elements.BeatmapPage;
 using BeatLED_Remastered.Services;
 using BeatmapPlayer.Beatsaber;
 using MudBlazor.Extensions;
@@ -78,6 +79,7 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             builder.Services.AddSingleton<BeatmapMetadataCache>();
             builder.Services.AddSingleton<BeatmapHashCache>();
+            builder.Services.AddSingleton<BeatmapLibraryStore>();
             builder.Services.AddSingleton<BeatmapService>();
             builder.Services.AddSingleton<BeatmapAutoEffectService>();
             builder.Services.AddScoped<EffectSelectionStorage>();
@@ -112,6 +114,14 @@ namespace BeatLED_Remastered
             app.UseAntiforgery();
 
             app.MapStaticAssets();
+            app.MapGet(BeatmapCover.Endpoint, (string map, BeatmapService beatmaps, HttpContext context) =>
+            {
+                // Only covers of known maps, or any file on the computer could be read here.
+                if (beatmaps.FindCover(map) is not { } path || !File.Exists(path))
+                    return Results.NotFound();
+                context.Response.Headers.CacheControl = "private, max-age=3600";
+                return Results.File(path, path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");
+            });
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();
 

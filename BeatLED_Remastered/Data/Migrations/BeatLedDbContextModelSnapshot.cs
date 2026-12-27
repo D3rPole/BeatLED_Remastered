@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227133056_WarnAboutDuplicates";
+    public override string LastMigrationId => "20261227172624_BeatmapCache";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -189,6 +189,29 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Key");
 
                 b.ToTable("BeatmapHashes");
+            });
+
+        modelBuilder.Entity("BeatLED_Remastered.Services.StoredBeatmap", b =>
+            {
+                b.Property<string>("Path")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Files")
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("FolderModifiedTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("Info")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<long>("InfoModifiedTicks")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Path");
+
+                b.ToTable("Beatmaps");
             });
 
         modelBuilder.Entity("BeatLED_Remastered.Services.StoredBeatmapMetadata", b =>

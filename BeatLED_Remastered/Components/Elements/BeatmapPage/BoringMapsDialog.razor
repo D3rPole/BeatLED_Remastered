@@ -29,7 +29,14 @@
         {
             <MudText Typo="Typo.body2" Color="Color.Secondary">
                 @maps.Count beatmaps have no lights or fewer than @MinLightsPerMinute light events per minute. Uncheck the ones you want to keep.
-                The others go to the recycle bin.
+                @if (beatmapService.DeletesPermanently)
+                {
+                    <strong>The others are deleted for good, as network drives have no recycle bin.</strong>
+                }
+                else
+                {
+                    @:The others go to the recycle bin.
+                }
             </MudText>
             @if (maps.Any(HasGroupLights))
             {
@@ -139,7 +146,7 @@
         (done, total) = (0, chosen.Count);
         var failed = await beatmapService.DeleteMapsAsync(chosen, count => ReportProgress(count, chosen.Count));
         if (failed.Count < chosen.Count)
-            Snackbar.Add($"{chosen.Count - failed.Count} beatmaps moved to the recycle bin.", Severity.Success);
+            Snackbar.Add($"{chosen.Count - failed.Count} beatmaps {(beatmapService.DeletesPermanently ? "deleted" : "moved to the recycle bin")}.", Severity.Success);
         if (failed.Count > 0)
             Snackbar.Add($"{failed.Count} beatmaps could not be deleted: {string.Join(", ", failed.Take(5).Select(map => map.Title))}", Severity.Error);
         MudDialog.Close();

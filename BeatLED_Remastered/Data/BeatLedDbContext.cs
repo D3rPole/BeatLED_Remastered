@@ -34,6 +34,7 @@ namespace BeatLED_Remastered.Data
         public DbSet<EffectPresets.Preset> EffectPresets => Set<EffectPresets.Preset>();
         public DbSet<StoredBeatmapMetadata> BeatmapMetadata => Set<StoredBeatmapMetadata>();
         public DbSet<BeatmapHash> BeatmapHashes => Set<BeatmapHash>();
+        public DbSet<StoredBeatmap> Beatmaps => Set<StoredBeatmap>();
 
         private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime> LocalDate =
             new(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Local));
@@ -143,6 +144,12 @@ namespace BeatLED_Remastered.Data
             {
                 hash.ToTable("BeatmapHashes");
                 hash.HasKey(h => h.Key);
+            });
+
+            model.Entity<StoredBeatmap>(map =>
+            {
+                map.ToTable("Beatmaps");
+                map.HasKey(m => m.Path);
             });
         }
     }

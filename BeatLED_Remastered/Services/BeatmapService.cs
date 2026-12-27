@@ -17,6 +17,7 @@ public class BeatmapService : IDisposable
     private readonly ConfigService configService;
     private readonly BeatmapMetadataCache metadataCache;
     private readonly BeatmapHashCache hashCache;
+    private readonly BeatmapLibraryStore libraryStore;
     private readonly ILogger<BeatmapService> logger;
 
     #region Events
@@ -49,7 +50,9 @@ public class BeatmapService : IDisposable
     public bool Refreshing { get; private set; }
     private int loadedBeatmaps;
     public int LoadedBeatmaps => Volatile.Read(ref loadedBeatmaps);
-    public int TotalBeatmaps { get; private set; }
+    private int totalBeatmaps;
+    /// <summary>0 until the folder was listed. Grows if there are folders with more maps.</summary>
+    public int TotalBeatmaps => Volatile.Read(ref totalBeatmaps);
 
     #endregion Navigation
 
@@ -105,9 +108,10 @@ public class BeatmapService : IDisposable
     // Only the loop started with the current version keeps running; a new version ends all others.
     private int loopVersion;
 
-    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapMetadataCache metadataCache, BeatmapHashCache hashCache, ILogger<BeatmapService> logger)
+    public BeatmapService(BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer, ConfigService configService, BeatmapMetadataCache metadataCache, BeatmapHashCache hashCache, BeatmapLibraryStore libraryStore, ILogger<BeatmapService> logger)
     {
         this.metadataCache = metadataCache;
+        this.libraryStore = libraryStore;
         this.hashCache = hashCache;
         this.logger = logger;
         this.beatmapPlayer = beatmapPlayer;
@@ -238,7 +242,7 @@ public class BeatmapService : IDisposable
         sw.Start();
         Refreshing = true;
         Interlocked.Exchange(ref loadedBeatmaps, 0);
-        TotalBeatmaps = 0;
+        Interlocked.Exchange(ref totalBeatmaps, 0);
         missingSongsSearch?.Cancel();
         MissingPlaylistSongs = null;
         Duplicates = null;
@@ -247,19 +251,25 @@ public class BeatmapService : IDisposable
         try
         {
             var config = this.configService.GetSettings();
-            if (!Directory.Exists(config.General.BeatmapDirectory))
+            string directory = config.General.BeatmapDirectory;
+            // Not on the caller's thread, which is the one of the page: a network drive can take seconds to answer.
+            var loadedLibrary = await Task.Run(async () =>
+            {
+                if (!Directory.Exists(directory))
+                    return null;
+                var list = new BeatmapList(directory);
+                var stored = await libraryStore.LoadAsync();
+                list.Populate(stored, ReportBeatmapsFound, ReportBeatmapProcessed);
+                return new LoadedLibrary(list, stored);
+            });
+            if (loadedLibrary is null)
                 return;
-            MainDirectory = new BeatmapList(config.General.BeatmapDirectory);
-            TotalBeatmaps = MainDirectory.CountBeatmaps();
-            OnRefreshProgress?.Invoke();
-            await MainDirectory.PopulateDirectory(ReportBeatmapProcessed);
-            if (MainDirectory is null)
-                return;
+            MainDirectory = loadedLibrary.List;
             CurrentList = MainDirectory;
             OnDirectoryChanged?.Invoke();
             missingSongsSearch = new CancellationTokenSource();
-            var (library, ct) = (MainDirectory, missingSongsSearch.Token);
-            _ = Task.Run(() => CheckLibraryAsync(library, ct));
+            var ct = missingSongsSearch.Token;
+            _ = Task.Run(() => CheckLibraryAsync(loadedLibrary.List, loadedLibrary.Cache, ct));
         }
         finally
         {
@@ -270,16 +280,26 @@ public class BeatmapService : IDisposable
         }
     }
 
+    private sealed record LoadedLibrary(BeatmapList List, BeatmapCache Cache);
+
     private CancellationTokenSource? missingSongsSearch;
 
     /// <summary>
-    /// Runs in the background after a refresh. Missing songs of playlists and duplicates are found by hash, and hashing a
+    /// Runs in the background after a refresh. First looks for maps that were edited since they were stored, for example
+    /// by another computer, as the list was made without reading them. Missing songs of playlists and duplicates are found by hash, and hashing a
     /// whole library for the first time takes half a minute or more.
     /// </summary>
-    private async Task CheckLibraryAsync(BeatmapList library, CancellationToken ct)
+    private async Task CheckLibraryAsync(BeatmapList library, BeatmapCache cache, CancellationToken ct)
     {
         try
         {
+            // Stored now, so closing the app early does not lose the first, slow reading.
+            await libraryStore.SaveAsync(cache, ct);
+            await hashCache.LoadHashesAsync(library.GetBeatmaps().ToList(), ct, knownOnly: true);
+            var changed = library.FindChangedMaps(cache, ct);
+            await ReplaceMapsAsync(library, changed, ct);
+            await libraryStore.SaveAsync(cache, ct);
+
             await hashCache.LoadHashesAsync(library.GetBeatmaps().ToList(), ct);
 
             // Under the lock, or a map that finishes downloading right now would stay in the list.
@@ -288,6 +308,8 @@ public class BeatmapService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 MissingPlaylistSongs = library.FindMissingPlaylistSongs();
+                // An open playlist may have been listed before the hashes were known.
+                CurrentList?.RefreshPlaylistItems();
                 Duplicates = DuplicateBeatmaps.Find(library, CurrentBeatmap?.BeatmapPath) is { Count: > 0 } found ? found : null;
             }
             finally
@@ -308,11 +330,57 @@ public class BeatmapService : IDisposable
         }
     }
 
+    private async Task ReplaceMapsAsync(BeatmapList library, List<BeatmapInfo> changed, CancellationToken ct)
+    {
+        if (changed.Count == 0)
+            return;
+        await libraryLock.WaitAsync(ct);
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            library.ReplaceMaps(changed);
+            CurrentList?.RefreshPlaylistItems();
+            // The filtered list is a copy.
+            if (!ReferenceEquals(DisplayedList, CurrentList))
+                DisplayedList?.ReplaceItems(changed.ToDictionary(map => map.BeatmapPath, StringComparer.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            libraryLock.Release();
+        }
+        logger.LogInformation("{Count} beatmaps were edited since the last start.", changed.Count);
+        OnDirectoryChanged?.Invoke();
+    }
+
+    private void ReportBeatmapsFound(int count)
+    {
+        Interlocked.Add(ref totalBeatmaps, count);
+        OnRefreshProgress?.Invoke();
+    }
+
     private void ReportBeatmapProcessed()
     {
         int loaded = Interlocked.Increment(ref loadedBeatmaps);
         if (loaded % 10 == 0 || loaded == TotalBeatmaps)
             OnRefreshProgress?.Invoke();
+    }
+
+    /// <summary>The map is the one that is playing, or a copy of it.</summary>
+    public bool IsCurrentBeatmap(BeatmapInfo map) => CurrentBeatmap is { } current && IsSameMap(current, map);
+
+    /// <summary>Never calculates a hash, as that would read all files of the maps.</summary>
+    private static bool IsSameMap(BeatmapInfo a, BeatmapInfo b) =>
+        ReferenceEquals(a, b)
+        || (a.BeatmapPath.Length > 0 && string.Equals(a.BeatmapPath, b.BeatmapPath, StringComparison.OrdinalIgnoreCase))
+        || (a.KnownHash is { Length: > 0 } hash && hash == b.KnownHash);
+
+    /// <summary>File of the cover. Null for any folder that is not a map of the library or the rotation.</summary>
+    public string? FindCover(string mapDirectory)
+    {
+        var known = (MainDirectory?.GetBeatmaps() ?? []).Concat(CurrentPlaylist?.ToList() ?? []);
+        if (CurrentBeatmap is { } current)
+            known = known.Append(current);
+        return known.FirstOrDefault(map => map.BeatmapPath == mapDirectory)?.ThumbnailPath is { Length: > 0 } path ? path : null;
     }
 
     private int filterRequestVersion;
@@ -381,7 +449,7 @@ public class BeatmapService : IDisposable
                 .ToList(),
             "downloaded" => filteredItems
                 .OrderByDescending(i => i is BeatmapDirectoryItem beatmap
-                    ? Directory.GetCreationTimeUtc(beatmap.BeatmapInfo.BeatmapPath)
+                    ? beatmap.BeatmapInfo.FolderCreated
                     : DateTime.MinValue)
                 .ToList(),
             // Folders and maps whose lights are not known come last.
@@ -493,6 +561,9 @@ public class BeatmapService : IDisposable
             libraryLock.Release();
         }
     }
+
+    /// <summary>The library is on a network drive, so deleted maps cannot be restored.</summary>
+    public bool DeletesPermanently => MainDirectory is { } library && !RecycleBin.IsAvailable(library.DirectoryPath);
 
     private bool TryDeleteFolder(BeatmapList library, BeatmapInfo map)
     {
@@ -665,7 +736,7 @@ public class BeatmapService : IDisposable
         // The chosen copy first: the library can hold the same map in two folders.
         index = CurrentPlaylist.FindIndex(i => ReferenceEquals(i, beatmap.BeatmapInfo));
         if (index < 0)
-            index = CurrentPlaylist.FindIndex(i => beatmap.BeatmapInfo.Hash == i.Hash);
+            index = CurrentPlaylist.FindIndex(i => IsSameMap(beatmap.BeatmapInfo, i));
     }
 
     public async Task PlayNextBeatmap()

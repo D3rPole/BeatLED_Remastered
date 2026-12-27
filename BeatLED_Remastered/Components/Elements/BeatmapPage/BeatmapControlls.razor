@@ -28,7 +28,7 @@
                              @ondrop="() => DropSong(songIndex)"
                              @ondragend="EndDragging"
                              @onclick="() => PlayQueuedSong(songIndex)">
-                            <MudImage Src="@($"data:image/png;base64,{song.ThumbnailBase64}")" Alt="" Class="player-queue-cover" />
+                            <div class="player-queue-cover"><BeatmapCover Map="@song" /></div>
                             <div class="player-queue-meta">
                                 <MudText Typo="Typo.body2" Class="mud-typography-nowrap">@song.Title</MudText>
                                 <MudText Typo="Typo.caption" Class="mud-typography-nowrap">@song.Artist</MudText>
@@ -102,7 +102,7 @@
         }
         else
         {
-            <MudImage Class="player-cover" Src="@($"data:image/png;base64,{@beatmapService.CurrentBeatmap.ThumbnailBase64}")" Alt="Cover" />
+            <div class="player-cover"><BeatmapCover Map="@beatmapService.CurrentBeatmap" /></div>
             <div class="player-meta">
                 <MudText Typo="Typo.body2" Class="mud-typography-nowrap" Style="font-weight: 600;">@beatmapService.CurrentBeatmap.Title</MudText>
                 <MudText Class="mud-typography-nowrap" Typo="Typo.caption">@beatmapService.CurrentBeatmap.Artist</MudText>

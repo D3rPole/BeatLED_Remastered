@@ -13,30 +13,34 @@ public class BeatmapInfo
     public string? Mapper;
     public string? AudioDataFile;
 
+    private string? hash;
+
+    /// <summary>The <see cref="Hash"/> if it was calculated already. Use it wherever nobody can wait for the files.</summary>
+    public string? KnownHash => hash;
+
     public string Hash
     {
         get
         {
-            if (field is null)
+            if (hash is null)
             {
                 if (string.IsNullOrEmpty(Version))
                     return null;
                 if (Version[0] == '2')
                 {
-                    field = GenerateV2Hash();
+                    hash = GenerateV2Hash();
                 }
                 else if (Version[0] == '4')
                 {
-                    field = GenerateV4Hash();
+                    hash = GenerateV4Hash();
                 }
             }
-            return field;
+            return hash;
         }
-        private set;
     }
 
     /// <summary>Takes over a <see cref="Hash"/> that was calculated earlier, as calculating it reads all files of the map.</summary>
-    public void SetHash(string hash) => Hash = hash;
+    public void SetHash(string hash) => this.hash = hash;
 
     private string GenerateV4Hash()
     {
@@ -98,7 +102,14 @@ public class BeatmapInfo
     public string AudioFilePath = "";
     public string BeatmapPath = "";
     public string ThumbnailPath = "";
-    public string ThumbnailBase64 => field ??= CreateBase64Thumbnail();
+    /// <summary>The files in the folder of the map. Null until something has listed them.</summary>
+    public IReadOnlyList<BeatmapFile>? Files;
+    /// <summary>When the folder was created, which is when the map was downloaded.</summary>
+    public DateTime FolderCreated
+    {
+        get => field == default ? field = Directory.GetCreationTimeUtc(BeatmapPath) : field;
+        set;
+    }
     public bool NotDownloaded;
     /// <summary>Hash of the version a playlist asks for, while the map is not downloaded.</summary>
     public string MissingHash = "";
@@ -168,14 +179,6 @@ public class BeatmapInfo
     }
 
     public event EventHandler BeatmapInfoUpdate;
-
-    private string CreateBase64Thumbnail()
-    {
-        if (!System.IO.File.Exists(ThumbnailPath))
-            return null;
-        byte[] imageArray = System.IO.File.ReadAllBytes(ThumbnailPath);
-        return Convert.ToBase64String(imageArray);
-    }
 
     public Color Color0 = new Color(0.8f, 0, 0);
     public Color Color1 = new Color(0, 0, 0.8f);

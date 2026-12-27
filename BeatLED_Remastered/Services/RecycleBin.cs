@@ -27,6 +27,13 @@ public static class RecycleBin
     [DllImport("shell32.dll", EntryPoint = "SHFileOperationW")]
     private static extern int Run(ref FileOperation operation);
 
+    /// <summary>Network drives have no recycle bin: Windows deletes for good there, without asking.</summary>
+    public static bool IsAvailable(string path)
+    {
+        string? root = Path.GetPathRoot(Path.GetFullPath(path));
+        return !string.IsNullOrEmpty(root) && !root.StartsWith(@"\\") && new DriveInfo(root).DriveType != DriveType.Network;
+    }
+
     /// <exception cref="IOException">The folder could not be moved, for example because a file is in use.</exception>
     public static void MoveFolder(string path)
     {

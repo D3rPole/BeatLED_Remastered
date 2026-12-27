@@ -147,6 +147,15 @@ Every map download goes through `BeatmapDownloadQueue` (singleton, three at once
 - Lists in `BeatmapList.Items` are replaced, not changed, once the UI can see them.
 - For tests pass an `HttpMessageHandler` to `BeatSaverService` instead of loading real maps.
 
+## Loading the library
+
+The user's library (5,200 maps) is on a network drive over Wi-Fi: every question to it takes 10 to 100 ms, so the number of file accesses decides, not their size. Never touch files per map on the page's thread or one after the other: no `File.Exists`, no `BeatmapInfo.Hash` (use `KnownHash`), no `FileInfo` where `BeatmapInfo.Files` has the answer.
+
+- `BeatmapList.Populate` lists the folder once (with a 64 KB buffer: 1 s instead of 20 s for 5,190 folders), takes maps whose folder date is unchanged from `BeatmapCache` (table `Beatmaps`, the raw Info.dat, so parser changes need no new cache) and reads only the others, 16 at once on own threads.
+- The folder date does not change when a file is edited. So `CheckLibraryAsync` lists all map folders in the background (`FindChangedMaps`) and replaces edited maps in the lists. An edited map shows its old title until then.
+- Covers are not cached. `BeatmapCover` lets the browser load them from an endpoint in `Program.cs`, which only serves covers of known maps.
+- Network drives have no recycle bin: `BeatmapService.DeletesPermanently`, the dialogs have to say so.
+
 ## Metadata of the maps
 
 `BeatmapMetadataCache` stores what is only known after parsing every difficulty of a map (table `BeatmapMetadata`): Chroma or Noodle, light events, light events of the newer group system, all events, song length. The key is a fingerprint of file names, sizes and dates; do not use `BeatmapInfo.Hash` for such lookups, it reads all files. If the detection changes or a value is added, empty the table in a migration. Reading 630 maps takes about a minute, loading them from the table 0.1 s.

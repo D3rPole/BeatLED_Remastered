@@ -80,8 +80,8 @@
     @if (beatmapService.Refreshing)
     {
         <div class="d-flex flex-column align-center justify-center mt-8">
-            <MudProgressLinear Value="@ProgressValue" Class="mb-2" />
-            <MudText>Loaded @beatmapService.LoadedBeatmaps / @beatmapService.TotalBeatmaps Beatmaps</MudText>
+            <MudProgressLinear Value="@ProgressValue" Indeterminate="@(beatmapService.TotalBeatmaps == 0)" Class="mb-2" />
+            <MudText>@(beatmapService.TotalBeatmaps == 0 ? "Opening the beatmap folder..." : $"Loaded {beatmapService.LoadedBeatmaps:N0} / {beatmapService.TotalBeatmaps:N0} Beatmaps")</MudText>
         </div>
     }
     else if (beatmapService.DisplayedList is null)
@@ -148,17 +148,10 @@
                                 var download = unavailable ? downloadQueue.Find(songKey, beatmapDirectoryItem.BeatmapInfo.MissingHash) : null;
                                 bool isQueued = download is { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading };
                                 <div class="playlist-song-entry @(isQueued ? "downloading" : string.Empty)">
-                                    <div class="browser-entry @(beatmapDirectoryItem.BeatmapInfo.Hash == beatmapService.CurrentBeatmap?.Hash ? "selection" : string.Empty) @(unavailable ? "not-downloaded" : string.Empty)">
-                                    @if (!string.IsNullOrEmpty(beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64))
-                                    {
-                                        <MudImage Class="browser-entry-thumbnail browser-entry-image" Style="width:56px;height:56px;max-width:56px;max-height:56px;object-fit:cover;border-radius:8px;" Src="@($"data:image/png;base64,{beatmapDirectoryItem.BeatmapInfo.ThumbnailBase64}")" />
-                                    }
-                                    else
-                                    {
-                                        <div class="browser-entry-thumbnail browser-entry-placeholder">
-                                            <MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="Size.Medium" />
-                                        </div>
-                                    }
+                                    <div class="browser-entry @(beatmapService.IsCurrentBeatmap(beatmapDirectoryItem.BeatmapInfo) ? "selection" : string.Empty) @(unavailable ? "not-downloaded" : string.Empty)">
+                                    <div class="browser-entry-thumbnail">
+                                        <BeatmapCover Map="@beatmapDirectoryItem.BeatmapInfo" />
+                                    </div>
                                     <div class="browser-entry-title">
                                         <MudText Typo="Typo.subtitle1">@beatmapDirectoryItem.Name</MudText>
                                         <MudText Typo="Typo.caption">@(unavailable ? "Not downloaded" : $"{beatmapDirectoryItem.BeatmapInfo.Artist} | Mapped by {beatmapDirectoryItem.BeatmapInfo.Mapper}{LightCount(beatmapDirectoryItem.BeatmapInfo)}")</MudText>
@@ -464,7 +457,7 @@
         var downloaded = beatmapService.CurrentList?.Items.OfType<BeatmapDirectoryItem>().FirstOrDefault(item =>
             !item.BeatmapInfo.NotDownloaded &&
             (string.Equals(item.BeatmapInfo.Key, missing.Key, StringComparison.OrdinalIgnoreCase) ||
-             (missing.MissingHash.Length > 0 && string.Equals(item.BeatmapInfo.Hash, missing.MissingHash, StringComparison.OrdinalIgnoreCase))));
+             (missing.MissingHash.Length > 0 && string.Equals(item.BeatmapInfo.KnownHash, missing.MissingHash, StringComparison.OrdinalIgnoreCase))));
         if (downloaded is null)
             return;
         SelectedItem = downloaded;
