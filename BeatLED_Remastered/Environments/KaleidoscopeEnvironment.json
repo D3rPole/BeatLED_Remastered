@@ -3,7 +3,7 @@
     "name": "Back_Lasers",
     "type": "lights",
     "id": 0,
-    "lightCount": 0
+    "lightCount": 40
   },
   {
     "name": "Big Rings",
@@ -16,18 +16,18 @@
     "name": "Left Lasers",
     "type": "lights_rotating_l",
     "id": 2,
-    "lightCount": 0
+    "lightCount": 20
   },
   {
     "name": "Right Lasers",
     "type": "lights_rotating_r",
     "id": 3,
-    "lightCount": 0
+    "lightCount": 20
   },
   {
     "name": "Center Lights",
     "type": "lights",
     "id": 4,
-    "lightCount": 0
+    "lightCount": 80
   }
 ]

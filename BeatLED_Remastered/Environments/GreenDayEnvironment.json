@@ -9,7 +9,7 @@
     "name": "Rings",
     "type": "rings_big",
     "id": 1,
-    "lightCount": 0
+    "lightCount": 60
   },
   {
     "name": "Left Lights",
@@ -27,6 +27,6 @@
     "name": "Center Lights",
     "type": "lights",
     "id": 4,
-    "lightCount": 5
+    "lightCount": 3
   }
 ]
