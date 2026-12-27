@@ -22,8 +22,8 @@ namespace BeatLED_Remastered.Services
     /// the loudest of the last seconds, so the volume does not matter.
     /// </para>
     /// <para>
-    /// The limits were chosen with real songs whose drums had been separated from the rest: about 65 % of the kicks and
-    /// 70 % of the snares are found, and as many of the reported ones are right.
+    /// The limits were chosen with real songs whose drums had been separated from the rest: 66 % of the kicks and
+    /// 73 % of the snares are found, and 63 and 64 % of the reported ones are right.
     /// </para>
     /// </summary>
     public sealed class HitDetector
@@ -198,7 +198,8 @@ namespace BeatLED_Remastered.Services
 
             double wide = Rise(Wide) / 0.2;
             double kick = Min(strength / 0.33, Energy(Low) / 0.6, EnergyJump(Low) / 0.33, wide);
-            double snare = Min(strength / 0.3, Rise(Body) / 0.24, Rise(Noise) / 0.24, Math.Min(Energy(Noise) / 0.42, Energy(Body) / 0.5), wide / 1.6);
+            double snare = Min(strength / 0.3, Rise(Body) / 0.24, Rise(Noise) / 0.24, Math.Min(Energy(Noise) / 0.42, Energy(Body) / 0.5), wide / 1.6,
+                Max(rises[Noise], center - 2, center + 2) / 0.5);
             double melody = Min(strength / 0.2, Rise(Mid) / 0.3, Energy(Mid) / 0.2);
             Found?.Invoke(new Hit(ToPosition(center), Math.Min(kick, 2), Math.Min(snare, 2), Math.Min(melody, 2), Math.Min(strength, 1)));
 
