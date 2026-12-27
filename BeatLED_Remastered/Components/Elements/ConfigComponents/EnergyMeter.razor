@@ -3,22 +3,55 @@
 @using MudBlazor
 @implements IDisposable
 @inject EnergyService EnergyService
-@* Live energy of the song, with a small line at every energy in Marks. *@
+@* Live energy of the song. The energies in Marks divide the bar into segments, each with its own color. *@
+@{
+    double energy = Math.Clamp(EnergyService.Energy, 0, 1);
+    string colors = $"background:{Gradient()}";
+}
 <div class="d-flex align-center gap-2" title="Energy of the song right now">
-    <MudIcon Icon="@Icons.Material.Filled.LocalFireDepartment" Size="Size.Small" Color="MudBlazor.Color.Warning" aria-label="Energy" />
-    <div class="meter">
-        <MudProgressLinear Color="MudBlazor.Color.Warning" Rounded="true" Size="Size.Medium" Value="@(EnergyService.Energy * 100)" />
-        @foreach (double mark in Marks)
+    <MudIcon Icon="@Icons.Material.Filled.LocalFireDepartment" Size="Size.Small" Color="MudBlazor.Color.Warning" aria-hidden="true" />
+    <div class="meter" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)Math.Round(energy * 100))">
+        <div class="layer empty" style="@colors"></div>
+        <div class="layer filled" style="@($"{colors};clip-path:inset(0 {Percent(1 - energy)} 0 0)")"></div>
+        @foreach (double mark in Marks.Where(mark => mark is > 0 and < 1))
         {
-            <div class="mark" style="@string.Create(CultureInfo.InvariantCulture, $"left:{mark * 100:F2}%")" aria-hidden="true"></div>
+            <div class="mark" style="@($"left:{Percent(mark)}")"></div>
         }
     </div>
 </div>
 
 @code {
-    /// <summary>Energies (0..1) at which something happens.</summary>
+    /// <summary>
+    /// Energies at which something happens, ascending. 0 and 1 show no line, but still count for the colors, so
+    /// these stay the same when a mark moves out of the bar.
+    /// </summary>
     [Parameter] public IReadOnlyList<double> Marks { get; set; } = [];
     private Timer? refresh;
+
+    // From calm to intense.
+    private static readonly string[] Palette =
+        ["var(--mud-palette-info)", "var(--mud-palette-success)", "var(--mud-palette-warning)", "var(--mud-palette-error)"];
+
+    /// <summary>All segments next to each other, with hard edges at the marks.</summary>
+    private string Gradient()
+    {
+        double[] edges = [0, .. Marks, 1];
+        var stops = Enumerable.Range(0, edges.Length - 1)
+            .Select(i => $"{SegmentColor(i)} {Percent(edges[i])} {Percent(edges[i + 1])}");
+        return $"linear-gradient(to right, {string.Join(", ", stops)})";
+    }
+
+    /// <summary>Spreads the palette over any number of segments. A bar without marks has the color of the icon.</summary>
+    private string SegmentColor(int segment)
+    {
+        if (Marks.Count == 0)
+            return "var(--mud-palette-warning)";
+        double place = segment / (double)Marks.Count * (Palette.Length - 1);
+        int first = Math.Min((int)place, Palette.Length - 2);
+        return $"color-mix(in oklab, {Palette[first + 1]} {Percent(place - first)}, {Palette[first]})";
+    }
+
+    private static string Percent(double value) => (value * 100).ToString("F2", CultureInfo.InvariantCulture) + "%";
 
     protected override void OnAfterRender(bool firstRender)
     {

@@ -45,24 +45,22 @@ namespace BeatLED_Remastered.Effects
             Math.Max(1 + Math.Clamp(EnergyAmount, 0, 1) * (2 * Stretch(energy) - 1), 0.15);
 
         /// <summary>
-        /// Values of the drive at which the effect starts or stops doing something, shown as lines on the energy
-        /// meter. Leave it empty if the effect only gets gradually stronger.
+        /// Values of the drive at which the effect starts or stops doing something, in ascending order. They divide the
+        /// energy meter into segments. Leave it empty if the effect only gets gradually stronger.
         /// </summary>
         protected virtual IEnumerable<double> DriveMarks => [];
 
         /// <summary>
-        /// The energies at which <see cref="GetDrive"/> reaches the <see cref="DriveMarks"/>. Marks which it never
-        /// reaches with the current <see cref="EnergyAmount"/> are left out.
+        /// The energies from which on <see cref="GetDrive"/> reaches the <see cref="DriveMarks"/>: 0 if it always does
+        /// with the current <see cref="EnergyAmount"/>, 1 if it never does.
         /// </summary>
         public IReadOnlyList<double> GetEnergyMarks()
         {
             double amount = Math.Clamp(EnergyAmount, 0, 1);
-            if (amount == 0)
-                return [];
-            return [.. DriveMarks
-                .Select(drive => ((drive - 1) / amount + 1) / 2)
-                .Where(level => level is >= 0 and <= 1)
-                .Select(Unstretch)];
+            return [.. DriveMarks.Select(drive =>
+                drive <= 1 - amount ? 0 :
+                drive > 1 + amount ? 1 :
+                Unstretch(((drive - 1) / amount + 1) / 2))];
         }
 
         /// <summary>Brightness for an energy. Usual parts are dimmed too, which leaves room for the intense ones.</summary>

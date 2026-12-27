@@ -1,16 +1,29 @@
 ﻿.meter {
-    position: relative; /* the anchor for the marks */
+    position: relative; /* the anchor for the layers and marks */
     flex-grow: 1;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
 }
 
-/* A little higher than the bar, so it shows on the filled and on the empty part. */
+.layer {
+    position: absolute;
+    inset: 0;
+}
+
+.empty {
+    opacity: 0.3;
+}
+
+.filled {
+    transition: clip-path 0.2s linear; /* as long as the time between two updates */
+}
+
 .mark {
     position: absolute;
-    top: -3px;
-    bottom: -3px;
+    top: 0;
+    bottom: 0;
     width: 2px;
     margin-left: -1px;
-    border-radius: 1px;
     background: var(--mud-palette-text-primary);
-    pointer-events: none;
 }
