@@ -66,7 +66,12 @@ namespace BeatLED_Remastered.Data
                         .HasSentinel(GeneralConfig.DefaultMinLightsPerMinute);
                 });
                 settings.Navigation(s => s.General).IsRequired();
-                settings.OwnsOne(s => s.Audio, audio => audio.Property(a => a.CaptureDeviceId).IsRequired(false));
+                settings.OwnsOne(s => s.Audio, audio =>
+                {
+                    audio.Property(a => a.CaptureDeviceId).IsRequired(false);
+                    audio.Property(a => a.LookAheadSeconds).HasDefaultValue(AudioConfig.DefaultLookAheadSeconds)
+                        .HasSentinel(AudioConfig.DefaultLookAheadSeconds);
+                });
                 settings.Navigation(s => s.Audio).IsRequired();
             });
 

@@ -1,0 +1,50 @@
+﻿@* What look-ahead is doing right now, with the saved settings. Shows nothing while listening live. *@
+@implements IDisposable
+@using BeatLED_Remastered.Services
+@using MudBlazor
+@inject AudioCaptureService AudioCaptureService
+
+@if (text is not null)
+{
+    <MudAlert Severity="@severity" Dense="true">@text</MudAlert>
+}
+
+@code {
+    private readonly System.Timers.Timer timer = new(1000);
+    private string? text;
+    private Severity severity;
+
+    protected override void OnInitialized()
+    {
+        Update();
+        timer.Elapsed += OnElapsed;
+        timer.Start();
+    }
+
+    private void OnElapsed(object? sender, System.Timers.ElapsedEventArgs e) => _ = InvokeAsync(() =>
+    {
+        string? previous = text;
+        Update();
+        if (text != previous)
+            StateHasChanged();
+    });
+
+    private void Update()
+    {
+        var playback = AudioCaptureService.Playback;
+        string? problem = playback is null ? AudioCaptureService.LookAheadProblem : playback.Problem;
+        (severity, text) = (problem, playback) switch
+        {
+            (not null, _) => (Severity.Warning, problem),
+            (_, null) => (Severity.Info, null),
+            (_, { HasSound: true }) => (Severity.Success, $"Music arrives on {playback.CableName} and plays on {playback.SpeakersName}."),
+            _ => (Severity.Info, $"Look-ahead is on. No sound arrives on {playback.CableName}.")
+        };
+    }
+
+    public void Dispose()
+    {
+        timer.Elapsed -= OnElapsed;
+        timer.Dispose();
+    }
+}

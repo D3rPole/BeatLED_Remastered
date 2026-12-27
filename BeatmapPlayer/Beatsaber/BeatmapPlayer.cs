@@ -15,6 +15,12 @@ namespace BeatmapPlayer.Beatsaber
         private LibVLC libVLC = new();
         private MediaPlayer player;
 
+        /// <summary>
+        /// Id of the device to play on, asked before each song. Null for the default device of Windows.
+        /// </summary>
+        public Func<string?>? SelectOutputDevice { get; set; }
+        private bool hasOutputDevice;
+
         private int currentEventIndex;
 
 
@@ -129,11 +135,21 @@ namespace BeatmapPlayer.Beatsaber
                 CurrentBeatmap = beatmap;
                 var media = new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath);
                 player.Media = media;
+                UpdateOutputDevice();
                 player.Play();
                 TimeChanged();
                 _initialize = true;
                 OnBeatmapStartedPlaying?.Invoke();
             }
+        }
+
+        private void UpdateOutputDevice()
+        {
+            string? device = SelectOutputDevice?.Invoke();
+            if (device is null && !hasOutputDevice)
+                return;
+            player.SetOutputDevice(device ?? "", "mmdevice");
+            hasOutputDevice = device is not null;
         }
 
         private readonly object lockObj = new object();

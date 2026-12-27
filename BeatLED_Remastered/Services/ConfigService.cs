@@ -87,6 +87,10 @@ namespace BeatLED_Remastered.Services
                     stored.General.WarnAboutDuplicates = settings.General?.WarnAboutDuplicates ?? true;
                     stored.Audio.BufferSize = settings.Audio?.BufferSize ?? stored.Audio.BufferSize;
                     stored.Audio.CaptureDeviceId = settings.Audio?.CaptureDeviceId;
+                    stored.Audio.LookAhead = settings.Audio?.LookAhead ?? false;
+                    stored.Audio.CableDeviceId = settings.Audio?.CableDeviceId;
+                    stored.Audio.PlaybackDeviceId = settings.Audio?.PlaybackDeviceId;
+                    stored.Audio.LookAheadSeconds = settings.Audio?.LookAheadSeconds ?? AudioConfig.DefaultLookAheadSeconds;
                     db.SaveChanges();
                 }
                 catch (Exception ex)

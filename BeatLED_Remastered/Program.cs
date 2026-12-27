@@ -101,6 +101,22 @@ namespace BeatLED_Remastered
             app.Services.GetRequiredService<BeatmapAutoEffectService>();
             LegacyJsonImport.Run(dbFactory, app.Services.GetRequiredService<ConfigService>(), app.Services.GetRequiredService<ILogger<Program>>());
 
+            var beatmapPlayer = app.Services.GetRequiredService<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
+            // Through the cable the song would be heard later than its lights are shown.
+            beatmapPlayer.SelectOutputDevice = () => AudioCaptureService.Instance?.GetDirectOutputDevice();
+            if (startupProtocolUri is null && app.Services.GetRequiredService<ConfigService>().GetSettings().Audio.LookAhead)
+            {
+                // Now and not once an effect needs it: until then nothing that plays into the cable is heard.
+                try
+                {
+                    app.Services.GetRequiredService<AudioCaptureService>();
+                }
+                catch (Exception ex)
+                {
+                    app.Services.GetRequiredService<ILogger<Program>>().LogError(ex, "The audio capture could not be started.");
+                }
+            }
+
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
             {
