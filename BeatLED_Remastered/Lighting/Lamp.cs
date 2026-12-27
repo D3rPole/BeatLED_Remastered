@@ -13,24 +13,22 @@ namespace BeatLED_Remastered.Lighting
         public RGB Color { get; private set; }
         private RGB targetColor { get; set; }
         private RGB lastColor { get; set; }
-        private int id { get; set; }
 
         private BeatmapService beatmapService { get; }
         private BeatmapEventType type { get; }
         private BeatmapLightEvent lightEvent { get; set; }
         private long lastEventTime = 0;
         private int fadeDuration = DefaultFadeDuration;
-        public Lamp(BeatmapEventType beatmapEventType, int id)
+        public Lamp(BeatmapEventType beatmapEventType)
         {
             Color = new RGB(0, 0, 0);
             type = beatmapEventType;
             beatmapService = Program.Services.GetService<BeatmapService>();
-            this.id = id;
         }
 
         public void ApplyEvent(BeatmapLightEvent beatmapEvent)
         {
-            if (beatmapEvent.Type != type || (beatmapEvent.LightIds is not null && beatmapEvent.LightIds.Length > 0 && !beatmapEvent.LightIds.Contains(id)))
+            if (beatmapEvent.Type != type)
                 return;
 
             lightEvent = beatmapEvent;

@@ -10,7 +10,7 @@ namespace BeatLED_Remastered.Lighting
             Lamps = new Lamp[lampCount];
             for (int i = 0; i < lampCount; i++)
             {
-                Lamps[i] = new Lamp(Type, i);
+                Lamps[i] = new Lamp(Type);
             }
         }
         public Lamp[] Lamps { get; set; }
@@ -18,6 +18,21 @@ namespace BeatLED_Remastered.Lighting
         public string Name { get; set; } = string.Empty;
         public EnvironmentType FixtureKind { get; set; } = EnvironmentType.Lights;
         public abstract void ApplyEvent(BeatmapLightEvent beatmapEvent);
+
+        /// <summary>
+        /// Applies a light event to the lamps it addresses, or to all lamps if it has no light ids. Maps count
+        /// light ids from 1. Ids past the last lamp wrap around, so no event is lost if a map has more lights.
+        /// </summary>
+        protected void ApplyToLamps(BeatmapLightEvent beatmapEvent)
+        {
+            int count = Lamps.Length;
+            for (int i = 0; i < count; i++)
+            {
+                if (beatmapEvent.LightIds is not { Length: > 0 } ids || ids.Any(id => ((id - 1) % count + count) % count == i))
+                    Lamps[i].ApplyEvent(beatmapEvent);
+            }
+        }
+
         public void Render()
         {
             foreach (var lamp in Lamps)
