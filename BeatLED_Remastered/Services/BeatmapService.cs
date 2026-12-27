@@ -28,7 +28,7 @@ public class BeatmapService : IDisposable
     public event Action OnRefreshStart;
     public event Action OnRefreshProgress;
     public event Action OnRefreshStop;
-    /// <summary><see cref="MissingPlaylistSongs"/> is known after a refresh. Raised on any thread.</summary>
+    /// <summary><see cref="MissingPlaylistSongs"/> is known after a refresh, or more exact than before. Raised on any thread.</summary>
     public event Action? OnMissingSongsFound;
     /// <summary><see cref="Duplicates"/> is known after a refresh, and there are some. Raised on any thread.</summary>
     public event Action? OnDuplicatesFound;
@@ -46,6 +46,8 @@ public class BeatmapService : IDisposable
     public BeatmapList? DisplayedList { get; private set; }
     /// <summary>Songs of all playlists that are not in the library. Null until they are known, shortly after a refresh.</summary>
     public IReadOnlyList<BeatmapInfo>? MissingPlaylistSongs { get; private set; }
+    /// <summary>All maps have a hash. Until then nothing may ask for the missing ones, as that would read them all while others wait.</summary>
+    private bool libraryHashed;
     /// <summary>Maps found several times after the last refresh, until the user has seen them. Null if there is nothing to tell.</summary>
     public List<DuplicateBeatmaps>? Duplicates { get; private set; }
     public bool Refreshing { get; private set; }
@@ -216,7 +218,7 @@ public class BeatmapService : IDisposable
             return false;
 
         if (MissingPlaylistSongs is not null)
-            MissingPlaylistSongs = MainDirectory.FindMissingPlaylistSongs();
+            MissingPlaylistSongs = MainDirectory.FindMissingPlaylistSongs(libraryHashed);
         CurrentList?.RefreshPlaylistItems();
         if (!ReferenceEquals(CurrentList, DisplayedList))
             DisplayedList?.RefreshPlaylistItems(CurrentList);
@@ -246,6 +248,7 @@ public class BeatmapService : IDisposable
         Interlocked.Exchange(ref totalBeatmaps, 0);
         missingSongsSearch?.Cancel();
         MissingPlaylistSongs = null;
+        libraryHashed = false;
         Duplicates = null;
         OnRefreshStart?.Invoke();
         CurrentList = MainDirectory;
@@ -297,6 +300,7 @@ public class BeatmapService : IDisposable
             // Stored now, so closing the app early does not lose the first, slow reading.
             await libraryStore.SaveAsync(cache, ct);
             await hashCache.LoadHashesAsync(library.GetBeatmaps().ToList(), ct, knownOnly: true);
+            await FindMissingSongsEarlyAsync(library, ct);
             var changed = library.FindChangedMaps(cache, ct);
             await ReplaceMapsAsync(library, changed, ct);
             await libraryStore.SaveAsync(cache, ct);
@@ -309,6 +313,7 @@ public class BeatmapService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 MissingPlaylistSongs = library.FindMissingPlaylistSongs();
+                libraryHashed = true;
                 // An open playlist may have been listed before the hashes were known.
                 CurrentList?.RefreshPlaylistItems();
                 Duplicates = DuplicateBeatmaps.Find(library, CurrentBeatmap?.BeatmapPath) is { Count: > 0 } found ? found : null;
@@ -329,6 +334,26 @@ public class BeatmapService : IDisposable
         {
             logger.LogError(ex, "Could not check the library for missing songs and duplicates.");
         }
+    }
+
+    /// <summary>
+    /// Hashing thousands of new maps on a network drive can take an hour, but playlists also name the BeatSaver id of a
+    /// song, and so do the folders of nearly all maps. Only the maps in other folders have to be hashed to know what is missing.
+    /// </summary>
+    private async Task FindMissingSongsEarlyAsync(BeatmapList library, CancellationToken ct)
+    {
+        await hashCache.LoadHashesAsync(library.GetBeatmaps().Where(map => !map.HasBeatSaverId).ToList(), ct);
+        await libraryLock.WaitAsync(ct);
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            MissingPlaylistSongs = library.FindMissingPlaylistSongs(calculateHashes: false);
+        }
+        finally
+        {
+            libraryLock.Release();
+        }
+        OnMissingSongsFound?.Invoke();
     }
 
     private async Task ReplaceMapsAsync(BeatmapList library, List<BeatmapInfo> changed, CancellationToken ct)
@@ -551,7 +576,7 @@ public class BeatmapService : IDisposable
             library.RemoveMaps(deleted);
             RemoveFromQueue(deleted);
             if (MissingPlaylistSongs is not null)
-                MissingPlaylistSongs = library.FindMissingPlaylistSongs();
+                MissingPlaylistSongs = library.FindMissingPlaylistSongs(libraryHashed);
             CurrentList?.RefreshPlaylistItems();
             DisplayedList = CurrentList;
             OnDirectoryChanged?.Invoke();
