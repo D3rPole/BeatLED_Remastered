@@ -9,7 +9,7 @@ namespace BeatLED_Remastered.Effects.Helix
     public class HelixEffect : BeatEffect
     {
         public override string Name => "Helix";
-        public override string Description => "A twisted strand that turns with the beat";
+        public override string Description => "A twisted strand that glides in calm parts and flicks with the beat in intense ones";
 
         /// <summary>Number of strands wound around each other.</summary>
         [EffectParameter]
@@ -17,7 +17,10 @@ namespace BeatLED_Remastered.Effects.Helix
         /// <summary>Turns of the strands along the segment.</summary>
         [EffectParameter]
         public double Twists { get { return field; } set { field = SetProperty(nameof(Twists), value); } }
-        /// <summary>0 turns evenly, 1 jerks on the beat and then rests.</summary>
+        /// <summary>
+        /// How hard it turns in intense parts: 0 evenly, 1 jerks on the beat and then rests. Calm parts turn more evenly,
+        /// depending on <see cref="SpectrumEffect.EnergyAmount"/>.
+        /// </summary>
         [EffectParameter]
         public double Snap { get { return field; } set { field = SetProperty(nameof(Snap), value); } }
 
@@ -38,15 +41,35 @@ namespace BeatLED_Remastered.Effects.Helix
     public class HelixInstance : BeatEffectInstance<HelixEffect>
     {
         private double turn;
+        // Share of the Snap setting the current step is played with: near 0 in calm parts, 1 in intense ones.
+        private double flick;
+        private bool isStarted;
 
         public HelixInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
 
         protected override void Animate(double deltaSeconds)
         {
+            // Only between two steps: a change in the middle of one would make the strands jump or run backwards.
+            if (Clock.IsBeat || !isStarted)
+            {
+                flick = GetFlick();
+                isStarted = true;
+            }
+
+            // There is one step per beat at any energy, only the way it is played changes.
             double eased = 1 - Math.Pow(1 - Clock.Phase, 4);
-            double phase = Clock.Phase + (eased - Clock.Phase) * Effect.Snap;
+            double phase = Clock.Phase + (eased - Clock.Phase) * Effect.Snap * flick;
             // One notch is the gap between two strands, so on every beat they stand in the same places.
             turn = (Clock.Beat + phase) / Math.Max(Effect.Strands, 1);
+        }
+
+        private double GetFlick()
+        {
+            const double CalmDrive = 0.4;
+            const double IntenseDrive = 1.7;
+            double level = Math.Clamp((Drive - CalmDrive) / (IntenseDrive - CalmDrive), 0, 1);
+            // Squared, so that usual parts still glide and only intense ones flick.
+            return 1 + Math.Clamp(Effect.EnergyAmount, 0, 1) * (level * level - 1);
         }
 
         protected override RGB? GetColor(double position, int ledIndex)
