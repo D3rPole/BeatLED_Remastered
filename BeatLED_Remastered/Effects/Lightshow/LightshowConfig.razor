@@ -7,6 +7,20 @@
     <BpmDisplay />
     <LabeledSlider Max="2.0" Min="0.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Brightness" @bind-Value="@effect.Brightness" />
     <EnergySettings Effect="effect" />
+    <div>
+        <MudSwitch T="bool" @bind-Value="@effect.UseModel" Color="MudBlazor.Color.Primary" Label="Machine learning"
+                   Disabled="@(LightshowModel.Installed is null)" />
+        <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">
+            @if (LightshowModel.Installed is null)
+            {
+                <text>The trained model is missing on this PC (Models/@LightshowModel.FileName), so the lights follow fixed rules.</text>
+            }
+            else
+            {
+                <text>A model that learned from handmade beatmaps decides what lights up, instead of fixed rules.</text>
+            }
+        </MudText>
+    </div>
     <MudSelect T="string" @bind-Value="@effect.Environment" Label="Environment" Variant="Variant.Outlined"
                HelperText="Uses the mappings you made for it on the Beatmaps page. Without any, the groups are placed next to each other.">
         @foreach (string environment in BeatmapService.Environments ?? [])

@@ -147,6 +147,18 @@ The `Lightshow` effect writes a beatmap-like lightshow live and shows it with th
 - Test steady music too, not only songs with maps: artificial kicks at 145 to 160 BPM with distortion, rumble and hats show flicker at once. Measure how many beats light up, how often the same bar looks the same, and lights between the beats.
 - The repository is public: no songs, maps or data taken from them in it.
 
+### The trained model
+
+With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules when which group changes. `LightshowService` runs both shows (`Rules`, `Learned`), so switching takes effect at once.
+
+- `LightshowFeatures` (50 frames per second: 2 x 40 bands, beat, energy) → `LightshowModelRunner` (small network in plain C#, about 1 % of a core) → `LightshowDirector.Model.cs` (cues). Colors, song parts and drops still come from the rules.
+- The file `Models/lightshow.model` (2 MB) is ignored by git: whether weights learned from private maps may be public is the user's decision. Without it everything must work, and the switch is disabled.
+- The model was trained with the output of `LightshowFeatures`, `BeatTracker` and `EnergyTracker`. After changing the numbers any of them gives, compute the features again and train again.
+- It holds two networks: one that knows 1.24 s of what comes (from 1.5 s look-ahead on) and one for live. Both know 8 styles, each learned from one map; every song gets one.
+- The network judges each moment anew. What makes the show regular is around it: groups and colors stick to what the same place of the last bars had. Do not remove that for a better match with the maps.
+- Reference on 44 unseen songs (match with the lights of the map per quarter of a beat, F1): model .66, rules .57, lighting every half beat .60. Lit moments repeated in the next bar: model .78, rules .50, mappers .56. More training steps or a larger network did not help: the maps themselves differ too much.
+- A style is only used if it also behaves on artificial techno: beats lit, few lights on the sixteenths between.
+
 ## Default state without music
 
 Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton) is false after about 2 s without sound, or with almost no energy and no rhythm. `SpectrumEffectInstance` turns that into `Idle` (0..1, faded), and most effects need nothing of their own:

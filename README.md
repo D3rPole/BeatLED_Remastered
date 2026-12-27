@@ -123,6 +123,8 @@ Beat effects also show the detected tempo. Give them a few seconds to find a ste
 
 It works live. With **Look ahead** in the [Settings](#settings) it knows the music before you hear it: it lights sudden triplets from the first note and dims before a drop. For that, set the delay to 2.5 to 3 seconds.
 
+By default it follows fixed rules. With **Machine learning** switched on, a model that learned from handmade Beat Saber light shows decides what lights up. The model is not part of this repository: the switch needs the file `BeatLED_Remastered/Models/lightshow.model` when you build the app, and is greyed out without it.
+
 ### Presets
 
 To keep your settings, change something, type a name at the top of **Effect settings** and click the save icon. The preset is then in the list for that effect. To update it, select it, change the settings and save again.
