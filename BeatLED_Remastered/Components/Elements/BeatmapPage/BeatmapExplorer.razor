@@ -58,9 +58,14 @@
                     <MudSelectItem Value="@filter">@LightsFilterName(filter)</MudSelectItem>
                 }
             </MudSelect>
-            @if (readingMetadata)
+            @if (metadataProgress is { } progress)
             {
-                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Small" />
+                <div class="beatmap-filter-progress">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Reading new maps: @progress.Done of @progress.Total (only once per map)
+                    </MudText>
+                    <MudProgressLinear Value="@(100d * progress.Done / progress.Total)" Color="Color.Primary" aria-label="Reading new maps" />
+                </div>
             }
         </div>
     </MudCollapse>
@@ -213,7 +218,8 @@
     private bool? chromaFilter;
     private LightsFilter lightsFilter;
     private bool HasFilter => chromaFilter.HasValue || lightsFilter != LightsFilter.All;
-    private bool readingMetadata;
+    /// <summary>Only set while the filter has to read maps that are not in the database yet.</summary>
+    private (int Done, int Total)? metadataProgress;
     private bool showFilters;
     private int filterRequestVersion;
     private List<BeatmapInfo> unavailableSongs => GetDownloadable(beatmapService.CurrentList?.Items
@@ -328,13 +334,32 @@
     private async Task FilterMaps()
     {
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
-        readingMetadata = HasFilter;
-        await beatmapService.FilterMapsAsync(search, sort, chromaFilter, lightsFilter);
+        metadataProgress = null;
+        bool finished = false;
+        // Known maps are loaded at once, a bar would only flash up. So wait a moment before the first update.
+        long nextUpdate = Environment.TickCount64 + 300;
+        await beatmapService.FilterMapsAsync(search, sort, chromaFilter, lightsFilter, ReportProgress);
         if (requestVersion != Volatile.Read(ref filterRequestVersion))
             return;
 
-        readingMetadata = false;
+        finished = true;
+        metadataProgress = null;
         await InvokeAsync(StateHasChanged);
+
+        void ReportProgress(int done, int total)
+        {
+            long now = Environment.TickCount64, next = Volatile.Read(ref nextUpdate);
+            if (now < next || Interlocked.CompareExchange(ref nextUpdate, now + 150, next) != next)
+                return;
+            _ = InvokeAsync(() =>
+            {
+                // Comes from several threads: neither a replaced filter nor an older number may show up.
+                if (requestVersion != Volatile.Read(ref filterRequestVersion) || finished || done <= metadataProgress?.Done)
+                    return;
+                metadataProgress = (done, total);
+                StateHasChanged();
+            });
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

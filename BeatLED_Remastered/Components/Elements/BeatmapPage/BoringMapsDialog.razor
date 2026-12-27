@@ -13,7 +13,7 @@
         }
         else if (maps is null)
         {
-            <MudText Class="mb-2">@(total == 0 ? "Loading beatmaps..." : $"Checking the lights of {total} beatmaps...")</MudText>
+            <MudText Class="mb-2">@(total == 0 ? "Loading beatmaps..." : $"Checking the lights: {done} of {total} beatmaps...")</MudText>
             <MudProgressLinear Value="@Percent(done, total)" Indeterminate="@(total == 0)" Color="Color.Primary" />
         }
         else if (deleting)

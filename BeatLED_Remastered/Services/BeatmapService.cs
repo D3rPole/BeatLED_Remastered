@@ -311,7 +311,8 @@ public class BeatmapService : IDisposable
 
     private int filterRequestVersion;
 
-    public async Task FilterMapsAsync(string search, string order, bool? chromaFilter, LightsFilter lightsFilter = LightsFilter.All)
+    /// <param name="progress">Called with the number of maps whose metadata is known and of all maps, from any thread.</param>
+    public async Task FilterMapsAsync(string search, string order, bool? chromaFilter, LightsFilter lightsFilter = LightsFilter.All, Action<int, int>? progress = null)
     {
         if (CurrentList is not { } currentList)
             return;
@@ -319,8 +320,9 @@ public class BeatmapService : IDisposable
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
         if (chromaFilter.HasValue || lightsFilter != LightsFilter.All)
         {
-            var maps = currentList.Items.OfType<BeatmapDirectoryItem>().Select(item => item.BeatmapInfo).ToList();
-            await Task.Run(() => metadataCache.LoadAsync(maps));
+            var maps = currentList.Items.OfType<BeatmapDirectoryItem>().Select(item => item.BeatmapInfo).Where(map => !map.NotDownloaded).ToList();
+            int known = maps.Count(map => map.Metadata is not null);
+            await Task.Run(() => metadataCache.LoadAsync(maps, done => progress?.Invoke(known + done, maps.Count)));
         }
 
         if (requestVersion != Volatile.Read(ref filterRequestVersion) || !ReferenceEquals(CurrentList, currentList))
