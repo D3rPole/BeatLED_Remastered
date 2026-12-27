@@ -16,15 +16,15 @@
                 <MudText Typo="Typo.subtitle2" Class="player-queue-title">Current rotation</MudText>
                 @foreach (var (song, songIndex) in playlist.Select((song, index) => (song, index)))
                 {
-                    var isCurrentlyPlaying = string.Equals(song.Hash, beatmapService.CurrentBeatmap?.Hash, StringComparison.OrdinalIgnoreCase);
+                    // No key per song: the same map can be in the rotation more than once, and duplicate keys end the circuit.
+                    var isCurrentlyPlaying = songIndex == beatmapService.CurrentPlaylistIndex;
                     <div class="player-queue-song @(isCurrentlyPlaying ? "player-queue-current" : string.Empty)"
-                         @key="song.Hash"
                          draggable="true"
                          @ondragstart="() => StartDragging(songIndex)"
                          @ondragover:preventDefault
                          @ondrop="() => DropSong(songIndex)"
                          @ondragend="EndDragging"
-                         @onclick="() => PlayQueuedSong(song)">
+                         @onclick="() => PlayQueuedSong(songIndex)">
                         <MudImage Src="@($"data:image/png;base64,{song.ThumbnailBase64}")" Alt="" Class="player-queue-cover" />
                         <div class="player-queue-meta">
                             <MudText Typo="Typo.body2" Class="mud-typography-nowrap">@song.Title</MudText>
@@ -142,9 +142,9 @@
 
     private void EndDragging() => draggedSongIndex = null;
 
-    private async Task PlayQueuedSong(BeatmapPlayer.Beatsaber.BeatmapInfo song)
+    private async Task PlayQueuedSong(int songIndex)
     {
-        await beatmapService.PlayPlaylistItemAsync(song);
+        await beatmapService.PlayPlaylistItemAsync(songIndex);
         queueOpen = false;
     }
 
