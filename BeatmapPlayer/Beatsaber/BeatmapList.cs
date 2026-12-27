@@ -120,12 +120,19 @@ namespace BeatmapPlayer.Beatsaber
         });
 
         /// <summary>All playlists in this directory and the ones below.</summary>
-        public IEnumerable<BeatmapPlaylist> GetPlaylists() => Items.SelectMany(item => item switch
+        public IEnumerable<BeatmapPlaylist> GetPlaylists() => GetPlaylistsWithFolder().Select(item => item.Playlist);
+
+        /// <summary>Like <see cref="GetPlaylists"/>, with the directory that contains each playlist.</summary>
+        public IEnumerable<(BeatmapPlaylist Playlist, BeatmapList Folder)> GetPlaylistsWithFolder() => Items.SelectMany(item => item switch
         {
-            PlaylistDirectoryItem playlist => [playlist.Playlist],
-            DirectoryDirectoryItem directory => directory.Directory.GetPlaylists(),
-            _ => Enumerable.Empty<BeatmapPlaylist>()
+            PlaylistDirectoryItem playlist => [(playlist.Playlist, this)],
+            DirectoryDirectoryItem directory => directory.Directory.GetPlaylistsWithFolder(),
+            _ => Enumerable.Empty<(BeatmapPlaylist, BeatmapList)>()
         });
+
+        /// <summary>Songs of a playlist that are not in the library. Only reliable once the hashes of the maps are known.</summary>
+        public int CountMissingSongs(BeatmapPlaylist playlist) => (playlist.songs ?? [])
+            .Count(song => song is not null && FindDownloaded(song) is null && CreateMissing(song).Key.Length > 0);
 
         /// <summary>
         /// Songs of all playlists that are not in the library, each one once. Hashes all maps that
@@ -250,10 +257,12 @@ namespace BeatmapPlayer.Beatsaber
                     }
                 }
 
-                foreach (string file in Directory.EnumerateFiles(DirectoryPath, "*.bplist", SearchOption.TopDirectoryOnly))
+                foreach (var file in new DirectoryInfo(DirectoryPath).EnumerateFiles("*.bplist", SearchOption.TopDirectoryOnly))
                 {
-                    if (BpListParser.ParseBpList(file) is { } playlist)
-                        items.Add(new PlaylistDirectoryItem(playlist.playlistTitle, playlist));
+                    if (BpListParser.ParseBpList(file.FullName) is not { } playlist)
+                        continue;
+                    playlist.FileModified = file.LastWriteTimeUtc;
+                    items.Add(new PlaylistDirectoryItem(playlist.playlistTitle, playlist));
                 }
                 Items = FoldersFirst(items);
             }

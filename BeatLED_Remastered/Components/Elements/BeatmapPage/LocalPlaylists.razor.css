@@ -1,0 +1,106 @@
+﻿.local-playlists {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--bl-panel-padding);
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: var(--bl-radius);
+    background: var(--mud-palette-surface);
+}
+
+.local-playlists-toolbar {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(228px, 308px); /* as in the Beatmaps tab */
+    align-items: center;
+    gap: var(--bl-gap-md);
+    padding-bottom: var(--bl-gap-md);
+}
+
+.local-playlists-sort {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.local-playlists-sort ::deep .mud-select {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.local-playlists-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--bl-gap-sm) var(--bl-gap-md);
+    min-height: 36px; /* the button may come and go */
+    margin-bottom: var(--bl-gap-sm);
+}
+
+.local-playlists-list {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.local-playlists-list ::deep .mud-list {
+    padding: 0;
+}
+
+.local-playlist {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 72px;
+    padding: 8px;
+}
+
+.local-playlist-cover {
+    display: flex;
+    flex: 0 0 56px;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    overflow: hidden;
+    border-radius: 8px;
+    color: var(--mud-palette-primary);
+    background: var(--mud-palette-background-gray);
+}
+
+.local-playlist-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.local-playlist-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.local-playlist-title ::deep .mud-typography {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.local-playlist-info {
+    flex: 0 0 auto;
+    text-align: right;
+}
+
+.local-playlist-info ::deep .mud-typography {
+    display: block;
+}
+
+@media (max-width: 700px) {
+    .local-playlists-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

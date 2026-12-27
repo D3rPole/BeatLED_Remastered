@@ -157,7 +157,7 @@ The filter button can show only maps with Chroma or Noodle, or hide maps with no
 **Beatmaps > More songs** searches [BeatSaver](https://beatsaver.com/) for maps and playlists.
 
 - Downloading a **playlist** saves only the list. Open it in the **Beatmaps** tab and click **Download all songs** to get its maps.
-- In the main folder, **Download missing songs of all playlists** does this for all playlists at once.
+- **Beatmaps > Playlists** lists all your playlists, with search and sorting. **Download missing songs of all playlists** there does this for all playlists at once.
 - With one-click downloads turned on, the one-click buttons on the BeatSaver website work too while BeatLED is running.
 
 The header shows the progress. Click it to see the list, retry failed downloads or cancel. Maps are saved in `downloads` and playlists in `playlists`, both inside your beatmap directory.

@@ -1,0 +1,236 @@
+﻿@using BeatLED_Remastered.Services
+@using BeatLED.Beatsaber
+@using System.Globalization
+@using global::BeatmapPlayer.Beatsaber
+@using Color = MudBlazor.Color
+@inject BeatmapService beatmapService
+@inject BeatmapDownloadQueue downloadQueue
+@inject IDialogService DialogService
+@implements IDisposable
+
+@* All playlists of the library, no matter in which folder. Opening one shows its songs in the Beatmaps tab. *@
+<div class="local-playlists">
+    <div class="local-playlists-toolbar">
+        <MudTextField T="string" Label="Search playlists" Placeholder="Playlist name or author"
+                      Value="@View.Search" ValueChanged="SearchChanged" Immediate="true"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <div class="local-playlists-sort">
+            <MudSelect T="PlaylistSort" Label="Sort by" Value="@View.Sort" ValueChanged="SortChanged" ToStringFunc="SortName"
+                       Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var sort in Enum.GetValues<PlaylistSort>())
+                {
+                    <MudSelectItem Value="@sort">@SortName(sort)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudIconButton Icon="@(View.Descending ? Icons.Material.Filled.ArrowDownward : Icons.Material.Filled.ArrowUpward)"
+                           Variant="Variant.Outlined" OnClick="ReverseSort"
+                           title="@(View.Descending ? "Descending" : "Ascending")"
+                           aria-label="@(View.Descending ? "Sorted descending, switch to ascending" : "Sorted ascending, switch to descending")" />
+        </div>
+    </div>
+    @if (beatmapService.Refreshing)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" aria-label="Loading playlists" />
+        <MudText Align="Align.Center" Color="Color.Secondary">Loading the library...</MudText>
+    }
+    else if (beatmapService.MainDirectory is null)
+    {
+        <MudAlert Icon="@Icons.Material.Filled.Warning">No Beatmap Directory Set</MudAlert>
+    }
+    else if (all.Count == 0)
+    {
+        <MudText Align="Align.Center" Color="Color.Secondary" Class="mt-8">You have no playlists yet. Download some in the tab More songs.</MudText>
+    }
+    else
+    {
+        <div class="local-playlists-actions">
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                @(shown.Count == all.Count ? Count(all.Count, "playlist") : $"{shown.Count} of {Count(all.Count, "playlist")}")
+            </MudText>
+            @if (downloadQueue.GetDownloadable(beatmapService.MissingPlaylistSongs) is { Count: > 0 } missing)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAddCheck"
+                           OnClick="@(() => DownloadMissingAsync(missing))">
+                    Download missing songs of all playlists (@missing.Count)
+                </MudButton>
+            }
+        </div>
+        <div class="local-playlists-list bl-scroll">
+            @if (shown.Count == 0)
+            {
+                <MudText Align="Align.Center" Color="Color.Secondary" Class="mt-8">No playlist matches the search.</MudText>
+            }
+            <MudList T="PlaylistEntry">
+                <Virtualize Items="@shown" Context="entry" ItemSize="80">
+                    <MudListItem OnClick="@(() => OpenAsync(entry))" Class="pa-0">
+                        <div class="local-playlist">
+                            <div class="local-playlist-cover">
+                                @if (string.IsNullOrEmpty(entry.Playlist.image))
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.FeaturedPlayList" Size="Size.Medium" />
+                                }
+                                else
+                                {
+                                    <img src="@($"data:image/png;base64,{entry.Playlist.image}")" alt="" draggable="false" />
+                                }
+                            </div>
+                            <div class="local-playlist-title">
+                                <MudText Typo="Typo.subtitle1">@entry.Title</MudText>
+                                <MudText Typo="Typo.caption">@entry.Author</MudText>
+                            </div>
+                            <div class="local-playlist-info">
+                                <MudText Typo="Typo.body2">@Count(entry.Songs, "song")</MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@Details(entry)</MudText>
+                            </div>
+                        </div>
+                    </MudListItem>
+                </Virtualize>
+            </MudList>
+        </div>
+    }
+</div>
+
+@code {
+    public enum PlaylistSort { Name, Author, Songs, Missing, Changed }
+
+    /// <summary>What the user has chosen above the list.</summary>
+    public sealed class ViewSettings
+    {
+        public string Search { get; set; } = "";
+        public PlaylistSort Sort { get; set; }
+        public bool Descending { get; set; }
+    }
+
+    /// <param name="Missing">Songs that are not in the library. Null until the library has been checked.</param>
+    private sealed record PlaylistEntry(BeatmapPlaylist Playlist, BeatmapList Folder, string Title, string Author, int Songs, int? Missing);
+
+    [Parameter, EditorRequired] public ViewSettings View { get; set; } = null!;
+    /// <summary>The playlist is now the open list of the <see cref="BeatmapService"/>.</summary>
+    [Parameter] public EventCallback<PlaylistDirectoryItem> OnOpened { get; set; }
+
+    /// <summary>Sorts "Vol. 10" after "Vol. 9".</summary>
+    private static readonly StringComparer TextOrder =
+        StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
+
+    private List<PlaylistEntry> all = [];
+    private List<PlaylistEntry> shown = [];
+
+    protected override void OnInitialized()
+    {
+        beatmapService.OnRefreshStart += Redraw;
+        beatmapService.OnRefreshStop += Reload;
+        beatmapService.OnDirectoryChanged += Reload;
+        beatmapService.OnMissingSongsFound += Reload;
+        downloadQueue.Changed += Redraw;
+        LoadPlaylists();
+    }
+
+    public void Dispose()
+    {
+        beatmapService.OnRefreshStart -= Redraw;
+        beatmapService.OnRefreshStop -= Reload;
+        beatmapService.OnDirectoryChanged -= Reload;
+        beatmapService.OnMissingSongsFound -= Reload;
+        downloadQueue.Changed -= Redraw;
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    private void Reload() => _ = InvokeAsync(() =>
+    {
+        LoadPlaylists();
+        StateHasChanged();
+    });
+
+    private void LoadPlaylists()
+    {
+        bool missingKnown = beatmapService.MissingPlaylistSongs is not null;
+        all = beatmapService.MainDirectory?.GetPlaylistsWithFolder()
+            .Select(item => new PlaylistEntry(item.Playlist, item.Folder,
+                item.Playlist.playlistTitle?.Trim() is { Length: > 0 } title ? title : "Unnamed playlist",
+                item.Playlist.playlistAuthor?.Trim() ?? "",
+                item.Playlist.songs?.Count() ?? 0,
+                missingKnown ? item.Folder.CountMissingSongs(item.Playlist) : null))
+            .ToList() ?? [];
+        UpdateShown();
+    }
+
+    private void UpdateShown()
+    {
+        string search = View.Search.Trim();
+        var found = all.Where(entry => entry.Title.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+            || entry.Author.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+        var sorted = View.Sort switch
+        {
+            PlaylistSort.Author => Order(found, entry => entry.Author, TextOrder),
+            PlaylistSort.Songs => Order(found, entry => entry.Songs),
+            PlaylistSort.Missing => Order(found, entry => entry.Missing ?? 0),
+            PlaylistSort.Changed => Order(found, entry => entry.Playlist.FileModified),
+            _ => Order(found, entry => entry.Title, TextOrder)
+        };
+        shown = sorted.ThenBy(entry => entry.Title, TextOrder).ToList();
+    }
+
+    private IOrderedEnumerable<PlaylistEntry> Order<T>(IEnumerable<PlaylistEntry> entries, Func<PlaylistEntry, T> key, IComparer<T>? comparer = null) =>
+        View.Descending ? entries.OrderByDescending(key, comparer) : entries.OrderBy(key, comparer);
+
+    private void SearchChanged(string? value)
+    {
+        View.Search = value ?? "";
+        UpdateShown();
+    }
+
+    private void SortChanged(PlaylistSort value)
+    {
+        View.Sort = value;
+        // Names from A to Z, but the largest numbers and the newest files first.
+        View.Descending = value is not (PlaylistSort.Name or PlaylistSort.Author);
+        UpdateShown();
+    }
+
+    private void ReverseSort()
+    {
+        View.Descending = !View.Descending;
+        UpdateShown();
+    }
+
+    private async Task OpenAsync(PlaylistEntry entry)
+    {
+        beatmapService.OpenPlaylist(entry.Playlist, entry.Folder);
+        await OnOpened.InvokeAsync(new PlaylistDirectoryItem(entry.Title, entry.Playlist));
+    }
+
+    private async Task DownloadMissingAsync(List<BeatmapInfo> missing)
+    {
+        bool? confirmed = await DialogService.ShowMessageBoxAsync("Download missing songs",
+            $"{Count(missing.Count, "song")} of your playlists {(missing.Count == 1 ? "is" : "are")} missing. Download now?", yesText: "Download", cancelText: "Cancel");
+        if (confirmed == true)
+            downloadQueue.Add(missing);
+    }
+
+    private string Details(PlaylistEntry entry)
+    {
+        string missing = entry.Missing switch
+        {
+            null => "",
+            0 when entry.Songs == 0 => "",
+            0 => "All downloaded",
+            { } count => $"{count:N0} missing"
+        };
+        if (View.Sort != PlaylistSort.Changed)
+            return missing;
+        string date = entry.Playlist.FileModified.ToLocalTime().ToString("d");
+        return missing.Length == 0 ? date : $"{date} | {missing}";
+    }
+
+    private static string Count(int count, string noun) => $"{count:N0} {noun}{(count == 1 ? "" : "s")}";
+
+    private static string SortName(PlaylistSort sort) => sort switch
+    {
+        PlaylistSort.Songs => "Song count",
+        PlaylistSort.Missing => "Missing songs",
+        PlaylistSort.Changed => "Date changed",
+        _ => sort.ToString()
+    };
+}

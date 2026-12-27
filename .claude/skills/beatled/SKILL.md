@@ -143,6 +143,7 @@ Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton
 Every map download goes through `BeatmapDownloadQueue` (singleton, three at once, retries, progress, `Changed` event). Never call `BeatSaverService.DownloadBeatmapAsync` directly, or it is missing in the queue in the header (`Components/Layout/DownloadQueue.razor`).
 
 - Playlists name a version by hash. The queue loads exactly that one and falls back to the latest; the library matches by hash, then by BeatSaver id.
+- The Playlists tab (`LocalPlaylists.razor`) lists the playlists of all folders and opens one in the Beatmaps tab through `BeatmapService.OpenPlaylist`. The download button for all playlists is there.
 - Write map files only inside `BeatmapService.LoadMap(directory, writeFiles)`: it keeps a library refresh from reading half a map.
 - Lists in `BeatmapList.Items` are replaced, not changed, once the UI can see them.
 - For tests pass an `HttpMessageHandler` to `BeatSaverService` instead of loading real maps.

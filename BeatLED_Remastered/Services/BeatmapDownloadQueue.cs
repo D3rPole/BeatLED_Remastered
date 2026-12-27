@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Sockets;
+using BeatmapPlayer.Beatsaber;
 
 namespace BeatLED_Remastered.Services;
 
@@ -92,6 +93,14 @@ public sealed class BeatmapDownloadQueue(BeatSaverService beatSaverService, ILog
         }
         Changed?.Invoke();
     }
+
+    public void Add(IEnumerable<BeatmapInfo> missingSongs) => Add(missingSongs.Select(song => (song.Key, song.MissingHash, song.Title)));
+
+    /// <summary>The songs that are missing and not on their way yet.</summary>
+    public List<BeatmapInfo> GetDownloadable(IEnumerable<BeatmapInfo>? songs) => songs?
+        .Where(song => song.NotDownloaded && song.Key.Length > 0
+            && Find(song.Key, song.MissingHash) is not { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading })
+        .ToList() ?? [];
 
     /// <summary>The queued map with this id or hash.</summary>
     public BeatmapDownload? Find(string key, string hash)

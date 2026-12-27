@@ -99,20 +99,11 @@
             {
                 <div class="playlist-download-toolbar">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
-                               OnClick="@(() => Download(missingSongs))">
+                               OnClick="@(() => downloadQueue.Add(missingSongs))">
                         Download all songs (@missingSongs.Count)
                     </MudButton>
                 </div>
             }
-        }
-        else if (GetDownloadable(beatmapService.MissingPlaylistSongs) is { Count: > 0 } missingOfAll)
-        {
-            <div class="playlist-download-toolbar">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAddCheck"
-                           OnClick="@(() => DownloadMissingOfAllPlaylistsAsync(missingOfAll))">
-                    Download missing songs of all playlists (@missingOfAll.Count)
-                </MudButton>
-            </div>
         }
         <div class="beatmap-explorer-list bl-scroll">
             <MudList T="IDirectoryItem">
@@ -165,7 +156,7 @@
                                         else
                                         {
                                             <MudIconButton Icon="@Icons.Material.Filled.Download" Color="Color.Primary"
-                                                           OnClick="@(() => Download([beatmapDirectoryItem.BeatmapInfo]))"
+                                                           OnClick="@(() => downloadQueue.Add([beatmapDirectoryItem.BeatmapInfo]))"
                                                            aria-label="@($"Download {beatmapDirectoryItem.Name}")" />
                                         }
                                     }
@@ -225,15 +216,9 @@
     private (int Done, int Total)? metadataProgress;
     private bool showFilters;
     private int filterRequestVersion;
-    private List<BeatmapInfo> unavailableSongs => GetDownloadable(beatmapService.CurrentList?.Items
+    private List<BeatmapInfo> unavailableSongs => downloadQueue.GetDownloadable(beatmapService.CurrentList?.Items
         .OfType<BeatmapDirectoryItem>()
         .Select(item => item.BeatmapInfo));
-
-    /// <summary>The songs that are missing and not on their way yet.</summary>
-    private List<BeatmapInfo> GetDownloadable(IEnumerable<BeatmapInfo>? songs) => songs?
-        .Where(info => info.NotDownloaded && info.Key.Length > 0
-            && downloadQueue.Find(info.Key, info.MissingHash) is not { State: BeatmapDownloadState.Waiting or BeatmapDownloadState.Downloading })
-        .ToList() ?? [];
 
     private string sort
     {
@@ -291,17 +276,6 @@
     {
         if (HasFilter)
             _ = FilterMaps();
-    }
-
-    private void Download(IEnumerable<BeatmapInfo> songs) =>
-        downloadQueue.Add(songs.Select(song => (song.Key, song.MissingHash, song.Title)));
-
-    private async Task DownloadMissingOfAllPlaylistsAsync(List<BeatmapInfo> missing)
-    {
-        bool? confirmed = await DialogService.ShowMessageBoxAsync("Download missing songs",
-            $"{missing.Count} songs of your playlists are missing. Download them now?", yesText: "Download", cancelText: "Cancel");
-        if (confirmed == true)
-            Download(missing);
     }
 
     private static string FormatMegabytes(long bytes) => $"{bytes / (1024d * 1024d):F1} MB";
@@ -415,7 +389,9 @@
         {
             if (beatmapService.CurrentList is not null)
             {
-                await FilterMaps();
+                // A playlist that was just opened, for example from the Playlists tab, keeps its own order.
+                if (!beatmapService.CurrentList.IsPlaylist || !ReferenceEquals(beatmapService.DisplayedList, beatmapService.CurrentList))
+                    await FilterMaps();
                 // Found while another page was open.
                 await ShowDuplicatesAsync();
                 return;
