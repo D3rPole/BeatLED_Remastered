@@ -74,7 +74,7 @@ namespace BeatLED_Remastered.Effects.Gravity
             if (ball > 0.01)
             {
                 double glow = Glow(height - ball, Math.Max(0.03, spacing * 1.5));
-                color += new RGB(255, 255, 255) * (glow * Math.Min(Effect.Brightness, 1));
+                color += new RGB(255, 255, 255) * (glow * Math.Min(Effect.Brightness, 1) * (1 - 0.6 * Idle));
             }
             return color;
         }

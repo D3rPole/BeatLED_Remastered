@@ -12,7 +12,7 @@ namespace BeatLED_Remastered.Services
         private const double PauseSeconds = 1.5;
 
         private readonly AudioCaptureService capture;
-        // Only used on the capture thread.
+        // Only used on the capture thread, except lastAudio.
         private EnergyTracker? tracker;
         private int sampleRate;
         private long lastAudio;
@@ -23,6 +23,8 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>0 calm to 1 intense, compared with the rest of the song. Usual parts are around 0.6 to 0.7.</summary>
         public float Energy => energy;
+        /// <summary>Time since the last captured audio. <see cref="Energy"/> keeps its last value meanwhile.</summary>
+        public double SecondsWithoutAudio => Stopwatch.GetElapsedTime(Volatile.Read(ref lastAudio)).TotalSeconds;
         /// <summary>Number of drops so far. For render loops, which only need to notice that it changed.</summary>
         public int DropCount => dropCount;
         /// <summary>
@@ -53,7 +55,7 @@ namespace BeatLED_Remastered.Services
             {
                 tracker.Pause();
             }
-            lastAudio = Stopwatch.GetTimestamp();
+            Volatile.Write(ref lastAudio, Stopwatch.GetTimestamp());
 
             int length = channels[0].Length;
             if (mono.Length < length)

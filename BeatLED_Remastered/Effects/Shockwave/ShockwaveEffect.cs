@@ -42,8 +42,11 @@ namespace BeatLED_Remastered.Effects.Shockwave
             public double Radius { get; set; }
         }
 
+        private const double IdleWaveSeconds = 2;
+
         private readonly List<Wave> waves = [];
         private double nextColor;
+        private double sinceWave;
 
         public ShockwaveInstance(Segment segment, IEffectConfig effectConfig, IDevice device) : base(segment, effectConfig, device) { }
 
@@ -60,8 +63,11 @@ namespace BeatLED_Remastered.Effects.Shockwave
                     waves.Add(new Wave(0.5, i / 2.0) { Radius = -0.15 * i });
             }
 
-            if (Audio.IsBeat)
+            // Without music there are no beats, so calm waves come by themselves.
+            sinceWave += deltaSeconds;
+            if (Audio.IsBeat || Idle >= 1 && sinceWave >= IdleWaveSeconds)
             {
+                sinceWave = 0;
                 waves.Add(new Wave(Effect.RandomOrigin ? Random.Shared.NextDouble() : 0.5, nextColor));
                 nextColor = (nextColor + 0.381966) % 1; // golden ratio: neighbouring waves always differ clearly
             }
@@ -71,7 +77,8 @@ namespace BeatLED_Remastered.Effects.Shockwave
         {
             // Faster waves are gone sooner; being wider makes up for it.
             double width = Math.Max(Effect.Width * Drive, LedSpacing);
-            RGB color = GetSpectrumColor(nextColor, 0.12 * Audio.Bass);
+            double background = nextColor + (Audio.Tone - nextColor) * Idle; // drifts instead of switching
+            RGB color = GetSpectrumColor(background, (0.12 + 0.2 * Idle) * Audio.Bass);
             foreach (var wave in waves)
             {
                 double glow = Glow(Math.Abs(position - wave.Origin) - wave.Radius, width);

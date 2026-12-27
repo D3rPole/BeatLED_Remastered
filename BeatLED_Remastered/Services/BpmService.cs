@@ -10,7 +10,8 @@ namespace BeatLED_Remastered.Services
     /// <param name="Phase">Way from that beat (0) to the next one (1).</param>
     /// <param name="IsRunning">False without music and until a steady rhythm is found.</param>
     /// <param name="Part">Whether the music felt half or twice as fast as usual when that beat was raised.</param>
-    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, SongPart Part);
+    /// <param name="IsIdle">There is no rhythm. The beats count on slowly, only for the default state of the effects.</param>
+    public readonly record struct BeatPosition(long Beat, double Phase, bool IsRunning, SongPart Part, bool IsIdle);
 
     /// <summary>
     /// Live tempo of the captured audio. Starts listening when it is first requested; the first estimate needs
@@ -29,6 +30,8 @@ namespace BeatLED_Remastered.Services
         private const double ForgetSeconds = 2;
         /// <summary>Waiting is only accurate to about 15 ms, so half of that is accepted as on time.</summary>
         private const double TimerToleranceSeconds = 0.008;
+        /// <summary>Length of a beat while there is no rhythm.</summary>
+        private const double IdlePeriod = 1.5;
 
         private readonly AudioCaptureService capture;
         private readonly Thread beatThread;
@@ -48,6 +51,8 @@ namespace BeatLED_Remastered.Services
         private double period;
         private long beatCount;
         private SongPart beatPart;
+        /// <summary>When the current idle beat began, NaN while there is a rhythm.</summary>
+        private double idleBeat = double.NaN;
 
         private volatile float bpm;
         private volatile float confidence;
@@ -78,10 +83,28 @@ namespace BeatLED_Remastered.Services
                     double now = Now;
                     bool isRunning = double.IsFinite(nextBeat) && double.IsFinite(lastBeat) && now - lastAudio < AudioTimeoutSeconds;
                     double phase = isRunning ? Math.Clamp(1 - (nextBeat - now) / period, 0, 1) : 0;
+                    if (!isRunning && bpm <= 0)
+                        return GetIdlePosition(now);
+
+                    idleBeat = double.NaN;
                     // Shortly before a beat is raised the clock may already have passed it.
-                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatPart);
+                    return new BeatPosition(beatCount, now < lastBeat ? 0 : phase, isRunning, beatPart, false);
                 }
             }
+        }
+
+        /// <summary>Shares the beat count with the real beats, so it never goes back and all effects stay together.</summary>
+        private BeatPosition GetIdlePosition(double now)
+        {
+            if (double.IsNaN(idleBeat))
+            {
+                idleBeat = now;
+                beatCount++;
+            }
+            long passed = (long)((now - idleBeat) / IdlePeriod);
+            beatCount += passed;
+            idleBeat += passed * IdlePeriod;
+            return new BeatPosition(beatCount, Math.Clamp((now - idleBeat) / IdlePeriod, 0, 1), false, SongPart.Normal, true);
         }
 
         public BpmService(AudioCaptureService capture)

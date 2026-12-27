@@ -58,6 +58,7 @@ namespace BeatLED_Remastered.Effects.Fireworks
 
         protected override void Animate(double deltaSeconds)
         {
+            audio.Idle = Idle;
             audio.Update(deltaSeconds);
             foreach (var burst in bursts)
                 burst.Age += deltaSeconds;
@@ -100,7 +101,7 @@ namespace BeatLED_Remastered.Effects.Fireworks
             {
                 double reach = Effect.Size * (0.5 + 0.5 * audio.Bass) * (0.5 + 0.5 * Drive);
                 bursts.Add(new Burst(number, Origin(number), Hash(number, 2), reach));
-                flash = 1;
+                flash = 1 - 0.8 * Idle;
             }
 
             static double Origin(int number) => 0.3 + 0.6 * Hash(number, 1);

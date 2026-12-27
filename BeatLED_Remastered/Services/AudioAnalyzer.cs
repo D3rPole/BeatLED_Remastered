@@ -33,24 +33,39 @@ namespace BeatLED_Remastered.Services
         private double bassAverage;
         private double previousBass;
         private double secondsSinceBeat = MinBeatIntervalSeconds;
+        private double level, bassLevel, midLevel, trebleLevel, tone;
+        private double idleTime;
 
         /// <summary>Multiplies all levels and makes beats easier to trigger. 1 is neutral.</summary>
         public double Sensitivity { get; set; } = 1;
         /// <summary>Seconds a level needs to fall to 1/e. Levels rise immediately.</summary>
         public double ReleaseSeconds { get; set; } = 0.18;
 
+        /// <summary>
+        /// How much of a slow, made-up sound to mix in, 0..1. It keeps an effect alive while no music plays. It has no
+        /// beats.
+        /// </summary>
+        public double Idle { get; set; }
+
         /// <summary>Overall loudness.</summary>
-        public double Level { get; private set; }
+        public double Level => Mix(level, 0.45, 0.25, 7);
         /// <summary>40 - 160 Hz: kick and bass.</summary>
-        public double Bass { get; private set; }
+        public double Bass => Mix(bassLevel, 0.6, 0.2, 9);
         /// <summary>160 - 2000 Hz: voices and most instruments.</summary>
-        public double Mid { get; private set; }
+        public double Mid => Mix(midLevel, 0.4, 0.2, 11);
         /// <summary>2000 - 12000 Hz: hi-hats, cymbals, consonants.</summary>
-        public double Treble { get; private set; }
+        public double Treble => Mix(trebleLevel, 0.5, 0.15, 5);
         /// <summary>Where the energy sits in the spectrum: 0 dull and bassy, 1 bright. Keeps its value in silence.</summary>
-        public double Tone { get; private set; }
+        public double Tone => tone + (Wave(0.5, 0.45, 13) - tone) * Idle;
         /// <summary>True for exactly one frame when a beat hits.</summary>
         public bool IsBeat { get; private set; }
+
+        /// <summary>The louder one of the music and the made-up sound.</summary>
+        private double Mix(double music, double middle, double swing, double seconds) =>
+            Idle > 0 ? Math.Max(music, Idle * Wave(middle, swing, seconds)) : music;
+
+        private double Wave(double middle, double swing, double seconds) =>
+            middle + swing * Math.Sin(2 * Math.PI * idleTime / seconds);
 
         /// <summary>Starts listening to the captured audio.</summary>
         public AudioAnalyzer Start()
@@ -76,6 +91,7 @@ namespace BeatLED_Remastered.Services
         /// <summary>Advances to the current audio. Call once per frame.</summary>
         public void Update(double deltaSeconds)
         {
+            idleTime = Environment.TickCount64 / 1000.0; // the same for all segments
             var block = latest;
             if (block is not null && (block.SampleRate <= 0 || Stopwatch.GetElapsedTime(block.Timestamp).TotalSeconds > SilenceAfterSeconds))
                 block = null;
@@ -84,10 +100,10 @@ namespace BeatLED_Remastered.Services
             double bass = Normalize(bassGain, block, 40, 160, deltaSeconds);
 
             DetectBeat(bass, deltaSeconds);
-            Bass = Math.Max(bass, Bass * release);
-            Mid = Math.Max(Normalize(midGain, block, 160, 2000, deltaSeconds), Mid * release);
-            Treble = Math.Max(Normalize(trebleGain, block, 2000, MaxFrequency, deltaSeconds), Treble * release);
-            Level = Math.Max(Normalize(levelGain, block, MinFrequency, MaxFrequency, deltaSeconds), Level * release);
+            bassLevel = Math.Max(bass, bassLevel * release);
+            midLevel = Math.Max(Normalize(midGain, block, 160, 2000, deltaSeconds), midLevel * release);
+            trebleLevel = Math.Max(Normalize(trebleGain, block, 2000, MaxFrequency, deltaSeconds), trebleLevel * release);
+            level = Math.Max(Normalize(levelGain, block, MinFrequency, MaxFrequency, deltaSeconds), level * release);
             UpdateSpectrum(block, release, deltaSeconds);
         }
 
@@ -139,7 +155,7 @@ namespace BeatLED_Remastered.Services
             {
                 // The center of real music moves in a narrow middle range; stretch it to 0..1.
                 double center = Math.Clamp((weighted / sum - 0.2) / 0.55, 0, 1);
-                Tone += (center - Tone) * (1 - Math.Exp(-deltaSeconds / 0.08));
+                tone += (center - tone) * (1 - Math.Exp(-deltaSeconds / 0.08));
             }
         }
 
