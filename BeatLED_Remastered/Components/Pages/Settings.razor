@@ -7,6 +7,7 @@
 @inject AudioCaptureService AudioCaptureService
 @inject OneClickProtocolService OneClickProtocolService
 @inject IDialogService DialogService
+@inject BeatmapService BeatmapService
 
 <div class="settings-page">
     <div class="settings-heading">
@@ -41,6 +42,9 @@
         <MudText Typo="Typo.caption" Color="Color.Secondary">
             Shows a popup on the Beatmaps page when the library is loaded and has the same map in more than one folder.
         </MudText>
+        <div>
+            <MudButton StartIcon="@Icons.Material.Filled.ContentCopy" Variant="Variant.Outlined" OnClick="OpenDuplicateCheck">Check for duplicates…</MudButton>
+        </div>
         <div class="settings-cleanup">
             <MudNumericField T="int" Label="Boring below (light events per minute)" @bind-Value="@config.General.MinLightsPerMinute"
                              Min="1" Max="1000" Variant="Variant.Outlined" Margin="Margin.Dense" Class="settings-cleanup-limit" />
@@ -101,6 +105,15 @@
     private Task OpenCleanup() => DialogService.ShowAsync<BoringMapsDialog>("Delete boring maps",
         new DialogParameters<BoringMapsDialog> { { dialog => dialog.MinLightsPerMinute, config.General.MinLightsPerMinute } },
         new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false });
+
+    private async Task OpenDuplicateCheck()
+    {
+        var dialog = await DialogService.ShowAsync<DuplicateMapsDialog>("Check for duplicates",
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false });
+        if (await dialog.Result is { Canceled: false })
+            // The user has just seen them, so the Beatmaps page need not show them again.
+            BeatmapService.DismissDuplicates();
+    }
 
     private void PickFolder()
     {
