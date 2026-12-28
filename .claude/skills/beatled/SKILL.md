@@ -184,7 +184,7 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - Of the 620 styles only 24 are in the file, chosen for movement, color, no flicker and being in time with the music. Many others are nearly dark or never change.
 - It hears 1.24 s ahead and takes about 3 % of a CPU core. The models that replace the normal one are `ExtraModel`s and are loaded when first used.
 - The user found the composer worse than the normal model (2026-12-28) and had the idea for this one.
-- The file is not in the repository (excluded in `.git/info/exclude` on the tower). Ask the user before adding it.
+- The file is in the repository with the user's permission (2026-12-28), again for the weights only.
 
 ## Default state without music
 
