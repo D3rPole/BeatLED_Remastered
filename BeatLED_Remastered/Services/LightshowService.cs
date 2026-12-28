@@ -357,7 +357,7 @@ namespace BeatLED_Remastered.Services
                 {
                     sampleRate = newSampleRate;
                     waiting.Clear();
-                    director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel, PainterModel = painterModel };
+                    director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel, PainterModel = painterModel, BuildUpModel = painterModel is null ? null : LightshowBuildUps.Installed };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
                     UpdateGroups();
                     isPaused = false;

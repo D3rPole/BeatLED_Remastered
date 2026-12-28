@@ -128,7 +128,7 @@ By default it follows fixed rules. With **Machine learning** switched on, a mode
 With it, you can also choose one of two experimental models. Both pick their own colors, so those of the effect are not used, and with too little delay the normal model decides.
 
 - **Full control** writes the whole show: which single lights of a group, their colors, and how they fade or stay on. It needs a delay of at least 9.5 seconds.
-- **Direct colors** turns the frequencies of the music straight into colors, 50 times per second. It needs a delay of at least 1.5 seconds.
+- **Direct colors** turns the frequencies of the music straight into colors, 50 times per second. It needs a delay of at least 1.5 seconds. In a build-up the lights fill up and jump faster and faster until the drop. With at least 9.5 seconds it recognizes build-ups more reliably.
 
 ### Presets
 
