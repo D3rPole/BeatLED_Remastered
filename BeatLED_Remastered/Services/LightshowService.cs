@@ -10,7 +10,9 @@ namespace BeatLED_Remastered.Services
         /// <summary>Writes single lights and colors, see <see cref="LightshowComposer"/>.</summary>
         Composer,
         /// <summary>Turns the spectrum straight into colors, see <see cref="LightshowPainter"/>.</summary>
-        Painter
+        Painter,
+        /// <summary>The painter that also gets what BeatLED detects, see <see cref="LightshowPainter.InstalledFull"/>.</summary>
+        FullPainter
     }
 
     /// <summary>
@@ -74,7 +76,8 @@ namespace BeatLED_Remastered.Services
             extras = new()
             {
                 [ExtraModel.Composer] = new(() => ComposerModel.Installed is { } composer ? new LiveShow(capture, LightshowModel.Installed, composer) : null),
-                [ExtraModel.Painter] = new(() => LightshowPainter.Installed is { } painter ? new LiveShow(capture, LightshowModel.Installed, painterModel: painter) : null)
+                [ExtraModel.Painter] = new(() => LightshowPainter.Installed is { } painter ? new LiveShow(capture, LightshowModel.Installed, painterModel: painter) : null),
+                [ExtraModel.FullPainter] = new(() => LightshowPainter.Installed is { } painter ? new LiveShow(capture, LightshowModel.Installed, painterModel: painter, fullPainterModel: LightshowPainter.InstalledFull) : null)
             };
             new Thread(Run) { IsBackground = true, Name = "Lightshow" }.Start();
             capture.AudioAhead += OnAudio;
@@ -191,7 +194,7 @@ namespace BeatLED_Remastered.Services
         private readonly AudioCaptureService capture;
         private readonly LightshowModel? model;
         private readonly ComposerModel? composerModel;
-        private readonly LightshowModel? painterModel;
+        private readonly LightshowModel? painterModel, fullPainterModel;
         private readonly Lock sync = new();
 
         // Guarded by sync.
@@ -223,12 +226,14 @@ namespace BeatLED_Remastered.Services
         public int RingRotationCount => ringRotationCount;
         public int? LastRingDirection => lastRingDirection;
 
-        internal LiveShow(AudioCaptureService capture, LightshowModel? model, ComposerModel? composerModel = null, LightshowModel? painterModel = null)
+        internal LiveShow(AudioCaptureService capture, LightshowModel? model, ComposerModel? composerModel = null, LightshowModel? painterModel = null,
+            LightshowModel? fullPainterModel = null)
         {
             this.capture = capture;
             this.model = model;
             this.composerModel = composerModel;
             this.painterModel = painterModel;
+            this.fullPainterModel = fullPainterModel;
         }
 
         internal bool HasSegments
@@ -416,7 +421,11 @@ namespace BeatLED_Remastered.Services
                     sampleRate = newSampleRate;
                     waiting.Clear();
                     waitingSignals.Clear();
-                    director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel, PainterModel = painterModel, BuildUpModel = painterModel is null ? null : LightshowBuildUps.Installed };
+                    director = new LightshowDirector(sampleRate)
+                    {
+                        Model = model, ComposerModel = composerModel, PainterModel = painterModel, FullPainterModel = fullPainterModel,
+                        BuildUpModel = painterModel is null ? null : LightshowBuildUps.Installed
+                    };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
                     director.Signal += signal => waitingSignals.Enqueue(signal with { Position = signal.Position + offset }, signal.Position + offset);
                     UpdateGroups();

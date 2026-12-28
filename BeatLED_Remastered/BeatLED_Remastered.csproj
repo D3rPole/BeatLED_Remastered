@@ -41,6 +41,12 @@
 		</Content>
 	</ItemGroup>
 
+	<ItemGroup Condition="Exists('Models\painter-full.model')">
+		<Content Include="Models\painter-full.model">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
 	<ItemGroup Condition="Exists('Models\buildup.model')">
 		<Content Include="Models\buildup.model">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

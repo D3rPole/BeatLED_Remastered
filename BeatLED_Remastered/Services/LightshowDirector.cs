@@ -814,13 +814,16 @@ namespace BeatLED_Remastered.Services
                 return;
             }
             sections.Enqueue(Position - ToSamples(SectionDelaySeconds));
+            Remember(knownSections, Position - ToSamples(SectionDelaySeconds));
             sectionSeconds = 0;
         }
 
         private void OnDrop()
         {
             long now = Position;
-            if (FindDrop(now) is { } drop && drop > heard)
+            var found = FindDrop(now);
+            Remember(knownDrops, found ?? now);
+            if (found is { } drop && drop > heard)
             {
                 long start = Math.Max(drop - ToSamples(DimSeconds), heard);
                 if (painter is null)

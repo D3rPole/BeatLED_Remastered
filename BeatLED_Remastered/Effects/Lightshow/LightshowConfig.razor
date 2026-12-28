@@ -30,6 +30,7 @@
             <MudSelectItem T="ExtraModel?" Value="@null">Normal</MudSelectItem>
             <MudSelectItem T="ExtraModel?" Value="ExtraModel.Composer" Disabled="@(!ComposerModel.IsInstalled)">Full control (experimental)</MudSelectItem>
             <MudSelectItem T="ExtraModel?" Value="ExtraModel.Painter" Disabled="@(!LightshowPainter.IsInstalled)">Direct colors (experimental)</MudSelectItem>
+            <MudSelectItem T="ExtraModel?" Value="ExtraModel.FullPainter" Disabled="@(!LightshowPainter.IsFullInstalled)">Direct colors + detected drums (experimental)</MudSelectItem>
         </MudSelect>
     }
     <MudSelect T="string" @bind-Value="@effect.Environment" Label="Environment" Variant="Variant.Outlined"
@@ -62,6 +63,7 @@
     {
         effect.FullControl = model == ExtraModel.Composer;
         effect.DirectColors = model == ExtraModel.Painter;
+        effect.DetectionColors = model == ExtraModel.FullPainter;
     }
 
     private string GetModelHelp()
@@ -72,6 +74,12 @@
         var audio = ConfigService.GetSettings().Audio;
         if (!audio.LookAhead || audio.LookAheadSeconds < seconds)
             return $"Needs a look-ahead of at least {seconds:0.#} seconds, see the settings. With less, the normal model decides.";
+        if (model == ExtraModel.FullPainter)
+        {
+            return audio.LookAheadSeconds < LightshowPainter.FullMinLookAheadSeconds
+                ? $"Needs a look-ahead of at least {LightshowPainter.FullMinLookAheadSeconds:0.#} seconds, see the settings. With less, it is the same as Direct colors."
+                : "Like Direct colors, but the model also gets the drums, hi-hats, parts, drops and build-ups that BeatLED detects. The colors below are not used then.";
+        }
         return model == ExtraModel.Composer
             ? "A much bigger model writes the whole show: single lights, their colors and how they fade. The colors below are not used then."
             : "Turns the frequencies of the music straight into colors, 50 times per second. The colors below are not used then.";

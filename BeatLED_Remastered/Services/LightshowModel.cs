@@ -44,6 +44,8 @@ namespace BeatLED_Remastered.Services
         private const int GroupOutputs = 22;
 
         internal int OutputCount { get; }
+        /// <summary>Those of <see cref="LightshowFeatures"/>, and for some painters what else the director knows.</summary>
+        internal int InputCount { get; }
 
         /// <summary>The first one is for live music, each further one hears more of what comes.</summary>
         internal Network[] Networks { get; }
@@ -54,10 +56,13 @@ namespace BeatLED_Remastered.Services
         /// <summary>The model that came with the app, null if there is none.</summary>
         public static LightshowModel? Installed => installed.Value;
 
-        private LightshowModel(BinaryReader reader, int outputCount)
+        private LightshowModel(BinaryReader reader, int inputCount, int outputCount)
         {
             OutputCount = outputCount;
-            if (reader.ReadUInt32() != Magic || reader.ReadInt32() != Version || reader.ReadInt32() != LightshowFeatures.Count)
+            if (reader.ReadUInt32() != Magic || reader.ReadInt32() != Version)
+                throw new InvalidDataException("The lightshow model does not fit this version.");
+            InputCount = reader.ReadInt32();
+            if (InputCount != inputCount)
                 throw new InvalidDataException("The lightshow model does not fit this version.");
             StyleCount = reader.ReadInt32();
             if (StyleCount is < 1 or > 1000)
@@ -67,20 +72,20 @@ namespace BeatLED_Remastered.Services
                 throw new InvalidDataException("The lightshow model is damaged.");
             Networks = new Network[count];
             for (int i = 0; i < count; i++)
-                Networks[i] = ReadNetwork(reader, StyleCount, outputCount);
+                Networks[i] = ReadNetwork(reader, inputCount, StyleCount, outputCount);
         }
 
         /// <summary>Reads a model, null if the file is missing or cannot be used.</summary>
         public static LightshowModel? Load(string path) => Load(path, GroupOutputs);
 
-        internal static LightshowModel? Load(string path, int outputCount)
+        internal static LightshowModel? Load(string path, int outputCount, int inputCount = LightshowFeatures.Count)
         {
             if (!File.Exists(path))
                 return null;
             try
             {
                 using var reader = new BinaryReader(File.OpenRead(path));
-                return new LightshowModel(reader, outputCount);
+                return new LightshowModel(reader, inputCount, outputCount);
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
             {
@@ -92,9 +97,8 @@ namespace BeatLED_Remastered.Services
         /// <summary>How much of what comes a network hears.</summary>
         public double GetAheadSeconds(int network) => (double)Networks[network].Delay / LightshowFeatures.FramesPerSecond;
 
-        private static Network ReadNetwork(BinaryReader reader, int styles, int outputs)
+        private static Network ReadNetwork(BinaryReader reader, int inputs, int styles, int outputs)
         {
-            const int inputs = LightshowFeatures.Count;
             int width = reader.ReadInt32(), delay = reader.ReadInt32(), count = reader.ReadInt32();
             if (width is < 1 or > 4096 || count is < 1 or > 100)
                 throw new InvalidDataException("The lightshow model is damaged.");
@@ -133,7 +137,7 @@ namespace BeatLED_Remastered.Services
         /// <summary>Per layer the last inputs, as a ring of frames.</summary>
         private readonly float[][] past;
         private readonly int[] lengths;
-        private readonly float[] input = new float[LightshowFeatures.Count], outputs;
+        private readonly float[] input, outputs;
         private readonly float[] current, sums;
         private long frame;
 
@@ -149,6 +153,7 @@ namespace BeatLED_Remastered.Services
         public LightshowModelRunner(LightshowModel model, int sampleRate, int number)
         {
             this.model = model;
+            input = new float[model.InputCount];
             outputs = new float[model.OutputCount];
             network = model.Networks[number];
             samplesPerFrame = sampleRate / (2 * LightshowFeatures.FramesPerSecond) * 2;

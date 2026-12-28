@@ -129,6 +129,7 @@ With it, you can also choose one of two experimental models. Both pick their own
 
 - **Full control** writes the whole show: which single lights of a group, their colors, and how they fade or stay on. It needs a delay of at least 9.5 seconds.
 - **Direct colors** turns the frequencies of the music straight into colors, 50 times per second. It needs a delay of at least 1.5 seconds. In a build-up the lights fill up and jump faster and faster until the drop. With at least 9.5 seconds it recognizes build-ups more reliably.
+- **Direct colors + detected drums** is the same with another model, which also gets the drums, hi-hats, parts, drops and build-ups that BeatLED detects. It needs a delay of at least 9.5 seconds.
 
 ### Presets
 

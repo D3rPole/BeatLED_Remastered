@@ -38,7 +38,7 @@ namespace BeatLED_Remastered.Services
         private const int FramesBefore = 3, FramesAfter = 3;
 
         // Frequency ranges.
-        private const int Low = 0, Body = 1, Mid = 2, Noise = 3, Wide = 4, High = 5, RangeCount = 6;
+        internal const int Low = 0, Body = 1, Mid = 2, Noise = 3, Wide = 4, High = 5, RangeCount = 6;
         private static readonly (double From, double To)[] Ranges = [(30, 130), (180, 450), (300, 2000), (1500, 6000), (100, 20000), (7000, 16000)];
 
         private readonly int sampleRate;
@@ -121,6 +121,24 @@ namespace BeatLED_Remastered.Services
             for (long i = first; i <= last; i++)
                 sum += volumes[i % History];
             return 10 * Math.Log10(sum / Math.Max(last - first + 1, 1) + 1e-10);
+        }
+
+        /// <summary>How much new sound starts in a range in these 20 ms, 0..1. Known for the last 20 seconds.</summary>
+        internal double GetRise(int range, long position)
+        {
+            long index = ToFrame(position);
+            return index >= frame ? 0 : Math.Min(Max(rises[range], index, Math.Min(index + 1, frame - 1)) / Math.Max(risePeaks[range], 0.01), 1);
+        }
+
+        /// <summary>
+        /// Whether a noise starts at a position, more than at any time around it. Finds more hi-hats than <see cref="Hit.HiHat"/>,
+        /// also without a hit, but more wrong ones. Only an input of the painter, which was trained with it.
+        /// </summary>
+        internal bool IsHiHat(long position, double least)
+        {
+            long index = ToFrame(position);
+            double rise = GetRise(Noise, position) * risePeaks[Noise];
+            return index + 5 < frame && rise >= least * risePeaks[Noise] && rise >= Max(rises[Noise], index - 4, index - 1) && rise > Max(rises[Noise], index + 2, index + 5);
         }
 
         // A frame stands for the middle of its samples.

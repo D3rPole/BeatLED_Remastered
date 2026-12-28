@@ -21,6 +21,8 @@ namespace BeatLED_Remastered.Services
         private LightshowModelRunner? painter;
         private LightshowModelRunner? buildUps;
         private int buildUpNetwork;
+        private LightshowModel? usedPainter;
+        private LightshowBuildUps.Moment newestMoment;
         private PaintedShow painted = new();
         /// <summary>The painter works later than it could if the build-ups need to hear more.</summary>
         private readonly Queue<(long Position, float[] Values)> unpainted = new();
@@ -34,6 +36,8 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>Paints the lights if there is enough look-ahead, null for the others. Takes effect with the next audio.</summary>
         public LightshowModel? PainterModel { get; set; }
+        /// <summary>Takes the place of the other painter where the look-ahead is long enough for all that it needs, null if there is none.</summary>
+        internal LightshowModel? FullPainterModel { get; set; }
         /// <summary>Finds build-ups for the painter, null if there are none.</summary>
         public LightshowModel? BuildUpModel { get; set; }
 
@@ -43,7 +47,7 @@ namespace BeatLED_Remastered.Services
         /// <summary>Whether the painter makes the show.</summary>
         private bool PreparePainter(double secondsAhead)
         {
-            int best = FindNetwork(PainterModel, painter is null ? -1 : network, secondsAhead);
+            int best = FindNetwork(PainterModel, painter is null || usedPainter != PainterModel ? -1 : network, secondsAhead);
             if (best < 0)
             {
                 if (painter is not null)
@@ -51,12 +55,16 @@ namespace BeatLED_Remastered.Services
                 return false;
             }
             int bestBuildUps = FindNetwork(BuildUpModel, buildUps is null ? -1 : buildUpNetwork, secondsAhead);
-            if (painter is not null && best == network && bestBuildUps == (buildUps is null ? -1 : buildUpNetwork))
+            var model = PainterModel!;
+            if (FullPainterModel is not null && bestBuildUps > 0)
+                (model, best) = (FullPainterModel, 0); // it can wait for what the other network hears
+            if (painter is not null && model == usedPainter && best == network && bestBuildUps == (buildUps is null ? -1 : buildUpNetwork))
                 return true;
 
             StopModel();
             network = best;
-            var runner = new LightshowModelRunner(PainterModel!, sampleRate, best);
+            usedPainter = model;
+            var runner = new LightshowModelRunner(model, sampleRate, best);
             painter = runner;
             NextPaintedStyle();
             runner.Outputs += OnPainted;
@@ -66,10 +74,11 @@ namespace BeatLED_Remastered.Services
             {
                 buildUpNetwork = bestBuildUps;
                 buildUps = listener = new LightshowModelRunner(BuildUpModel!, sampleRate, bestBuildUps);
-                listener.Outputs += (_, outputs) => buildUpMoments.Enqueue(LightshowBuildUps.Moment.From(outputs));
-                wait = Math.Max(BuildUpModel!.Networks[bestBuildUps].Delay - PainterModel!.Networks[best].Delay, 0);
+                listener.Outputs += (_, outputs) => buildUpMoments.Enqueue(newestMoment = LightshowBuildUps.Moment.From(outputs));
+                wait = Math.Max(BuildUpModel!.Networks[bestBuildUps].Delay - model.Networks[best].Delay, 0);
             }
             painted = new PaintedShow();
+            newestMoment = LightshowBuildUps.Moment.None;
             (lowPitch, highPitch, pitch) = (0.3, 0.5, 0.4);
             (buildUpChance, buildUpSeconds, buildUpDrop, paintedHit) = (0, 0, 0, Position);
             features = new LightshowFeatures(sampleRate);
@@ -77,11 +86,16 @@ namespace BeatLED_Remastered.Services
             features.Frame += (position, values) =>
             {
                 listener?.Process(position + featuresStart, values);
-                unpainted.Enqueue((position + featuresStart, [.. values]));
+                var inputs = new float[model.InputCount];
+                values.CopyTo(inputs, 0);
+                unpainted.Enqueue((position + featuresStart, inputs));
                 sounds.Enqueue(Listen(values));
                 if (unpainted.Count > wait)
                 {
                     var (due, late) = unpainted.Dequeue();
+                    if (late.Length > LightshowFeatures.Count)
+                        AddExtras(due, newestMoment, late.AsSpan(LightshowFeatures.Count));
+                    PainterFed?.Invoke(due, late);
                     runner.Process(due, late);
                 }
             };
@@ -232,7 +246,7 @@ namespace BeatLED_Remastered.Services
         private void NextPaintedStyle()
         {
             if (painter is not null)
-                painter.Style = FixedStyle ?? random.Next(PainterModel!.StyleCount);
+                painter.Style = FixedStyle ?? random.Next(usedPainter!.StyleCount);
         }
     }
 }

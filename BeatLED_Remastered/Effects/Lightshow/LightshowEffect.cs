@@ -47,7 +47,15 @@ namespace BeatLED_Remastered.Effects.Lightshow
         [EffectParameter]
         public bool DirectColors { get { return field; } set { field = SetProperty(nameof(DirectColors), value); } }
 
+        /// <summary>
+        /// With <see cref="UseModel"/>: like <see cref="DirectColors"/>, but the model also gets the drums, parts, drops and
+        /// build-ups that BeatLED detects. Goes before the other two.
+        /// </summary>
+        [EffectParameter]
+        public bool DetectionColors { get { return field; } set { field = SetProperty(nameof(DetectionColors), value); } }
+
         internal ExtraModel? ExtraModel => !UseModel ? null
+            : DetectionColors ? Services.ExtraModel.FullPainter
             : DirectColors ? Services.ExtraModel.Painter
             : FullControl ? Services.ExtraModel.Composer : null;
 
@@ -70,6 +78,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             UseModel = false;
             FullControl = false;
             DirectColors = false;
+            DetectionColors = false;
         }
 
         public override IEffectConfig Clone()
@@ -79,6 +88,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             clone.UseModel = UseModel;
             clone.FullControl = FullControl;
             clone.DirectColors = DirectColors;
+            clone.DetectionColors = DetectionColors;
             return clone;
         }
 

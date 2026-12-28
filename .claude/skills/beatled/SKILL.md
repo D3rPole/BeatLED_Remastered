@@ -203,6 +203,11 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - The end of a build-up counts as a drop if a drum hit there is at least 2 dB louder. The energy alone misses drops after loud build-ups.
 - In a build-up the lights jump on each beat, then on halves and quarters. This is the only place where the rhythm may double.
 
+`DetectionColors` (`ExtraModel.FullPainter`) uses `Models/painter-full.model`: the painter with 27 more inputs, everything else that BeatLED detects (`LightshowDirector.Extras.cs`). They are known seconds late, so it needs 9.5 s of look-ahead, with less it is the other painter.
+
+- An experiment the user wanted to see: on 26 maps not used for training it is not measurably better, as the inputs come from the same sound. It moves a little more.
+- Its inputs depend on `HitDetector`, `BeatTracker`, `EnergyTracker`, `LightshowBuildUps` and the rules for triplets, fills and drops. Changing what those find changes this show, and it may have to be trained again.
+
 ## Default state without music
 
 Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton) is false after about 2 s without sound, or with almost no energy and no rhythm. `SpectrumEffectInstance` turns that into `Idle` (0..1, faded), and most effects need nothing of their own:
