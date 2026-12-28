@@ -66,6 +66,8 @@ public class BeatmapService : IDisposable, IRingRotation
     public bool BeatmapActive => beatmapPlayer.IsActive;
     public bool IsPlaying => beatmapPlayer.IsPlaying;
     public bool IsPaused => beatmapPlayer.IsPaused;
+    /// <summary>A beatmap plays or is about to, also while its song is still being opened.</summary>
+    public bool IsInUse => beatmapPlayer.CurrentBeatmap is not null && !beatmapPlayer.IsPaused;
     public double Position
     {
         get

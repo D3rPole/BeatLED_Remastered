@@ -83,6 +83,7 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<BeatmapLibraryStore>();
             builder.Services.AddSingleton<BeatmapService>();
             builder.Services.AddSingleton<BeatmapAutoEffectService>();
+            builder.Services.AddSingleton<LookAheadControl>();
             builder.Services.AddScoped<EffectSelectionStorage>();
             builder.WebHost.UseStaticWebAssets();
 
@@ -105,6 +106,7 @@ namespace BeatLED_Remastered
             var beatmapPlayer = app.Services.GetRequiredService<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             // Through the cable the song would be heard later than its lights are shown.
             beatmapPlayer.SelectOutputDevice = () => AudioCaptureService.Instance?.GetDirectOutputDevice();
+            app.Services.GetRequiredService<LookAheadControl>();
             if (startupProtocolUri is null && app.Services.GetRequiredService<ConfigService>().GetSettings().Audio.LookAhead)
             {
                 // Now and not once an effect needs it: until then nothing that plays into the cable is heard.

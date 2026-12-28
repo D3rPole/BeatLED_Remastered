@@ -35,6 +35,8 @@ namespace BeatLED_Remastered.Effects
         public bool UsesBeatDetection { get; }
         /// <summary>Gets stronger in intense parts of a song, see EnergyService (icon in the effect list).</summary>
         public bool UsesEnergy { get; }
+        /// <summary>Uses the sound before it is heard. Only while such an effect runs is the music delayed, see LookAheadControl.</summary>
+        public bool UsesLookAhead { get; }
         // Configuration Component type
         public Type ConfigComponent { get; }
         // Instance type

@@ -12,6 +12,7 @@ namespace BeatLED_Remastered.Effects
         public virtual bool UsesFFT => false;
         public virtual bool UsesBeatDetection => false;
         public virtual bool UsesEnergy => false;
+        public virtual bool UsesLookAhead => false;
         public Guid? PresetId { get; set; }
         public abstract string Name { get; }
 

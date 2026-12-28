@@ -37,8 +37,9 @@
         {
             (not null, _) => (Severity.Warning, problem),
             (_, null) => (Severity.Info, null),
-            (_, { HasSound: true }) => (Severity.Success, $"Music arrives on {playback.CableName} and plays on {playback.SpeakersName}."),
-            _ => (Severity.Info, $"Look-ahead is on. No sound arrives on {playback.CableName}.")
+            (_, { HasSound: false }) => (Severity.Info, $"No sound arrives on {playback.CableName}."),
+            (_, { IsDelayed: true }) => (Severity.Success, $"Music arrives on {playback.CableName} and plays with the delay on {playback.SpeakersName}."),
+            _ => (Severity.Success, $"Music arrives on {playback.CableName} and goes straight through to {playback.SpeakersName}, as nothing uses the delay right now.")
         };
     }
 

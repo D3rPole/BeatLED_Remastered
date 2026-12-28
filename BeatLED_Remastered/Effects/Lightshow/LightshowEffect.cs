@@ -22,6 +22,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
         public override string Type => "Audio reactive";
         public override bool UsesFFT => true;
         public override bool UsesBeatDetection => true;
+        public override bool UsesLookAhead => true;
 
         /// <summary>Environment whose fixtures and mappings are used.</summary>
         [EffectParameter]
