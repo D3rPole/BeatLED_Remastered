@@ -41,6 +41,12 @@
 		</Content>
 	</ItemGroup>
 
+	<ItemGroup Condition="Exists('Models\buildup.model')">
+		<Content Include="Models\buildup.model">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
 	<ItemGroup Condition="Exists('Models\lightshow.model')">
 		<Content Include="Models\lightshow.model">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

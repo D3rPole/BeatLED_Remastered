@@ -127,7 +127,7 @@ namespace BeatLED_Remastered.Services
             features = null;
             runner = null;
             composer = null;
-            painter = null;
+            StopPainter();
             frameBeats.Clear();
             moments.Clear();
             undecidedMoment = 0;

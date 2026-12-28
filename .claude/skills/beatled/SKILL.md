@@ -186,6 +186,14 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - The user found the composer worse than the normal model (2026-12-28) and had the idea for this one.
 - The file is in the repository with the user's permission (2026-12-28), again for the weights only.
 
+`PaintedShow` finishes the pictures where the painter is weak, with rules: a soft glow that follows the pitch instead of seconds of darkness, dips between the drums where groups only stay on in loud parts, build-ups, darkness in a pause, and the laser speed. The user asked for this on 2026-12-28 and liked that the painter does not flicker, so measure flicker, dark time and steady light on many songs before and after a change.
+
+- Build-ups come from a second small network (`Models/buildup.model`, `LightshowBuildUps`). Its training target are the notes of the maps, an idea of the user: mappers place notes faster and faster until the drop. A build-up is a stretch of 3 to 14 s in which the rate of the notes at least doubles, ending in even, fast notes and a change of the sound. The app needs only the sound.
+- With 9.5 s of look-ahead it hears 9.2 s ahead, and the painter is held back so that both speak of the same moment. With less, the version for 1.24 s is used, which is wrong more often.
+- On 62 maps not used for training it finds 30 of 59 clear build-ups, and per three minutes of music about one more that is not in the notes, often one that the mapper ignored. It overfits quickly: small network, much dropout, shifted frequencies, and the best state on held-out maps is kept, so these numbers are slightly too good.
+- The end of a build-up counts as a drop if a drum hit there is at least 2 dB louder. The energy alone misses drops after loud build-ups.
+- In a build-up the lights jump on each beat, then on halves and quarters. This is the only place where the rhythm may double.
+
 ## Default state without music
 
 Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton) is false after about 2 s without sound, or with almost no energy and no rhythm. `SpectrumEffectInstance` turns that into `Idle` (0..1, faded), and most effects need nothing of their own:

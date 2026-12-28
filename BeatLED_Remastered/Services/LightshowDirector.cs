@@ -750,6 +750,8 @@ namespace BeatLED_Remastered.Services
                 NewSection?.Invoke(note.Position);
             }
 
+            if (painter is not null)
+                return; // sets the speed with its pictures
             if (beat - lastSpeedBeat >= 8 || beat < lastSpeedBeat)
             {
                 lastSpeedBeat = beat;
@@ -798,7 +800,8 @@ namespace BeatLED_Remastered.Services
             if (FindDrop(now) is { } drop && drop > heard)
             {
                 long start = Math.Max(drop - ToSamples(DimSeconds), heard);
-                Cue?.Invoke(new LightCue(start, CueKind.Dim, Value: ToSeconds(drop - start)));
+                if (painter is null)
+                    Cue?.Invoke(new LightCue(start, CueKind.Dim, Value: ToSeconds(drop - start)));
                 if (undecided > 0 && notes[undecided - 1].Position >= drop)
                     Burst(drop); // its turn is over, but it was not heard yet
                 else
