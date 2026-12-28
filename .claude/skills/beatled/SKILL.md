@@ -174,7 +174,7 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - Left alone it gets stuck, as it copies itself: one color for the whole song, or lights that never go out. Several things are against that: `Balancing` (colors, staying on and whole groups above their share become less likely), `Pace` (a rate to be pushed towards), and at each new part or drop `StartPart`, which gives it another `ComposerStyle` and lets it forget what it wrote. Check all of them on whole songs, a better loss in training does not show it.
 - Judge it by pictures of the show next to the real map, not by how well the moments match: a map is only one of many good shows.
 - Trained on Chroma maps with at least 500 light events per minute. Colors were turned at random, groups mirrored and the lasers swapped, or it prefers the colors of a few mappers.
-- Without the file the switch is disabled. It is not in the repository (excluded in `.git/info/exclude` on the tower): the permission for `lightshow.model` does not cover it, so ask the user before adding it.
+- Without the file the switch is disabled. It is in the repository with the user's permission (2026-12-28), again for the weights only.
 
 ## Default state without music
 
