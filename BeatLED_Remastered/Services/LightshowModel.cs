@@ -40,7 +40,10 @@ namespace BeatLED_Remastered.Services
         internal sealed record Network(int Width, int Delay, float[] Means, float[] Factors, float[] First, float[] FirstOffsets,
             Layer[] Layers, float[] Last, float[][] LastOffsets, float[][] Limits);
 
-        internal const int OutputCount = 22;
+        /// <summary>Of the model that decides about groups. Another one gives colors, see <see cref="LightshowPainter"/>.</summary>
+        private const int GroupOutputs = 22;
+
+        internal int OutputCount { get; }
 
         /// <summary>The first one is for live music, each further one hears more of what comes.</summary>
         internal Network[] Networks { get; }
@@ -51,8 +54,9 @@ namespace BeatLED_Remastered.Services
         /// <summary>The model that came with the app, null if there is none.</summary>
         public static LightshowModel? Installed => installed.Value;
 
-        private LightshowModel(BinaryReader reader)
+        private LightshowModel(BinaryReader reader, int outputCount)
         {
+            OutputCount = outputCount;
             if (reader.ReadUInt32() != Magic || reader.ReadInt32() != Version || reader.ReadInt32() != LightshowFeatures.Count)
                 throw new InvalidDataException("The lightshow model does not fit this version.");
             StyleCount = reader.ReadInt32();
@@ -63,18 +67,20 @@ namespace BeatLED_Remastered.Services
                 throw new InvalidDataException("The lightshow model is damaged.");
             Networks = new Network[count];
             for (int i = 0; i < count; i++)
-                Networks[i] = ReadNetwork(reader, StyleCount);
+                Networks[i] = ReadNetwork(reader, StyleCount, outputCount);
         }
 
         /// <summary>Reads a model, null if the file is missing or cannot be used.</summary>
-        public static LightshowModel? Load(string path)
+        public static LightshowModel? Load(string path) => Load(path, GroupOutputs);
+
+        internal static LightshowModel? Load(string path, int outputCount)
         {
             if (!File.Exists(path))
                 return null;
             try
             {
                 using var reader = new BinaryReader(File.OpenRead(path));
-                return new LightshowModel(reader);
+                return new LightshowModel(reader, outputCount);
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
             {
@@ -86,7 +92,7 @@ namespace BeatLED_Remastered.Services
         /// <summary>How much of what comes a network hears.</summary>
         public double GetAheadSeconds(int network) => (double)Networks[network].Delay / LightshowFeatures.FramesPerSecond;
 
-        private static Network ReadNetwork(BinaryReader reader, int styles)
+        private static Network ReadNetwork(BinaryReader reader, int styles, int outputs)
         {
             const int inputs = LightshowFeatures.Count;
             int width = reader.ReadInt32(), delay = reader.ReadInt32(), count = reader.ReadInt32();
@@ -101,7 +107,7 @@ namespace BeatLED_Remastered.Services
                     throw new InvalidDataException("The lightshow model is damaged.");
                 layers[i] = new Layer(gap, ahead, Read(3 * width * width), ReadStyles(width), ReadStyles(width), Read(width * width), Read(width));
             }
-            return new Network(width, delay, means, factors, first, firstOffsets, layers, Read(OutputCount * width), ReadStyles(OutputCount), ReadStyles(3));
+            return new Network(width, delay, means, factors, first, firstOffsets, layers, Read(outputs * width), ReadStyles(outputs), ReadStyles(3));
 
             float[][] ReadStyles(int length) => [.. Enumerable.Range(0, styles).Select(_ => Read(length))];
 
@@ -127,7 +133,7 @@ namespace BeatLED_Remastered.Services
         /// <summary>Per layer the last inputs, as a ring of frames.</summary>
         private readonly float[][] past;
         private readonly int[] lengths;
-        private readonly float[] input = new float[LightshowFeatures.Count], outputs = new float[LightshowModel.OutputCount];
+        private readonly float[] input = new float[LightshowFeatures.Count], outputs;
         private readonly float[] current, sums;
         private long frame;
 
@@ -136,11 +142,14 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>Raised while <see cref="Process"/> runs, in order.</summary>
         public event Action<LightshowFrame>? Frame;
+        /// <summary>For models with other outputs: the plain numbers, only valid during the call.</summary>
+        internal event Action<long, float[]>? Outputs;
 
         /// <param name="number">Number of the network, see <see cref="LightshowModel.GetAheadSeconds"/>.</param>
         public LightshowModelRunner(LightshowModel model, int sampleRate, int number)
         {
             this.model = model;
+            outputs = new float[model.OutputCount];
             network = model.Networks[number];
             samplesPerFrame = sampleRate / (2 * LightshowFeatures.FramesPerSecond) * 2;
             lengths = Array.ConvertAll(network.Layers, layer => 2 * layer.Gap + 1);
@@ -193,9 +202,13 @@ namespace BeatLED_Remastered.Services
                 current[i] = Math.Max(current[i], 0);
             for (int i = 0; i < outputs.Length; i++)
                 outputs[i] = network.LastOffsets[Style][i] + Dot(network.Last.AsSpan(i * width, width), current);
+            frame++;
+            if (frame > network.Delay)
+                Outputs?.Invoke(position - (long)network.Delay * samplesPerFrame, outputs);
+            if (Frame is null)
+                return;
             for (int i = 17; i < outputs.Length; i++)
                 outputs[i] = MathF.Tanh(outputs[i]);
-            frame++;
             if (frame > network.Delay)
                 Frame?.Invoke(new LightshowFrame(position - (long)network.Delay * samplesPerFrame, outputs[5], outputs[6], outputs.AsMemory(0, 5),
                     outputs.AsMemory(7, 5), outputs.AsMemory(12, 5), outputs.AsMemory(17, 5)));

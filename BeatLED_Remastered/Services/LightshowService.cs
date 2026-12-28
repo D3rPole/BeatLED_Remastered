@@ -4,6 +4,15 @@ using BeatLED_Remastered.Lighting;
 
 namespace BeatLED_Remastered.Services
 {
+    /// <summary>Models that take the place of the normal one if chosen.</summary>
+    public enum ExtraModel
+    {
+        /// <summary>Writes single lights and colors, see <see cref="LightshowComposer"/>.</summary>
+        Composer,
+        /// <summary>Turns the spectrum straight into colors, see <see cref="LightshowPainter"/>.</summary>
+        Painter
+    }
+
     /// <summary>
     /// The live lightshows for the captured music: one written by rules, one by a trained model. Starts listening when it
     /// is first requested.
@@ -27,29 +36,34 @@ namespace BeatLED_Remastered.Services
         /// </summary>
         public LiveShow? Learned { get; }
 
-        private readonly Lock composedLock = new();
-        private volatile LiveShow? composed;
-        private bool isLoading;
         /// <summary>
-        /// The show of the big model, which writes everything itself, or that of the small one while there is too little
-        /// look-ahead for it. It is only loaded and calculated while a segment
-        /// asks for it: null until then, and if the model is missing.
+        /// Shows that are only loaded and calculated while a segment asks for them. With too little look-ahead for their
+        /// model they are the same as <see cref="Learned"/>.
         /// </summary>
-        public LiveShow? Composed
+        private sealed class ExtraShow(Func<LiveShow?> create)
         {
-            get
+            private readonly Lock sync = new();
+            private volatile LiveShow? show;
+            private bool isLoading;
+
+            /// <summary>Null until it is loaded, and if the model is missing.</summary>
+            public LiveShow? Current => show;
+
+            public LiveShow? Request()
             {
-                if (composed is not null)
-                    return composed;
-                lock (composedLock)
+                if (show is not null)
+                    return show;
+                lock (sync)
                 {
                     if (!isLoading)
-                        Task.Run(() => composed = ComposerModel.Installed is { } model ? new LiveShow(capture, LightshowModel.Installed, model) : null);
+                        Task.Run(() => show = create());
                     isLoading = true;
                 }
                 return null;
             }
         }
+
+        private readonly Dictionary<ExtraModel, ExtraShow> extras;
 
         public LightshowService(AudioCaptureService capture)
         {
@@ -57,6 +71,11 @@ namespace BeatLED_Remastered.Services
             Rules = new LiveShow(capture, null);
             if (LightshowModel.Installed is { } model)
                 Learned = new LiveShow(capture, model);
+            extras = new()
+            {
+                [ExtraModel.Composer] = new(() => ComposerModel.Installed is { } composer ? new LiveShow(capture, LightshowModel.Installed, composer) : null),
+                [ExtraModel.Painter] = new(() => LightshowPainter.Installed is { } painter ? new LiveShow(capture, LightshowModel.Installed, painterModel: painter) : null)
+            };
             new Thread(Run) { IsBackground = true, Name = "Lightshow" }.Start();
             capture.AudioAhead += OnAudio;
         }
@@ -99,8 +118,11 @@ namespace BeatLED_Remastered.Services
             Rules.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
             if (Learned is { HasSegments: true })
                 Learned.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
-            if (composed is { HasSegments: true })
-                composed.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
+            foreach (var extra in extras.Values)
+            {
+                if (extra.Current is { HasSegments: true } show)
+                    show.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
+            }
         }
 
         /// <summary>
@@ -117,19 +139,19 @@ namespace BeatLED_Remastered.Services
         {
             Rules.RemoveSegment(segment);
             Learned?.RemoveSegment(segment);
-            composed?.RemoveSegment(segment);
+            foreach (var extra in extras.Values)
+                extra.Current?.RemoveSegment(segment);
         }
 
-        /// <summary>Lets the big model write for a segment, or no longer. False while it is not loaded.</summary>
-        public bool SetComposed(object segment, int[]? groups)
+        /// <summary>Lets an extra model work for a segment. Null while it is not loaded, then ask again.</summary>
+        public LiveShow? AddSegment(ExtraModel model, object segment, int[] groups)
         {
-            var show = groups is null ? composed : Composed;
-            if (groups is null)
-                show?.RemoveSegment(segment);
-            else
-                show?.SetVisibleGroups(segment, groups);
-            return show is not null;
+            var show = extras[model].Request();
+            show?.SetVisibleGroups(segment, groups);
+            return show;
         }
+
+        public void RemoveSegment(ExtraModel model, object segment) => extras[model].Current?.RemoveSegment(segment);
 
         public void Dispose()
         {
@@ -158,6 +180,7 @@ namespace BeatLED_Remastered.Services
         private readonly AudioCaptureService capture;
         private readonly LightshowModel? model;
         private readonly ComposerModel? composerModel;
+        private readonly LightshowModel? painterModel;
         private readonly Lock sync = new();
 
         // Guarded by sync.
@@ -185,11 +208,12 @@ namespace BeatLED_Remastered.Services
         public int RingRotationCount => ringRotationCount;
         public int? LastRingDirection => lastRingDirection;
 
-        internal LiveShow(AudioCaptureService capture, LightshowModel? model, ComposerModel? composerModel = null)
+        internal LiveShow(AudioCaptureService capture, LightshowModel? model, ComposerModel? composerModel = null, LightshowModel? painterModel = null)
         {
             this.capture = capture;
             this.model = model;
             this.composerModel = composerModel;
+            this.painterModel = painterModel;
         }
 
         internal bool HasSegments
@@ -333,7 +357,7 @@ namespace BeatLED_Remastered.Services
                 {
                     sampleRate = newSampleRate;
                     waiting.Clear();
-                    director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel };
+                    director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel, PainterModel = painterModel };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
                     UpdateGroups();
                     isPaused = false;

@@ -24,24 +24,12 @@
     </div>
     @if (effect.UseModel && LightshowModel.Installed is not null)
     {
-        <div>
-            <MudSwitch T="bool" @bind-Value="@effect.FullControl" Color="MudBlazor.Color.Primary" Label="Full control (experimental)"
-                       Disabled="@(!ComposerModel.IsInstalled)" />
-            <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">
-                @if (ComposerModel.IsInstalled && !HasEnoughLookAhead)
-                {
-                    <text>Needs a look-ahead of at least @ComposerModel.MinLookAheadSeconds.ToString("0.#") seconds, see the settings. With less, the normal model decides.</text>
-                }
-                else if (ComposerModel.IsInstalled)
-                {
-                    <text>A much bigger model writes the whole show: single lights, their colors and how they fade. The colors below are not used then.</text>
-                }
-                else
-                {
-                    <text>The big model is missing on this PC (Models/@ComposerModel.FileName).</text>
-                }
-            </MudText>
-        </div>
+        <MudSelect T="ExtraModel?" Value="@effect.ExtraModel" ValueChanged="SetModel" Label="Model" Variant="Variant.Outlined"
+                   HelperText="@GetModelHelp()">
+            <MudSelectItem T="ExtraModel?" Value="@null">Normal</MudSelectItem>
+            <MudSelectItem T="ExtraModel?" Value="ExtraModel.Composer" Disabled="@(!ComposerModel.IsInstalled)">Full control (experimental)</MudSelectItem>
+            <MudSelectItem T="ExtraModel?" Value="ExtraModel.Painter" Disabled="@(!LightshowPainter.IsInstalled)">Direct colors (experimental)</MudSelectItem>
+        </MudSelect>
     }
     <MudSelect T="string" @bind-Value="@effect.Environment" Label="Environment" Variant="Variant.Outlined"
                HelperText="Uses the mappings you made for it on the Beatmaps page. Without any, the groups are placed next to each other.">
@@ -69,7 +57,24 @@
     }
     private LightshowEffect effect = default!;
 
-    private bool HasEnoughLookAhead => ConfigService.GetSettings().Audio is { LookAhead: true, LookAheadSeconds: >= ComposerModel.MinLookAheadSeconds };
+    private void SetModel(ExtraModel? model)
+    {
+        effect.FullControl = model == ExtraModel.Composer;
+        effect.DirectColors = model == ExtraModel.Painter;
+    }
+
+    private string GetModelHelp()
+    {
+        if (effect.ExtraModel is not { } model)
+            return "Decides when which group lights up and uses the colors below.";
+        double seconds = model == ExtraModel.Composer ? ComposerModel.MinLookAheadSeconds : LightshowPainter.MinLookAheadSeconds;
+        var audio = ConfigService.GetSettings().Audio;
+        if (!audio.LookAhead || audio.LookAheadSeconds < seconds)
+            return $"Needs a look-ahead of at least {seconds:0.#} seconds, see the settings. With less, the normal model decides.";
+        return model == ExtraModel.Composer
+            ? "A much bigger model writes the whole show: single lights, their colors and how they fade. The colors below are not used then."
+            : "Turns the frequencies of the music straight into colors, 50 times per second. The colors below are not used then.";
+    }
 
     private static string GetTitle(string environment) => environment.Replace("Environment", "");
 }

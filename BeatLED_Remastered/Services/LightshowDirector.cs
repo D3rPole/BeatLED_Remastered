@@ -18,6 +18,8 @@ namespace BeatLED_Remastered.Services
         Dim,
         /// <summary>The music drops: end of the dimming.</summary>
         Drop,
+        /// <summary>Sets all lights to the colors in <see cref="LightCue.Painted"/>, until the next one.</summary>
+        Paint,
     }
 
     /// <summary>One event of the live lightshow.</summary>
@@ -26,8 +28,9 @@ namespace BeatLED_Remastered.Services
     /// <param name="Color">Position 0..1 in the colors of the effect.</param>
     /// <param name="Spread">How far the color changes along the lights of the group.</param>
     /// <param name="Composed">What to light exactly and in which color, if a <see cref="LightshowComposer"/> wrote this. Color and spread are not used then.</param>
+    /// <param name="Painted">For <see cref="CueKind.Paint"/>: red, green and blue of each light, 0..1, see <see cref="LightshowPainter"/>.</param>
     public readonly record struct LightCue(long Position, CueKind Kind, int Group = 0, double Color = 0, double Spread = 0, double Value = 0,
-        ComposedEvent? Composed = null);
+        ComposedEvent? Composed = null, float[]? Painted = null);
 
     /// <summary>
     /// Writes a lightshow for live music, following rules measured on handmade beatmaps: snares nearly always change a
@@ -229,6 +232,8 @@ namespace BeatLED_Remastered.Services
 
             double wait = Math.Clamp(secondsAhead - ReserveSeconds, 0, MaxWaitSeconds);
             isAhead = wait >= 0.3;
+            if (painter is not null)
+                return; // did so with each picture
             if (composer is not null)
                 Decide(composedUntil);
             else if (runner is not null)
@@ -691,6 +696,7 @@ namespace BeatLED_Remastered.Services
         private void NextLook()
         {
             NextComposedPart();
+            NextPaintedStyle();
             if (random.NextDouble() < 0.3)
                 songSnare = PickWeighted(groups);
             int[] others = [.. groups.Where(group => group != songSnare)];
@@ -830,6 +836,8 @@ namespace BeatLED_Remastered.Services
                 sections.Dequeue(); // the drop itself
             Cue?.Invoke(new LightCue(position, CueKind.Drop));
             Cue?.Invoke(new LightCue(position, CueKind.Spin, Value: look.SpinDirection));
+            if (painter is not null)
+                return; // flashes in its pictures
             if (composer is not null)
             {
                 BurstComposed(position);

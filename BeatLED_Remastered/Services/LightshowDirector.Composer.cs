@@ -15,7 +15,7 @@ namespace BeatLED_Remastered.Services
         private long composedUntil;
         private readonly ComposedEvent[] lastComposed = new ComposedEvent[GroupCount];
 
-        private bool HasModel => runner is not null || composer is not null;
+        private bool HasModel => runner is not null || composer is not null || painter is not null;
 
         /// <summary>Writes the whole show if there is enough look-ahead, otherwise and with null it is <see cref="Model"/> or the rules. Takes effect with the next audio.</summary>
         public ComposerModel? ComposerModel { get; set; }

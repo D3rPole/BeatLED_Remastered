@@ -176,6 +176,16 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - Trained on Chroma maps with at least 500 light events per minute. Colors were turned at random, groups mirrored and the lasers swapped, or it prefers the colors of a few mappers.
 - Without the file the switch is disabled. It is in the repository with the user's permission (2026-12-28), again for the weights only.
 
+### The painter: spectrum straight to colors
+
+`DirectColors` uses `Models/painter.model` (`LightshowPainter`): the same kind of network and file as `LightshowModel`, but its outputs are RGB values of 40 lights, eight per group, 50 times per second. There are no events: `LightshowDirector.Painter.cs` raises a `CueKind.Paint` per picture, and `LightshowInstance.Paint` spreads it over the lamps. The rules only find drops (a white flash) and new parts (another style).
+
+- The training target is how 620 maps look when played. With the plain difference as loss the result is dark and blurred, as it is the average of all mappers. What helped: a style per map, a second network that judges whether half a second of lights looks like a map (that alone gives clear colors, but too little movement), and a loss for having as many changes as the map.
+- Of the 620 styles only 24 are in the file, chosen for movement, color, no flicker and being in time with the music. Many others are nearly dark or never change.
+- It hears 1.24 s ahead and takes about 3 % of a CPU core. The models that replace the normal one are `ExtraModel`s and are loaded when first used.
+- The user found the composer worse than the normal model (2026-12-28) and had the idea for this one.
+- The file is not in the repository (excluded in `.git/info/exclude` on the tower). Ask the user before adding it.
+
 ## Default state without music
 
 Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton) is false after about 2 s without sound, or with almost no energy and no rhythm. `SpectrumEffectInstance` turns that into `Idle` (0..1, faded), and most effects need nothing of their own:
