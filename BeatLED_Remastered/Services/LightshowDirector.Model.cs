@@ -19,7 +19,8 @@ namespace BeatLED_Remastered.Services
         private const double UsualWeight = 2, UsualGroupWeight = 0.5, UsualMemory = 0.35;
         /// <summary>
         /// Equal hits have equal chances for several groups. How much a fixed preference of each beat of the bar adds, so
-        /// that they take turns, and how close to the best a group must be to change with it.
+        /// that they take turns, and how close to the best a group must be to change with it. In loud music, like a drop,
+        /// closeness does not matter: there everything that the model wants may light up.
         /// </summary>
         private const double AccentWeight = 0.3, Closeness = 0.8;
         /// <summary>
@@ -31,8 +32,10 @@ namespace BeatLED_Remastered.Services
         private const int FirstMomentsUntilUse = 16, MaxMomentsUntilUse = 256;
         /// <summary>How far a color must lean to one side to change it, and how much a group is preferred, compared with the bar before.</summary>
         private const double ColorMargin = 0.15, SameGroupBonus = 0.12;
-        /// <summary>Groups that change at once, in quiet and in loud music. With all of them nothing stands out.</summary>
-        private const int FewGroups = 2, ManyGroups = 3;
+        /// <summary>The music is loud from here on, see <see cref="loud"/>.</summary>
+        private const double WildLoudness = 0.6;
+        /// <summary>So long after a drop, groups are not held back for being lit more often than the others either.</summary>
+        private const double WildDropSeconds = 12;
         /// <summary>Limit of a style that never turns the rings.</summary>
         private const double NoSpins = 50;
         /// <summary>Longest time that a group stays on.</summary>
@@ -253,6 +256,8 @@ namespace BeatLED_Remastered.Services
             momentsSinceUse++;
             foreach (int group in groups)
                 average += usedGroups[group] / groups.Length;
+            Span<double> plain = stackalloc double[GroupCount];
+            chances.CopyTo(plain);
             foreach (int group in groups)
             {
                 chances[group] -= Evenness * (usedGroups[group] - average);
@@ -265,21 +270,17 @@ namespace BeatLED_Remastered.Services
                 chances[group] += AccentWeight * accents[place / 4, group] + (lastGroups[place, group] ? SameGroupBonus : 0);
             }
 
-            int most = loud > 0.6 ? ManyGroups : FewGroups;
             double best = double.NegativeInfinity;
             foreach (int group in groups)
                 best = Math.Max(best, chances[group]);
+            bool isDrop = position >= lastDrop && position - lastDrop < ToSamples(WildDropSeconds);
+            double least = isDrop || loud > WildLoudness ? limit : Math.Max(limit, Closeness * best);
             for (int group = 0; place >= 0 && group < GroupCount; group++)
                 lastGroups[place, group] = false;
             foreach (int group in groups)
             {
-                int better = 0;
-                foreach (int other in groups)
-                {
-                    if (chances[other] > chances[group] || (chances[other] == chances[group] && other < group))
-                        better++;
-                }
-                if (better > 0 && (better >= most || chances[group] < Math.Max(limit, Closeness * best)))
+                // The moment is lit, so at least the likeliest group is.
+                if (chances[group] < least && chances[group] < best && !(isDrop && plain[group] >= limit))
                     continue;
                 if (place >= 0)
                     lastGroups[place, group] = true;
