@@ -74,6 +74,10 @@ namespace BeatLED_Remastered.Services
         private const int LevelsPerSecond = 20;
         private const int NewLevels = 2 * LevelsPerSecond, OldLevels = 6 * LevelsPerSecond;
         private const double NewSectionDistance = 4.5;
+        /// <summary>A new part is noticed so long after it started.</summary>
+        private const double SectionDelaySeconds = 1.5;
+        /// <summary>The drums must not have been missing for longer when their beats are lit without a hit.</summary>
+        private const double MaxFillLateSeconds = 5.2;
         private const int MinSectionBeats = 16, MaxSectionBeats = 128;
 
         private const double MemorySeconds = 4;
@@ -102,7 +106,8 @@ namespace BeatLED_Remastered.Services
         private long beatCount;
 
         private readonly double[][] levels = new double[NewLevels + OldLevels][];
-        private readonly double[] energies = new double[4 * LevelsPerSecond];
+        /// <summary>Long enough for the longest look-ahead.</summary>
+        private readonly double[] energies = new double[12 * LevelsPerSecond];
         private long levelCount;
 
         private int[] groups = [BackLights, Rings, LeftLaser, RightLaser, CenterLights];
@@ -110,6 +115,8 @@ namespace BeatLED_Remastered.Services
         private Look look = null!; // set by StartSong
         private bool isSectionDue;
         private double sectionBeat = double.NaN;
+        /// <summary>Where new parts start that are known but not decided yet. The model decides many seconds later.</summary>
+        private readonly Queue<long> sections = new();
         private double sectionSeconds;
 
         /// <summary>When each lit group goes out, 0 while it is not held.</summary>
@@ -196,9 +203,11 @@ namespace BeatLED_Remastered.Services
         }
 
         /// <param name="secondsAhead">Time until the end of this audio is heard, 0 when listening live.</param>
-        public void Process(ReadOnlySpan<float> audio, double secondsAhead)
+        /// <param name="isPause">The music was paused and this is the silence after it.</param>
+        public void Process(ReadOnlySpan<float> audio, double secondsAhead, bool isPause = false)
         {
-            PrepareModel(secondsAhead);
+            if (!isPause)
+                PrepareModel(secondsAhead);
             heard = Position + audio.Length - (long)(Math.Max(secondsAhead, 0) * sampleRate);
             int slice = sampleRate / 100;
             int levelInterval = sampleRate / LevelsPerSecond;
@@ -450,7 +459,7 @@ namespace BeatLED_Remastered.Services
                 long next = last.Position + ToSamples(last.Period);
                 if (next + ToSamples(0.15 * last.Period) >= until)
                     return;
-                if (hits.GetVolume(next, next + ToSamples(0.1)) < steadyVolume - 4)
+                if (Position - next > ToSamples(MaxFillLateSeconds) || hits.GetVolume(next, next + ToSamples(0.1)) < steadyVolume - 4)
                 {
                     lastSteady = null;
                     return;
@@ -655,6 +664,7 @@ namespace BeatLED_Remastered.Services
 
         private void StartSong()
         {
+            sections.Clear();
             songSnare = PickWeighted(groups);
             NextLook();
             PickStyle();
@@ -696,7 +706,8 @@ namespace BeatLED_Remastered.Services
                 0.25 + 0.5 * random.NextDouble(), 2 << random.Next(2), look is null ? 0 : 1 - look.SpinDirection);
             isSectionDue = false;
             sectionBeat = double.NaN;
-            sectionSeconds = 0;
+            if (runner is null)
+                sectionSeconds = 0;
             lastSpeedBeat = double.NegativeInfinity;
         }
 
@@ -708,6 +719,11 @@ namespace BeatLED_Remastered.Services
             bool isBar = isOnBeat && (long)Math.Round(beat) % 4 == 0;
             if (beat - sectionBeat >= MaxSectionBeats && isBar)
                 isSectionDue = true;
+            while (sections.TryPeek(out long start) && note.Position >= start)
+            {
+                sections.Dequeue();
+                isSectionDue = true;
+            }
             // A change is noticed some seconds late, so it waits for the next bar only.
             if (isSectionDue && (isBar || double.IsNaN(note.Beat)))
             {
@@ -719,7 +735,7 @@ namespace BeatLED_Remastered.Services
             if (beat - lastSpeedBeat >= 8 || beat < lastSpeedBeat)
             {
                 lastSpeedBeat = beat;
-                Cue?.Invoke(new LightCue(note.Position, CueKind.LaserSpeed, Value: 1 + Math.Round(6 * energy.Energy + 3 * random.NextDouble())));
+                Cue?.Invoke(new LightCue(note.Position, CueKind.LaserSpeed, Value: 1 + Math.Round(6 * (runner is null ? energy.Energy : GetEnergy(note.Position)) + 3 * random.NextDouble())));
             }
         }
 
@@ -747,8 +763,15 @@ namespace BeatLED_Remastered.Services
                 distance += (now - before) * (now - before) * (value == 3 ? 0.25 : 1);
             }
             double minSeconds = MinSectionBeats * (beats.HasTempo ? 60 / beats.Bpm : 0.5);
-            if (Math.Sqrt(distance / 4) > NewSectionDistance && sectionSeconds >= minSeconds)
+            if (Math.Sqrt(distance / 4) <= NewSectionDistance || sectionSeconds < minSeconds)
+                return;
+            if (runner is null)
+            {
                 isSectionDue = true;
+                return;
+            }
+            sections.Enqueue(Position - ToSamples(SectionDelaySeconds));
+            sectionSeconds = 0;
         }
 
         private void OnDrop()
@@ -790,6 +813,8 @@ namespace BeatLED_Remastered.Services
         {
             burstUntil = long.MinValue;
             NextLook();
+            while (sections.TryPeek(out long start) && start < position + ToSamples(2))
+                sections.Dequeue(); // the drop itself
             Cue?.Invoke(new LightCue(position, CueKind.Drop));
             Cue?.Invoke(new LightCue(position, CueKind.Spin, Value: look.SpinDirection));
             long until = position + ToSamples(1);

@@ -29,21 +29,22 @@ namespace BeatLED_Remastered.Services
     {
         public const string FileName = "lightshow.model";
         private const uint Magic = 0x4D4C4C42; // "BLLM"
-        private const int Version = 1;
+        private const int Version = 2;
 
         /// <param name="Gap">Frames between the three inputs.</param>
         /// <param name="Ahead">How many of them lie after the moment of the result.</param>
         internal sealed record Layer(int Gap, int Ahead, float[] Inputs, float[][] Scales, float[][] Offsets, float[] Mix, float[] MixOffsets);
 
-        /// <summary>One network. The live one knows almost nothing of what comes, the other one more than a second.</summary>
+        /// <summary>One network. They differ in how many frames of what comes they hear.</summary>
         /// <param name="Limits">Per style, from which values on any light, a group and the rings change.</param>
         internal sealed record Network(int Width, int Delay, float[] Means, float[] Factors, float[] First, float[] FirstOffsets,
             Layer[] Layers, float[] Last, float[][] LastOffsets, float[][] Limits);
 
         internal const int OutputCount = 22;
 
-        internal Network Live { get; }
-        internal Network Ahead { get; }
+        /// <summary>The first one is for live music, each further one hears more of what comes.</summary>
+        internal Network[] Networks { get; }
+        public int NetworkCount => Networks.Length;
         public int StyleCount { get; }
 
         private static readonly Lazy<LightshowModel?> installed = new(() => Load(Path.Combine(AppContext.BaseDirectory, "Models", FileName)));
@@ -57,8 +58,12 @@ namespace BeatLED_Remastered.Services
             StyleCount = reader.ReadInt32();
             if (StyleCount is < 1 or > 1000)
                 throw new InvalidDataException("The lightshow model is damaged.");
-            Live = ReadNetwork(reader, StyleCount);
-            Ahead = ReadNetwork(reader, StyleCount);
+            int count = reader.ReadInt32();
+            if (count is < 1 or > 10)
+                throw new InvalidDataException("The lightshow model is damaged.");
+            Networks = new Network[count];
+            for (int i = 0; i < count; i++)
+                Networks[i] = ReadNetwork(reader, StyleCount);
         }
 
         /// <summary>Reads a model, null if the file is missing or cannot be used.</summary>
@@ -77,6 +82,9 @@ namespace BeatLED_Remastered.Services
                 return null;
             }
         }
+
+        /// <summary>How much of what comes a network hears.</summary>
+        public double GetAheadSeconds(int network) => (double)Networks[network].Delay / LightshowFeatures.FramesPerSecond;
 
         private static Network ReadNetwork(BinaryReader reader, int styles)
         {
@@ -129,11 +137,11 @@ namespace BeatLED_Remastered.Services
         /// <summary>Raised while <see cref="Process"/> runs, in order.</summary>
         public event Action<LightshowFrame>? Frame;
 
-        /// <param name="isAhead">Whether the music is known early enough to wait for <see cref="AheadSeconds"/>.</param>
-        public LightshowModelRunner(LightshowModel model, int sampleRate, bool isAhead)
+        /// <param name="number">Number of the network, see <see cref="LightshowModel.GetAheadSeconds"/>.</param>
+        public LightshowModelRunner(LightshowModel model, int sampleRate, int number)
         {
             this.model = model;
-            network = isAhead ? model.Ahead : model.Live;
+            network = model.Networks[number];
             samplesPerFrame = sampleRate / (2 * LightshowFeatures.FramesPerSecond) * 2;
             lengths = Array.ConvertAll(network.Layers, layer => 2 * layer.Gap + 1);
             past = Array.ConvertAll(lengths, length => new float[length * network.Width]);

@@ -121,9 +121,9 @@ Beat effects also show the detected tempo. Give them a few seconds to find a ste
 
 **Lightshow** lights the drums and notes of any music with the same light groups as a Beat Saber map. It uses the [fixture mappings](#beat-saber-maps) of the chosen environment, so you don't have to set up anything new. A device without mappings shows the groups next to each other.
 
-It works live. With **Look ahead** in the [Settings](#settings) it knows the music before you hear it: it lights sudden triplets from the first note and dims before a drop. For that, set the delay to 2.5 to 3 seconds.
+It works live. With **Look ahead** in the [Settings](#settings) it knows the music before you hear it: it lights sudden triplets from the first note and dims before a drop. For that, set the delay to at least 2.5 to 3 seconds. Up to 10 seconds are possible.
 
-By default it follows fixed rules. With **Machine learning** switched on, a model that learned from handmade Beat Saber light shows decides what lights up.
+By default it follows fixed rules. With **Machine learning** switched on, a model that learned from handmade Beat Saber light shows decides what lights up. From a delay of 9.5 seconds on, it uses a version that was trained to hear the next 9 seconds. In tests that was as good as a delay of 3 seconds, not better.
 
 ### Presets
 
