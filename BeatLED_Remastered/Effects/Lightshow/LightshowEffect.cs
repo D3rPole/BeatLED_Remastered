@@ -40,6 +40,17 @@ namespace BeatLED_Remastered.Effects.Lightshow
         [EffectParameter]
         public bool FullControl { get { return field; } set { field = SetProperty(nameof(FullControl), value); } }
 
+        /// <summary>
+        /// With <see cref="UseModel"/>: let the <see cref="LightshowPainter"/> turn the spectrum straight into colors. Goes
+        /// before <see cref="FullControl"/>.
+        /// </summary>
+        [EffectParameter]
+        public bool DirectColors { get { return field; } set { field = SetProperty(nameof(DirectColors), value); } }
+
+        internal ExtraModel? ExtraModel => !UseModel ? null
+            : DirectColors ? Services.ExtraModel.Painter
+            : FullControl ? Services.ExtraModel.Composer : null;
+
         public override Type ConfigComponent => typeof(LightshowConfig);
         public override Type EffectInstance => typeof(LightshowInstance);
 
@@ -58,6 +69,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             Environment = DefaultEnvironment;
             UseModel = false;
             FullControl = false;
+            DirectColors = false;
         }
 
         public override IEffectConfig Clone()
@@ -66,6 +78,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             clone.Environment = Environment;
             clone.UseModel = UseModel;
             clone.FullControl = FullControl;
+            clone.DirectColors = DirectColors;
             return clone;
         }
 
@@ -83,9 +96,10 @@ namespace BeatLED_Remastered.Effects.Lightshow
         private LiveShow show;
         private readonly List<LightCue> cues = [];
         private long nextCue;
-        /// <summary>The big model writes for this segment, and has shown something since this cue.</summary>
-        private bool isComposed;
-        private long composedFrom;
+        /// <summary>The model that works for this segment instead of the normal one, its show, and the first cue of it that counts.</summary>
+        private ExtraModel? extraModel;
+        private LiveShow? extraShow;
+        private long extraFrom;
         private int drops;
 
         private string? environment;
@@ -129,28 +143,34 @@ namespace BeatLED_Remastered.Effects.Lightshow
 
             cues.Clear();
             show.Read(ref nextCue, cues);
-            foreach (var cue in cues)
-                Apply(cue);
+            int lastPicture = cues.FindLastIndex(cue => cue.Kind == CueKind.Paint);
+            for (int i = 0; i < cues.Count; i++)
+            {
+                if (cues[i].Kind != CueKind.Paint || i == lastPicture)
+                    Apply(cues[i]);
+            }
         }
 
         private LiveShow GetWantedShow()
         {
             var usual = Effect.UseModel && shows.Learned is { } learned ? learned : shows.Rules;
-            bool wantsComposed = Effect.UseModel && Effect.FullControl && visibleGroups.Length > 0;
-            if (!wantsComposed)
+            var wanted = visibleGroups.Length > 0 ? Effect.ExtraModel : null;
+            if (wanted != extraModel)
             {
-                if (isComposed)
-                    shows.SetComposed(this, null);
-                isComposed = false;
+                if (extraModel is { } old)
+                    shows.RemoveSegment(old, this);
+                extraModel = wanted;
+                extraShow = null;
+            }
+            if (extraModel is not { } model)
                 return usual;
-            }
-            if (!isComposed)
+            if (extraShow is null)
             {
-                isComposed = shows.SetComposed(this, visibleGroups);
-                composedFrom = shows.Composed?.CueCount ?? 0;
+                extraShow = shows.AddSegment(model, this, visibleGroups);
+                extraFrom = extraShow?.CueCount ?? 0;
             }
-            // It starts to write only now, and with look-ahead that is heard seconds later.
-            return isComposed && shows.Composed is { } composed && (show == composed || composed.HasCuesSince(composedFrom)) ? composed : usual;
+            // It starts to work only now, and with look-ahead that is heard seconds later.
+            return extraShow is not null && (show == extraShow || extraShow.HasCuesSince(extraFrom)) ? extraShow : usual;
         }
 
         protected override void Animate(double deltaSeconds)
@@ -241,8 +261,8 @@ namespace BeatLED_Remastered.Effects.Lightshow
                 return;
             visibleGroups = groups;
             shows.SetVisibleGroups(this, groups);
-            if (isComposed)
-                shows.SetComposed(this, groups);
+            if (extraShow is not null)
+                shows.AddSegment(extraModel!.Value, this, groups);
         }
 
         /// <summary>Some environments have more than the five usual groups. These follow the laser on their side.</summary>
@@ -274,6 +294,10 @@ namespace BeatLED_Remastered.Effects.Lightshow
                     dim = dimPerSecond = 0;
                     drops++;
                     break;
+                case CueKind.Paint:
+                    foreach (var fixture in fixtures)
+                        Paint(fixture, cue.Painted!);
+                    break;
                 default:
                     foreach (var fixture in fixtures.Where(fixture => GetGroup(fixture.Type) == cue.Group))
                         ApplyLight(fixture, cue);
@@ -301,6 +325,28 @@ namespace BeatLED_Remastered.Effects.Lightshow
                 var lightEvent = CreateEvent(fixture.Type, cue, at > 1 ? 2 - at : at);
                 lightEvent.LightIds = [i + 1]; // light ids count from 1
                 fixture.ApplyEvent(lightEvent);
+            }
+        }
+
+        /// <summary>Spreads the painted lights of its group over the lamps of a fixture.</summary>
+        private static void Paint(BaseFixture fixture, float[] colors)
+        {
+            const int slots = LightshowPainter.Slots;
+            int group = GetGroup(fixture.Type), count = fixture.Lamps.Length;
+            if (group is < 0 or >= LightshowDirector.GroupCount)
+                return;
+            for (int i = 0; i < count; i++)
+            {
+                double place = Math.Clamp((i + 0.5) * slots / count - 0.5, 0, slots - 1);
+                int slot = Math.Min((int)place, slots - 2);
+                double share = place - slot;
+                fixture.Lamps[i].SetColor(new RGB(Mix(0), Mix(1), Mix(2)));
+
+                byte Mix(int part)
+                {
+                    int index = (group * slots + slot) * 3 + part;
+                    return (byte)Math.Clamp(255 * (colors[index] + (colors[index + 3] - colors[index]) * share), 0, 255);
+                }
             }
         }
 

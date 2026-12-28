@@ -59,6 +59,13 @@ namespace BeatLED_Remastered.Lighting
             }
         }
 
+        /// <summary>Shows a color until the next event or call.</summary>
+        public void SetColor(RGB color)
+        {
+            lightEvent = null;
+            Color = color;
+        }
+
         public void Update()
         {
             if (lightEvent is null)
