@@ -1,4 +1,4 @@
-using System.Numerics;
+using System.Numerics.Tensors;
 using System.Runtime.InteropServices;
 
 namespace BeatLED_Remastered.Services
@@ -201,16 +201,7 @@ namespace BeatLED_Remastered.Services
                     outputs.AsMemory(7, 5), outputs.AsMemory(12, 5), outputs.AsMemory(17, 5)));
         }
 
-        private static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
-        {
-            var sum = Vector<float>.Zero;
-            int i = 0;
-            for (; i <= a.Length - Vector<float>.Count; i += Vector<float>.Count)
-                sum += new Vector<float>(a[i..]) * new Vector<float>(b[i..]);
-            float result = Vector.Sum(sum);
-            for (; i < a.Length; i++)
-                result += a[i] * b[i];
-            return result;
-        }
+        /// <summary>From a library, as that is fast in debug builds too. A loop here takes more than ten times as long there.</summary>
+        private static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b) => TensorPrimitives.Dot(a, b);
     }
 }

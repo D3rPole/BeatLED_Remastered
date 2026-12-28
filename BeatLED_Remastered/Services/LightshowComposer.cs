@@ -1,4 +1,4 @@
-using System.Numerics;
+using System.Numerics.Tensors;
 using System.Runtime.InteropServices;
 
 namespace BeatLED_Remastered.Services
@@ -628,27 +628,11 @@ namespace BeatLED_Remastered.Services
                 output[row] += linear.Offsets[row] + Dot(linear.Weights.Values.AsSpan(row * columns, columns), input);
         }
 
-        private static void Add(ComposerModel.Matrix matrix, int row, Span<float> sums)
-        {
-            var values = matrix.Values.AsSpan(row * matrix.Columns, matrix.Columns);
-            int i = 0;
-            for (; i <= values.Length - Vector<float>.Count; i += Vector<float>.Count)
-                (new Vector<float>(values[i..]) + new Vector<float>(sums[i..])).CopyTo(sums[i..]);
-            for (; i < values.Length; i++)
-                sums[i] += values[i];
-        }
+        private static void Add(ComposerModel.Matrix matrix, int row, Span<float> sums) =>
+            TensorPrimitives.Add(matrix.Values.AsSpan(row * matrix.Columns, matrix.Columns), sums, sums);
 
-        private static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
-        {
-            var sum = Vector<float>.Zero;
-            int i = 0;
-            for (; i <= a.Length - Vector<float>.Count; i += Vector<float>.Count)
-                sum += new Vector<float>(a[i..]) * new Vector<float>(b[i..]);
-            float result = Vector.Sum(sum);
-            for (; i < a.Length; i++)
-                result += a[i] * b[i];
-            return result;
-        }
+        /// <summary>From a library, as that is fast in debug builds too. A loop here takes more than ten times as long there.</summary>
+        private static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b) => TensorPrimitives.Dot(a, b);
 
         #endregion
     }

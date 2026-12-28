@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading.Channels;
 using BeatLED_Remastered.Lighting;
 
 namespace BeatLED_Remastered.Services
@@ -11,6 +12,12 @@ namespace BeatLED_Remastered.Services
     {
         private readonly AudioCaptureService capture;
         private float[] mono = [];
+        /// <summary>
+        /// Sound to be processed on an own thread. The capture thread must not wait for the models: it would lose sound,
+        /// which is heard with look-ahead. Holds some 20 seconds, as Windows delivers blocks of 10 ms or longer.
+        /// </summary>
+        private readonly Channel<AudioBlock> blocks = Channel.CreateBounded<AudioBlock>(
+            new BoundedChannelOptions(2000) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
 
         /// <summary>The show that follows rules.</summary>
         public LiveShow Rules { get; }
@@ -50,10 +57,31 @@ namespace BeatLED_Remastered.Services
             Rules = new LiveShow(capture, null);
             if (LightshowModel.Installed is { } model)
                 Learned = new LiveShow(capture, model);
+            new Thread(Run) { IsBackground = true, Name = "Lightshow" }.Start();
             capture.AudioAhead += OnAudio;
         }
 
-        private void OnAudio(AudioBlock block)
+        private void OnAudio(AudioBlock block) => blocks.Writer.TryWrite(block);
+
+        private void Run()
+        {
+            while (blocks.Reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
+            {
+                while (blocks.Reader.TryRead(out var block))
+                {
+                    try
+                    {
+                        Process(block);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Error in the lightshow: " + ex);
+                    }
+                }
+            }
+        }
+
+        private void Process(AudioBlock block)
         {
             int length = block.Channels.Length == 0 ? 0 : block.Channels[0].Length;
             if (block.SampleRate <= 0 || length == 0)
@@ -103,7 +131,11 @@ namespace BeatLED_Remastered.Services
             return show is not null;
         }
 
-        public void Dispose() => capture.AudioAhead -= OnAudio;
+        public void Dispose()
+        {
+            capture.AudioAhead -= OnAudio;
+            blocks.Writer.TryComplete();
+        }
     }
 
     /// <summary>
