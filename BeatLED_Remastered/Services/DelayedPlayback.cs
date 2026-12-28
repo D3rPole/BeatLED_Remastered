@@ -17,7 +17,9 @@ namespace BeatLED_Remastered.Services
         private const double ReleaseAfterSeconds = 10;
         /// <summary>Length of the blocks handed back. Capture may deliver much longer ones.</summary>
         private const double BlockSeconds = 0.02;
-        private const int LatencyMilliseconds = 60;
+        private const int LatencyMilliseconds = 40;
+        /// <summary>What has to be buffered without a delay, as sound arrives and is fetched in blocks. More if it runs out.</summary>
+        private const double PassthroughSeconds = 0.04;
         private const float Silence = 0.0001f;
 
         private sealed record Block(float[][] Channels, long End);
@@ -27,6 +29,8 @@ namespace BeatLED_Remastered.Services
         private readonly string? preferredSpeakers;
         private readonly int sampleRate;
         private readonly DelayLine line;
+        private readonly double delaySeconds;
+        private volatile bool isDelayed;
         private readonly Action<float[][], double> heardAudio;
         private readonly Thread thread;
         private readonly AutoResetEvent wake = new(false);
@@ -58,8 +62,24 @@ namespace BeatLED_Remastered.Services
         /// <summary>Something is arriving on the cable.</summary>
         public bool HasSound => Volatile.Read(ref lastSound) is > 0 and var last && Stopwatch.GetElapsedTime(last).TotalSeconds < 1;
 
+        /// <summary>
+        /// Off: the sound goes straight through. Switching skips sound or, the other way, starts with silence as long as
+        /// the delay.
+        /// </summary>
+        public bool IsDelayed
+        {
+            get => isDelayed;
+            set
+            {
+                if (isDelayed == value)
+                    return;
+                isDelayed = value;
+                line.SetDelay(value ? delaySeconds : PassthroughSeconds);
+            }
+        }
+
         /// <param name="heardAudio">Called on an own thread with the channels and the length in seconds.</param>
-        public DelayedPlayback(MMDevice cable, string? speakersId, int sampleRate, double delaySeconds, Action<float[][], double> heardAudio)
+        public DelayedPlayback(MMDevice cable, string? speakersId, int sampleRate, double delaySeconds, bool isDelayed, Action<float[][], double> heardAudio)
         {
             this.cable = cable;
             this.sampleRate = sampleRate;
@@ -67,7 +87,11 @@ namespace BeatLED_Remastered.Services
             preferredSpeakers = speakersId;
             CableName = cable.FriendlyName;
             cableAdapter = cable.DeviceFriendlyName;
+            this.delaySeconds = delaySeconds;
+            this.isDelayed = isDelayed;
             line = new DelayLine(sampleRate, delaySeconds);
+            if (!isDelayed)
+                line.SetDelay(PassthroughSeconds);
             thread = new Thread(Run) { IsBackground = true, Name = "Delayed playback", Priority = ThreadPriority.AboveNormal };
             thread.Start();
         }

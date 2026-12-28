@@ -29,6 +29,20 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>The delayed playback, null while listening live.</summary>
         public DelayedPlayback? Playback => playback;
+        /// <summary>
+        /// Something uses the look-ahead, so the sound is played with the delay. Otherwise it goes straight through.
+        /// Set by <see cref="LookAheadControl"/>.
+        /// </summary>
+        public bool IsLookAheadNeeded
+        {
+            get => isLookAheadNeeded;
+            set
+            {
+                isLookAheadNeeded = value;
+                if (playback is { } active)
+                    active.IsDelayed = value;
+            }
+        }
         /// <summary>Why look-ahead is switched on but not used, otherwise null.</summary>
         public string? LookAheadProblem { get; private set; }
 
@@ -37,6 +51,7 @@ namespace BeatLED_Remastered.Services
         private BufferedWaveProvider? waveProvider;
         private ISampleProvider? sampleProvider;
         private volatile DelayedPlayback? playback;
+        private volatile bool isLookAheadNeeded;
         private long livePosition;
         private readonly Lock restartLock = new();
         private volatile bool disposed;
@@ -56,12 +71,13 @@ namespace BeatLED_Remastered.Services
             LookAheadProblem = audio.LookAhead && cable is null
                 ? "The virtual cable was not found, so BeatLED listens live." : null;
 
-            capture = new WasapiLoopbackCapture(cable ?? _configService.GetMMDevice());
+            capture = cable is not null ? new PromptLoopbackCapture(cable) : new WasapiLoopbackCapture(_configService.GetMMDevice());
             SampleRate = capture.WaveFormat.SampleRate;
             if (cable is not null)
             {
                 playback = new DelayedPlayback(cable, audio.PlaybackDeviceId ?? audio.CaptureDeviceId, SampleRate,
                     Math.Clamp(audio.LookAheadSeconds, AudioConfig.MinLookAheadSeconds, AudioConfig.MaxLookAheadSeconds),
+                    isLookAheadNeeded,
                     (channels, duration) => AudioDataAvailable?.Invoke(channels, duration));
                 capture.RecordingStopped += Capture_RecordingStopped;
             }
@@ -69,6 +85,13 @@ namespace BeatLED_Remastered.Services
             sampleProvider = waveProvider.ToSampleProvider();
             capture.DataAvailable += Capture_DataAvailable;
             capture.StartRecording();
+        }
+
+        /// <summary>Delivers sound as soon as Windows has it, about every 10 ms. The usual loopback capture collects 50 ms.</summary>
+        private sealed class PromptLoopbackCapture(MMDevice device) : WasapiCapture(device, true, 100)
+        {
+            protected override AudioClientStreamFlags GetAudioClientStreamFlags() =>
+                AudioClientStreamFlags.Loopback | base.GetAudioClientStreamFlags();
         }
 
         private static MMDevice? FindCable(string? id)
