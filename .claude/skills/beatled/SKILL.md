@@ -160,6 +160,7 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - Nothing is captured in a pause, but the seconds before it are still to be heard. `LiveShow` therefore feeds silence to the director meanwhile. Do the same at the end of a file in offline tests, or the last 9 s stay dark.
 - The network judges each moment anew. What makes the show regular is around it: groups and colors stick to what the same place of the last bars had. Do not remove that for a better match with the maps.
 - Reference on 44 unseen songs (match with the lights of the map per quarter of a beat, F1): model .66, rules .57, lighting every half beat .60. Lit moments repeated in the next bar: model .78, rules .50, mappers .56. More training steps or a larger network did not help: the maps themselves differ too much.
+- There is no limit on how many groups light at once: the user saw lights disappear when others came, and wants everything to go crazy in a drop. In calm parts only groups about as likely as the best one join; in loud parts and for 12 s after a drop, all that the model wants. Groups per lit moment: about 3 (before with a limit 1.8, maps 1.7), so do not tune this back to the maps.
 - A style is only used if it also behaves on artificial techno: beats lit, few lights on the sixteenths between.
 
 ## Default state without music

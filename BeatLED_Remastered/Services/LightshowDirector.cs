@@ -125,6 +125,7 @@ namespace BeatLED_Remastered.Services
         private long lastLit = long.MinValue / 2, lastDrum = long.MinValue / 2;
         /// <summary>The next drum hit in this time is the drop.</summary>
         private long burstFrom, burstUntil = long.MinValue;
+        private long lastDrop = long.MinValue / 2;
         private double lastLitStrength;
         private int step;
         private double lastSpinBeat = double.NegativeInfinity;
@@ -196,6 +197,7 @@ namespace BeatLED_Remastered.Services
             levelCount = 0;
             tripletShare = 0;
             burstUntil = long.MinValue;
+            lastDrop = long.MinValue / 2;
             ForgetPattern();
             (drumPlace, drumOffset, steadyVolume, loudBeat) = (default, 0, 0, double.NaN);
             StopModel();
@@ -812,6 +814,7 @@ namespace BeatLED_Remastered.Services
         private void Burst(long position)
         {
             burstUntil = long.MinValue;
+            lastDrop = position;
             NextLook();
             while (sections.TryPeek(out long start) && start < position + ToSamples(2))
                 sections.Dequeue(); // the drop itself
