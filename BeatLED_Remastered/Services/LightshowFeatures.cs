@@ -18,6 +18,8 @@ namespace BeatLED_Remastered.Services
         private const int Bands = 40;
         private const int Others = 6;
         public const int Count = Parts * Bands + Others;
+        /// <summary>Places of two of the values.</summary>
+        internal const int HasTempoIndex = Parts * Bands + 2, TempoIndex = HasTempoIndex + 1;
 
         private const double MinFrequency = 35, MaxFrequency = 15000;
         /// <summary>The loudest value is forgotten to 1/e in this time.</summary>

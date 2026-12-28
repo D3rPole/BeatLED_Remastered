@@ -28,6 +28,12 @@
 	</ItemGroup>
 
 	<!-- The trained model of the Lightshow effect. Works without it, too. -->
+	<ItemGroup Condition="Exists('Models\composer.model')">
+		<Content Include="Models\composer.model">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
 	<ItemGroup Condition="Exists('Models\lightshow.model')">
 		<Content Include="Models\lightshow.model">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -20,6 +20,30 @@ namespace BeatLED_Remastered.Services
         /// </summary>
         public LiveShow? Learned { get; }
 
+        private readonly Lock composedLock = new();
+        private volatile LiveShow? composed;
+        private bool isLoading;
+        /// <summary>
+        /// The show of the big model, which writes everything itself, or that of the small one while there is too little
+        /// look-ahead for it. It is only loaded and calculated while a segment
+        /// asks for it: null until then, and if the model is missing.
+        /// </summary>
+        public LiveShow? Composed
+        {
+            get
+            {
+                if (composed is not null)
+                    return composed;
+                lock (composedLock)
+                {
+                    if (!isLoading)
+                        Task.Run(() => composed = ComposerModel.Installed is { } model ? new LiveShow(capture, LightshowModel.Installed, model) : null);
+                    isLoading = true;
+                }
+                return null;
+            }
+        }
+
         public LightshowService(AudioCaptureService capture)
         {
             this.capture = capture;
@@ -47,6 +71,8 @@ namespace BeatLED_Remastered.Services
             Rules.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
             if (Learned is { HasSegments: true })
                 Learned.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
+            if (composed is { HasSegments: true })
+                composed.Process(mono.AsSpan(0, length), block.SampleRate, block.Position);
         }
 
         /// <summary>
@@ -63,6 +89,18 @@ namespace BeatLED_Remastered.Services
         {
             Rules.RemoveSegment(segment);
             Learned?.RemoveSegment(segment);
+            composed?.RemoveSegment(segment);
+        }
+
+        /// <summary>Lets the big model write for a segment, or no longer. False while it is not loaded.</summary>
+        public bool SetComposed(object segment, int[]? groups)
+        {
+            var show = groups is null ? composed : Composed;
+            if (groups is null)
+                show?.RemoveSegment(segment);
+            else
+                show?.SetVisibleGroups(segment, groups);
+            return show is not null;
         }
 
         public void Dispose() => capture.AudioAhead -= OnAudio;
@@ -87,6 +125,7 @@ namespace BeatLED_Remastered.Services
 
         private readonly AudioCaptureService capture;
         private readonly LightshowModel? model;
+        private readonly ComposerModel? composerModel;
         private readonly Lock sync = new();
 
         // Guarded by sync.
@@ -114,10 +153,11 @@ namespace BeatLED_Remastered.Services
         public int RingRotationCount => ringRotationCount;
         public int? LastRingDirection => lastRingDirection;
 
-        internal LiveShow(AudioCaptureService capture, LightshowModel? model)
+        internal LiveShow(AudioCaptureService capture, LightshowModel? model, ComposerModel? composerModel = null)
         {
             this.capture = capture;
             this.model = model;
+            this.composerModel = composerModel;
         }
 
         internal bool HasSegments
@@ -155,23 +195,39 @@ namespace BeatLED_Remastered.Services
         {
             lock (sync)
             {
-                AddPause();
-                while (waiting.TryPeek(out var cue, out _) && capture.SecondsUntilHeard(cue.Position) <= 0)
-                {
-                    waiting.Dequeue();
-                    performed.Enqueue(cue);
-                    performedCount++;
-                    if (cue.Kind == CueKind.Spin)
-                    {
-                        lastRingDirection = (int)cue.Value;
-                        ringRotationCount++;
-                    }
-                    if (performed.Count > KeptCues)
-                        performed.Dequeue();
-                }
+                Perform();
                 int unread = (int)Math.Clamp(performedCount - next, 0, performed.Count);
                 cues.AddRange(performed.Skip(performed.Count - unread));
                 next = performedCount;
+            }
+        }
+
+        /// <summary>Whether a cue was performed since the given number, so there is something to see. Also performs those that are due.</summary>
+        public bool HasCuesSince(long number)
+        {
+            lock (sync)
+            {
+                Perform();
+                return performedCount > number;
+            }
+        }
+
+        /// <summary>Call within sync.</summary>
+        private void Perform()
+        {
+            AddPause();
+            while (waiting.TryPeek(out var cue, out _) && capture.SecondsUntilHeard(cue.Position) <= 0)
+            {
+                waiting.Dequeue();
+                performed.Enqueue(cue);
+                performedCount++;
+                if (cue.Kind == CueKind.Spin)
+                {
+                    lastRingDirection = (int)cue.Value;
+                    ringRotationCount++;
+                }
+                if (performed.Count > KeptCues)
+                    performed.Dequeue();
             }
         }
 
@@ -245,7 +301,7 @@ namespace BeatLED_Remastered.Services
                 {
                     sampleRate = newSampleRate;
                     waiting.Clear();
-                    director = new LightshowDirector(sampleRate) { Model = model };
+                    director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
                     UpdateGroups();
                     isPaused = false;

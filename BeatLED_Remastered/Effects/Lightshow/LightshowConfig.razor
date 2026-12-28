@@ -2,6 +2,7 @@
 @using BeatLED_Remastered.Services
 @using MudBlazor
 @inject BeatmapService BeatmapService
+@inject ConfigService ConfigService
 @inject AudioCaptureService AudioCaptureService
 <div class="effect-config">
     <BpmDisplay />
@@ -21,6 +22,27 @@
             }
         </MudText>
     </div>
+    @if (effect.UseModel && LightshowModel.Installed is not null)
+    {
+        <div>
+            <MudSwitch T="bool" @bind-Value="@effect.FullControl" Color="MudBlazor.Color.Primary" Label="Full control (experimental)"
+                       Disabled="@(!ComposerModel.IsInstalled)" />
+            <MudText Typo="Typo.caption" Color="MudBlazor.Color.Secondary">
+                @if (ComposerModel.IsInstalled && !HasEnoughLookAhead)
+                {
+                    <text>Needs a look-ahead of at least @ComposerModel.MinLookAheadSeconds.ToString("0.#") seconds, see the settings. With less, the normal model decides.</text>
+                }
+                else if (ComposerModel.IsInstalled)
+                {
+                    <text>A much bigger model writes the whole show: single lights, their colors and how they fade. The colors below are not used then.</text>
+                }
+                else
+                {
+                    <text>The big model is missing on this PC (Models/@ComposerModel.FileName).</text>
+                }
+            </MudText>
+        </div>
+    }
     <MudSelect T="string" @bind-Value="@effect.Environment" Label="Environment" Variant="Variant.Outlined"
                HelperText="Uses the mappings you made for it on the Beatmaps page. Without any, the groups are placed next to each other.">
         @foreach (string environment in BeatmapService.Environments ?? [])
@@ -46,6 +68,8 @@
             ?? throw new Exception($"{value.GetType().Name} does not match {nameof(LightshowEffect)}");
     }
     private LightshowEffect effect = default!;
+
+    private bool HasEnoughLookAhead => ConfigService.GetSettings().Audio is { LookAhead: true, LookAheadSeconds: >= ComposerModel.MinLookAheadSeconds };
 
     private static string GetTitle(string environment) => environment.Replace("Environment", "");
 }
