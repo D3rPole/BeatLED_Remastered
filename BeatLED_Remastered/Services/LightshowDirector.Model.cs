@@ -10,8 +10,10 @@ namespace BeatLED_Remastered.Services
     /// </summary>
     public sealed partial class LightshowDirector
     {
-        /// <summary>From this much look-ahead on, the network that knows what comes next is used.</summary>
-        private const double ModelAheadSeconds = 1.5;
+        /// <summary>Look-ahead that a network needs beyond what it wants to hear: to calculate, and audio that arrives in bursts.</summary>
+        private const double ModelReserveSeconds = 0.25;
+        /// <summary>The look-ahead varies a little. Only with so much less does another network take over.</summary>
+        private const double ModelToleranceSeconds = 0.1;
         private const double ModelGapSeconds = 0.09;
         /// <summary>How much the last bars count: in log odds for a moment, as a share for a group.</summary>
         private const double UsualWeight = 2, UsualGroupWeight = 0.5, UsualMemory = 0.35;
@@ -44,6 +46,7 @@ namespace BeatLED_Remastered.Services
 
         private LightshowFeatures? features;
         private LightshowModelRunner? runner;
+        private int network;
         private bool isModelAhead;
         private long featuresStart;
         private int style;
@@ -79,19 +82,27 @@ namespace BeatLED_Remastered.Services
 
         private void PrepareModel(double secondsAhead)
         {
-            bool ahead = secondsAhead >= ModelAheadSeconds;
             if (Model is null)
             {
                 if (runner is not null)
                     StopModel();
                 return;
             }
-            if (runner is not null && ahead == isModelAhead)
+            // The one that hears the most of what the look-ahead allows.
+            int best = 0;
+            for (int i = 1; i < Model.NetworkCount; i++)
+            {
+                double tolerance = runner is not null && i == network ? ModelToleranceSeconds : 0;
+                if (secondsAhead >= Model.GetAheadSeconds(i) + ModelReserveSeconds - tolerance)
+                    best = i;
+            }
+            if (runner is not null && best == network)
                 return;
 
             StopModel();
-            isModelAhead = ahead;
-            runner = new LightshowModelRunner(Model, sampleRate, ahead);
+            network = best;
+            isModelAhead = best > 0;
+            runner = new LightshowModelRunner(Model, sampleRate, best);
             runner.Frame += OnFrame;
             features = new LightshowFeatures(sampleRate);
             featuresStart = Position;

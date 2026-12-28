@@ -29,7 +29,7 @@ namespace BeatLED_Remastered.Services
     public sealed class HitDetector
     {
         private const int FramesPerSecond = 100;
-        private const int History = 512; // frames, a power of two
+        private const int History = 2048; // frames, a power of two, longer than the longest look-ahead
         /// <summary>The loudest value is forgotten to 1/e in this time.</summary>
         private const double PeakSeconds = 8;
         /// <summary>A peak must be the highest of the frames around it. The later ones are the delay of the detection.</summary>
@@ -110,7 +110,7 @@ namespace BeatLED_Remastered.Services
             }
         }
 
-        /// <summary>Loudness in dB between two positions of the last 5 seconds.</summary>
+        /// <summary>Loudness in dB between two positions of the last 20 seconds.</summary>
         public double GetVolume(long from, long to)
         {
             long last = Math.Min(ToFrame(to), frame - 1);

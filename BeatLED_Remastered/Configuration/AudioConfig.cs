@@ -5,7 +5,7 @@
         public int BufferSize { get; set; } = 1024;
         public string CaptureDeviceId { get; set; } = null;
 
-        public const double DefaultLookAheadSeconds = 1.5, MinLookAheadSeconds = 0.5, MaxLookAheadSeconds = 3;
+        public const double DefaultLookAheadSeconds = 1.5, MinLookAheadSeconds = 0.5, MaxLookAheadSeconds = 10;
 
         /// <summary>
         /// Listen to a virtual audio cable and play its sound on the speakers later, so effects can know the music

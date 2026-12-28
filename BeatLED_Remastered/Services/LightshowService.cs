@@ -76,6 +76,12 @@ namespace BeatLED_Remastered.Services
     {
         /// <summary>Live, nothing is captured while no sound plays. After this long the next song may have started.</summary>
         private const double PauseSeconds = 1.5;
+        /// <summary>A gap from which on the delayed playback counts it as a pause, and a little more. See <see cref="DelayLine"/>.</summary>
+        private const double GapSeconds = 0.35;
+        /// <summary>With look-ahead, silence is added in a pause until so long after the last sound was heard. All of it is decided by then.</summary>
+        private const double ExtraSilenceSeconds = 1;
+        /// <summary>Silence added at once, as the render threads do it.</summary>
+        private const double SilenceStepSeconds = 0.1;
         /// <summary>Performed cues kept for the segments, more than there are between two frames.</summary>
         private const int KeptCues = 1000;
 
@@ -88,8 +94,13 @@ namespace BeatLED_Remastered.Services
         private int sampleRate;
         /// <summary>Position of the capture minus that of the director.</summary>
         private long offset;
-        private long nextPosition;
+        /// <summary>Where the capture goes on, with and without the silence that was added since.</summary>
+        private long nextPosition, audioEnd;
         private long lastAudio;
+        /// <summary>Time from the capture of the last audio until it is heard.</summary>
+        private double lookAhead;
+        private float[] silence = [];
+        private bool isPaused;
         /// <summary>Cues that are not heard yet, with positions of the capture. The number keeps the order of those due at the same time.</summary>
         private readonly PriorityQueue<LightCue, (long Position, long Number)> waiting = new();
         private long cueNumber;
@@ -144,6 +155,7 @@ namespace BeatLED_Remastered.Services
         {
             lock (sync)
             {
+                AddPause();
                 while (waiting.TryPeek(out var cue, out _) && capture.SecondsUntilHeard(cue.Position) <= 0)
                 {
                     waiting.Dequeue();
@@ -187,19 +199,64 @@ namespace BeatLED_Remastered.Services
                 director.Groups = [.. visibleGroups.Values.SelectMany(groups => groups)];
         }
 
+        /// <summary>
+        /// Nothing is captured while the player is paused, but with look-ahead the last seconds before that are still to
+        /// be heard, and their lights to be decided. So time goes on with silence. Call within sync.
+        /// </summary>
+        private void AddPause()
+        {
+            if (director is null || isPaused || capture.Playback is null)
+                return;
+            double seconds = Stopwatch.GetElapsedTime(lastAudio).TotalSeconds;
+            if (seconds < GapSeconds)
+                return;
+            long end = audioEnd + (long)(seconds * sampleRate);
+            AddSilence(Math.Min(end, nextPosition + (long)(SilenceStepSeconds * sampleRate)));
+        }
+
+        /// <summary>Adds silence up to a position. After enough of it the next song may be another one.</summary>
+        private void AddSilence(long until)
+        {
+            if (director is null || isPaused)
+                return;
+            long last = audioEnd + (long)((lookAhead + ExtraSilenceSeconds) * sampleRate);
+            int step = (int)(SilenceStepSeconds * sampleRate);
+            if (silence.Length != step)
+                silence = new float[step];
+            while (nextPosition < Math.Min(until, last))
+            {
+                int length = (int)Math.Min(Math.Min(until, last) - nextPosition, step);
+                nextPosition += length;
+                director.Process(silence.AsSpan(0, length), Math.Max(capture.SecondsUntilHeard(nextPosition), 0), isPause: true);
+            }
+            if (nextPosition < last)
+                return;
+            director.Pause();
+            isPaused = true;
+        }
+
         /// <param name="position">Position of the capture at the start of this audio.</param>
         internal void Process(ReadOnlySpan<float> audio, int newSampleRate, long position)
         {
             lock (sync)
             {
                 // The positions start over when the capture is restarted.
-                if (director is null || newSampleRate != sampleRate || position < nextPosition)
+                if (director is null || newSampleRate != sampleRate || position < audioEnd)
                 {
                     sampleRate = newSampleRate;
                     waiting.Clear();
                     director = new LightshowDirector(sampleRate) { Model = model };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
                     UpdateGroups();
+                    isPaused = false;
+                }
+                else if (capture.Playback is not null)
+                {
+                    if (Stopwatch.GetElapsedTime(lastAudio).TotalSeconds <= lookAhead + ExtraSilenceSeconds)
+                        AddSilence(position);
+                    else if (!isPaused)
+                        director.Pause(); // everything was heard, and no segment has asked for lights since
+                    isPaused = false;
                 }
                 else if (position - nextPosition > PauseSeconds * sampleRate
                     || Stopwatch.GetElapsedTime(lastAudio).TotalSeconds > PauseSeconds)
@@ -207,9 +264,10 @@ namespace BeatLED_Remastered.Services
                     director.Pause();
                 }
                 offset = position - director.Position;
-                nextPosition = position + audio.Length;
+                nextPosition = audioEnd = position + audio.Length;
                 lastAudio = Stopwatch.GetTimestamp();
-                director.Process(audio, capture.SecondsUntilHeard(nextPosition));
+                lookAhead = capture.SecondsUntilHeard(nextPosition);
+                director.Process(audio, lookAhead);
                 // Nobody reads them while no segment shows this. They must not all come at once later.
                 while (waiting.TryPeek(out var cue, out _) && capture.SecondsUntilHeard(cue.Position) < -1)
                     waiting.Dequeue();
