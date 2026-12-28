@@ -6,6 +6,7 @@
 @inject AudioCaptureService AudioCaptureService
 <div class="effect-config">
     <BpmDisplay />
+    <DetectionDisplay UseModel="effect.UseModel" ExtraModel="effect.ExtraModel" />
     <LabeledSlider Max="2.0" Min="0.0" Step="0.01" DisplayMultiplier="100" Unit="%" Label="Brightness" @bind-Value="@effect.Brightness" />
     <EnergySettings Effect="effect" />
     <div>

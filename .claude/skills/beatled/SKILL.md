@@ -149,6 +149,15 @@ The `Lightshow` effect writes a beatmap-like lightshow live and shows it with th
 - Test steady music too, not only songs with maps: artificial kicks at 145 to 160 BPM with distortion, rumble and hats show flicker at once. Measure how many beats light up, how often the same bar looks the same, and lights between the beats.
 - The repository is public: no songs, maps or data taken from them in it.
 
+### Showing what is detected
+
+`DetectionDisplay` in the settings panel of the effect has a blinking dot for each `MusicSignalKind`, like `BpmDisplay` has for the beat (the user asked for this on 2026-12-28).
+
+- `LightshowDirector.Signal` tells what it heard, whether it lights something or not. `LiveShow` holds the signals until they are heard, like the cues, and `ReadSignals` hands them out. So the display fits the sound at any look-ahead. Checked in a browser with real music: on the hit with look-ahead, about 80 ms after it live.
+- `LightshowService.GetListener` picks the show whose detections drive the lights. Only the painter hears build-ups, and only while a segment uses it. Without one it is the show of the rules.
+- Signals must never change the cues: check with a fixed `Random` that all modes give the same cues before and after.
+- `Hit.HiHat` is only for the display, no light follows it. It is a rough guess: measured on 120 songs whose drums had been separated, 50 % are found and 37 % of the reported ones are right. A peak in 1.5 to 6 kHz alone was clearly worse (20 % right). Many kicks have a click that counts as one.
+
 ### The trained model
 
 With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules when which group changes. `LightshowService` runs both shows (`Rules`, `Learned`), so switching takes effect at once.

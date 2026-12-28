@@ -1,0 +1,118 @@
+﻿@using BeatLED_Remastered.Services
+@using MudBlazor
+@implements IDisposable
+@inject LightshowService LightshowService
+@* What the lightshow detects in the music, with a dot for each kind that blinks like the one of BpmDisplay when it is heard. *@
+<div class="d-flex align-center flex-wrap" style="gap: 8px 20px;">
+    @foreach (var (kind, label, help, _) in Items)
+    {
+        bool isMissing = kind == MusicSignalKind.BuildUp && !hearsBuildUps;
+        <div class="d-flex align-center gap-2" style="@(isMissing ? "opacity:0.5" : null)"
+             title="@(isMissing ? "Only detected while an effect runs with the model \"Direct colors\" and a look-ahead of at least 1.5 seconds" : help)">
+            <div style="@($"width:18px;height:18px;flex-shrink:0;border-radius:50%;background:var(--mud-palette-primary);opacity:{(isLit[(int)kind] ? "1" : "0.15")}")"></div>
+            <MudText Typo="Typo.body2" Style="white-space: nowrap; font-variant-numeric: tabular-nums;">
+                @(kind == MusicSignalKind.BuildUp && isLit[(int)kind] ? $"{label} {buildUp:P0}" : label)
+            </MudText>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Settings of the effect: they decide who listens.</summary>
+    [Parameter] public bool UseModel { get; set; }
+    [Parameter] public ExtraModel? ExtraModel { get; set; }
+
+    /// <summary>Milliseconds: short for hits, or the dot would never go out in fast rhythms. Long for what is rare.</summary>
+    private const int HitTime = 80, EventTime = 1500;
+    /// <summary>A build-up is reported every 200 ms while it lasts.</summary>
+    private const int BuildUpTime = 400;
+
+    // The build-up is last: its number must not push the others around.
+    private static readonly (MusicSignalKind Kind, string Label, string Help, int Time)[] Items =
+    [
+        (MusicSignalKind.Kick, "Kick", "Bass drum", HitTime),
+        (MusicSignalKind.Snare, "Snare", "Snare or clap", HitTime),
+        (MusicSignalKind.HiHat, "Hi-hat", "Hi-hat or cymbal. Only a rough guess, voices are often taken for one", HitTime),
+        (MusicSignalKind.Melody, "Melody", "Note of a voice or an instrument", HitTime),
+        (MusicSignalKind.Triplet, "Triplet", "Three notes per beat", HitTime),
+        (MusicSignalKind.Section, "New part", "Another part of the song starts. Noticed some seconds late without look-ahead", EventTime),
+        (MusicSignalKind.Drop, "Drop", "The music drops", EventTime),
+        (MusicSignalKind.BuildUp, "Build-up", "The music rises towards a drop, with how much of it is over", BuildUpTime),
+    ];
+
+    private readonly bool[] isLit = new bool[Items.Length];
+    private readonly long[] litUntil = new long[Items.Length];
+    private readonly List<MusicSignal> signals = [];
+    private readonly PeriodicTimer timer = new(TimeSpan.FromMilliseconds(30));
+    private double buildUp;
+    private bool hearsBuildUps;
+
+    private LiveShow listener = default!;
+    private long nextSignal;
+    /// <summary>The one to change to. It may have just started, and with look-ahead it has nothing to tell for some seconds.</summary>
+    private LiveShow next = default!;
+    private long nextFrom;
+
+    protected override void OnInitialized()
+    {
+        listener = next = LightshowService.Rules;
+        nextSignal = listener.SignalCount;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        while (await timer.WaitForNextTickAsync())
+        {
+            if (Update())
+                StateHasChanged();
+        }
+    }
+
+    /// <summary>Returns whether something looks different now.</summary>
+    private bool Update()
+    {
+        ChooseListener();
+        signals.Clear();
+        listener.ReadSignals(ref nextSignal, signals);
+
+        long now = Environment.TickCount64;
+        bool isChanged = hearsBuildUps != listener.HearsBuildUps;
+        hearsBuildUps = listener.HearsBuildUps;
+        foreach (var signal in signals)
+        {
+            litUntil[(int)signal.Kind] = now + Items.First(item => item.Kind == signal.Kind).Time;
+            if (signal.Kind == MusicSignalKind.BuildUp)
+            {
+                isChanged |= buildUp != signal.Value;
+                buildUp = signal.Value;
+            }
+            else if (signal.Kind == MusicSignalKind.Drop)
+                litUntil[(int)MusicSignalKind.BuildUp] = 0;
+        }
+        for (int i = 0; i < isLit.Length; i++)
+        {
+            bool lit = now < litUntil[i];
+            isChanged |= lit != isLit[i];
+            isLit[i] = lit;
+        }
+        return isChanged;
+    }
+
+    private void ChooseListener()
+    {
+        var wanted = LightshowService.GetListener(UseModel, ExtraModel);
+        if (wanted != next)
+        {
+            next = wanted;
+            nextFrom = next.SignalCount;
+        }
+        if (next == listener || (next != LightshowService.Rules && next.SignalCount == nextFrom))
+            return;
+        listener = next;
+        nextSignal = listener == LightshowService.Rules ? listener.SignalCount : nextFrom;
+    }
+
+    public void Dispose() => timer.Dispose();
+}
