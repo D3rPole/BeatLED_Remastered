@@ -25,7 +25,9 @@ namespace BeatLED_Remastered.Services
     /// <param name="Group">Light group, numbered like the first five event types of a beatmap.</param>
     /// <param name="Color">Position 0..1 in the colors of the effect.</param>
     /// <param name="Spread">How far the color changes along the lights of the group.</param>
-    public readonly record struct LightCue(long Position, CueKind Kind, int Group = 0, double Color = 0, double Spread = 0, double Value = 0);
+    /// <param name="Composed">What to light exactly and in which color, if a <see cref="LightshowComposer"/> wrote this. Color and spread are not used then.</param>
+    public readonly record struct LightCue(long Position, CueKind Kind, int Group = 0, double Color = 0, double Spread = 0, double Value = 0,
+        ComposedEvent? Composed = null);
 
     /// <summary>
     /// Writes a lightshow for live music, following rules measured on handmade beatmaps: snares nearly always change a
@@ -36,7 +38,7 @@ namespace BeatLED_Remastered.Services
     /// It decides later than it listens if the sound is known early. Then it sees the first note of a triplet coming, and
     /// dims before a drop. Without look-ahead it lights each hit as soon as it is detected.
     /// </para>
-    /// <para>With a <see cref="Model"/>, that one decides instead when which group changes.</para>
+    /// <para>With a <see cref="Model"/>, that one decides instead when which group changes, and with a <see cref="ComposerModel"/> everything but drops.</para>
     /// </summary>
     public sealed partial class LightshowDirector
     {
@@ -227,7 +229,9 @@ namespace BeatLED_Remastered.Services
 
             double wait = Math.Clamp(secondsAhead - ReserveSeconds, 0, MaxWaitSeconds);
             isAhead = wait >= 0.3;
-            if (runner is not null)
+            if (composer is not null)
+                Decide(composedUntil);
+            else if (runner is not null)
                 DecideFrames();
             else
                 Decide(Position - (long)(wait * sampleRate));
@@ -317,7 +321,7 @@ namespace BeatLED_Remastered.Services
                 Burst(note.Position);
                 return;
             }
-            if (runner is not null)
+            if (HasModel)
                 return;
 
             if (isTriplet)
@@ -456,7 +460,7 @@ namespace BeatLED_Remastered.Services
         /// </summary>
         private void FillBeats(long until)
         {
-            while (runner is null && isSteady && isAhead && lastSteady is { } last && filledBeats < MaxFilledBeats)
+            while (!HasModel && isSteady && isAhead && lastSteady is { } last && filledBeats < MaxFilledBeats)
             {
                 long next = last.Position + ToSamples(last.Period);
                 if (next + ToSamples(0.15 * last.Period) >= until)
@@ -633,6 +637,11 @@ namespace BeatLED_Remastered.Services
         private void Release(int group, long position, double seconds)
         {
             heldUntil[group] = 0;
+            if (composer is not null)
+            {
+                Cue?.Invoke(new LightCue(Math.Max(position, heldSince[group]), CueKind.Release, group, Value: seconds, Composed: ComposedEvent.AllOff));
+                return;
+            }
             Cue?.Invoke(new LightCue(Math.Max(position, heldSince[group]), CueKind.Release, group, heldColor[group], look.Spread, seconds));
         }
 
@@ -681,6 +690,7 @@ namespace BeatLED_Remastered.Services
         /// <summary>Gives the groups new jobs and colors. The snare mostly keeps its group for the whole song.</summary>
         private void NextLook()
         {
+            NextComposedPart();
             if (random.NextDouble() < 0.3)
                 songSnare = PickWeighted(groups);
             int[] others = [.. groups.Where(group => group != songSnare)];
@@ -708,7 +718,7 @@ namespace BeatLED_Remastered.Services
                 0.25 + 0.5 * random.NextDouble(), 2 << random.Next(2), look is null ? 0 : 1 - look.SpinDirection);
             isSectionDue = false;
             sectionBeat = double.NaN;
-            if (runner is null)
+            if (!HasModel)
                 sectionSeconds = 0;
             lastSpeedBeat = double.NegativeInfinity;
         }
@@ -737,7 +747,7 @@ namespace BeatLED_Remastered.Services
             if (beat - lastSpeedBeat >= 8 || beat < lastSpeedBeat)
             {
                 lastSpeedBeat = beat;
-                Cue?.Invoke(new LightCue(note.Position, CueKind.LaserSpeed, Value: 1 + Math.Round(6 * (runner is null ? energy.Energy : GetEnergy(note.Position)) + 3 * random.NextDouble())));
+                Cue?.Invoke(new LightCue(note.Position, CueKind.LaserSpeed, Value: 1 + Math.Round(6 * (!HasModel ? energy.Energy : GetEnergy(note.Position)) + 3 * random.NextDouble())));
             }
         }
 
@@ -767,7 +777,7 @@ namespace BeatLED_Remastered.Services
             double minSeconds = MinSectionBeats * (beats.HasTempo ? 60 / beats.Bpm : 0.5);
             if (Math.Sqrt(distance / 4) <= NewSectionDistance || sectionSeconds < minSeconds)
                 return;
-            if (runner is null)
+            if (!HasModel)
             {
                 isSectionDue = true;
                 return;
@@ -820,6 +830,11 @@ namespace BeatLED_Remastered.Services
                 sections.Dequeue(); // the drop itself
             Cue?.Invoke(new LightCue(position, CueKind.Drop));
             Cue?.Invoke(new LightCue(position, CueKind.Spin, Value: look.SpinDirection));
+            if (composer is not null)
+            {
+                BurstComposed(position);
+                return;
+            }
             long until = position + ToSamples(1);
             for (int i = 0; i < groups.Length; i++)
             {

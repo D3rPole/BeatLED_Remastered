@@ -125,6 +125,8 @@ It works live. With **Look ahead** in the [Settings](#settings) it knows the mus
 
 By default it follows fixed rules. With **Machine learning** switched on, a model that learned from handmade Beat Saber light shows decides what lights up. From a delay of 9.5 seconds on, it uses a version that was trained to hear the next 9 seconds. In tests that was as good as a delay of 3 seconds, not better.
 
+**Full control (experimental)** appears below it. A much larger model then writes the whole show: which single lights of a group, their colors, and how they fade or stay on. It picks its own colors, so those of the effect are not used, and it plays a different show each time. It needs a delay of at least 9.5 seconds. With less, the normal model decides.
+
 ### Presets
 
 To keep your settings, change something, type a name at the top of **Effect settings** and click the save icon. The preset is then in the list for that effect. To update it, select it, change the settings and save again.

@@ -164,6 +164,17 @@ With `LightshowEffect.UseModel`, a `LightshowModel` decides instead of the rules
 - There is no limit on how many groups light at once: the user saw lights disappear when others came, and wants everything to go crazy in a drop. In calm parts only groups about as likely as the best one join; in loud parts and for 12 s after a drop, all that the model wants. Groups per lit moment: about 3 (before with a limit 1.8, maps 1.7), so do not tune this back to the maps.
 - A style is only used if it also behaves on artificial techno: beats lit, few lights on the sixteenths between.
 
+### The composer: single lights and colors
+
+`FullControl` uses a second, bigger network (`Models/composer.model`, `ComposerModel`). It writes the show like a language model writes text: every 40 ms and per group, whether something happens, on which eighths of the group, how, and in which colors. It reads its own last events, above all those 1, 2 and 4 bars before, and draws from the likely ones.
+
+- `LightshowComposer` (the network) → `LightshowDirector.Composer.cs` (styles, drops) → `LightCue.Composed` → `LightshowInstance.ApplyComposed`. It has a `LiveShow` of its own, which only calculates while a segment asks for it (about a tenth of a CPU core).
+- It hears 9 s ahead and there is only this one network: the user does not want a live one before this one is good. With less look-ahead the director falls back to `LightshowModel`, in the same `LiveShow`.
+- Left alone it gets stuck, as it copies itself: one color for the whole song, or lights that never go out. Several things are against that: `Balancing` (colors, staying on and whole groups above their share become less likely), `Pace` (a rate to be pushed towards), and at each new part or drop `StartPart`, which gives it another `ComposerStyle` and lets it forget what it wrote. Check all of them on whole songs, a better loss in training does not show it.
+- Judge it by pictures of the show next to the real map, not by how well the moments match: a map is only one of many good shows.
+- Trained on Chroma maps with at least 500 light events per minute. Colors were turned at random, groups mirrored and the lasers swapped, or it prefers the colors of a few mappers.
+- Without the file the switch is disabled. It is not in the repository (excluded in `.git/info/exclude` on the tower): the permission for `lightshow.model` does not cover it, so ask the user before adding it.
+
 ## Default state without music
 
 Effects must not go dark when nothing plays. `MusicDetector.HasMusic` (singleton) is false after about 2 s without sound, or with almost no energy and no rhythm. `SpectrumEffectInstance` turns that into `Idle` (0..1, faded), and most effects need nothing of their own:

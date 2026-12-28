@@ -85,6 +85,8 @@ namespace BeatLED_Remastered.Services
 
         private void PrepareModel(double secondsAhead)
         {
+            if (PrepareComposer(secondsAhead))
+                return;
             if (Model is null)
             {
                 if (runner is not null)
@@ -124,6 +126,7 @@ namespace BeatLED_Remastered.Services
         {
             features = null;
             runner = null;
+            composer = null;
             frameBeats.Clear();
             moments.Clear();
             undecidedMoment = 0;

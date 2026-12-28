@@ -6,6 +6,7 @@ using BeatLED_Remastered.Lighting;
 using BeatLED_Remastered.Lighting.Fixtures;
 using BeatLED_Remastered.Services;
 using BeatmapPlayer.Beatsaber;
+using System.Numerics;
 using BeatmapColor = BeatmapPlayer.Beatsaber.Color;
 using BeatmapGradient = BeatmapPlayer.Beatsaber.Gradient;
 
@@ -32,6 +33,13 @@ namespace BeatLED_Remastered.Effects.Lightshow
         [EffectParameter]
         public bool UseModel { get { return field; } set { field = SetProperty(nameof(UseModel), value); } }
 
+        /// <summary>
+        /// With <see cref="UseModel"/>: let the big <see cref="ComposerModel"/> write the whole show, down to single lights
+        /// and their colors, instead of only choosing groups.
+        /// </summary>
+        [EffectParameter]
+        public bool FullControl { get { return field; } set { field = SetProperty(nameof(FullControl), value); } }
+
         public override Type ConfigComponent => typeof(LightshowConfig);
         public override Type EffectInstance => typeof(LightshowInstance);
 
@@ -49,6 +57,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             base.Initialize();
             Environment = DefaultEnvironment;
             UseModel = false;
+            FullControl = false;
         }
 
         public override IEffectConfig Clone()
@@ -56,6 +65,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
             var clone = (LightshowEffect)base.Clone();
             clone.Environment = Environment;
             clone.UseModel = UseModel;
+            clone.FullControl = FullControl;
             return clone;
         }
 
@@ -73,6 +83,9 @@ namespace BeatLED_Remastered.Effects.Lightshow
         private LiveShow show;
         private readonly List<LightCue> cues = [];
         private long nextCue;
+        /// <summary>The big model writes for this segment, and has shown something since this cue.</summary>
+        private bool isComposed;
+        private long composedFrom;
         private int drops;
 
         private string? environment;
@@ -106,7 +119,7 @@ namespace BeatLED_Remastered.Effects.Lightshow
                 fixtures = EnvironmentItem.LoadFixtures(environment);
             }
 
-            var wanted = Effect.UseModel && shows.Learned is { } learned ? learned : shows.Rules;
+            var wanted = GetWantedShow();
             if (show != wanted)
             {
                 show = wanted;
@@ -118,6 +131,26 @@ namespace BeatLED_Remastered.Effects.Lightshow
             show.Read(ref nextCue, cues);
             foreach (var cue in cues)
                 Apply(cue);
+        }
+
+        private LiveShow GetWantedShow()
+        {
+            var usual = Effect.UseModel && shows.Learned is { } learned ? learned : shows.Rules;
+            bool wantsComposed = Effect.UseModel && Effect.FullControl && visibleGroups.Length > 0;
+            if (!wantsComposed)
+            {
+                if (isComposed)
+                    shows.SetComposed(this, null);
+                isComposed = false;
+                return usual;
+            }
+            if (!isComposed)
+            {
+                isComposed = shows.SetComposed(this, visibleGroups);
+                composedFrom = shows.Composed?.CueCount ?? 0;
+            }
+            // It starts to write only now, and with look-ahead that is heard seconds later.
+            return isComposed && shows.Composed is { } composed && (show == composed || composed.HasCuesSince(composedFrom)) ? composed : usual;
         }
 
         protected override void Animate(double deltaSeconds)
@@ -208,6 +241,8 @@ namespace BeatLED_Remastered.Effects.Lightshow
                 return;
             visibleGroups = groups;
             shows.SetVisibleGroups(this, groups);
+            if (isComposed)
+                shows.SetComposed(this, groups);
         }
 
         /// <summary>Some environments have more than the five usual groups. These follow the laser on their side.</summary>
@@ -248,6 +283,11 @@ namespace BeatLED_Remastered.Effects.Lightshow
 
         private void ApplyLight(BaseFixture fixture, LightCue cue)
         {
+            if (cue.Composed is { } composed)
+            {
+                ApplyComposed(fixture, cue, composed);
+                return;
+            }
             int count = fixture.Lamps.Length;
             if (cue.Spread == 0 || count == 1)
             {
@@ -261,6 +301,44 @@ namespace BeatLED_Remastered.Effects.Lightshow
                 var lightEvent = CreateEvent(fixture.Type, cue, at > 1 ? 2 - at : at);
                 lightEvent.LightIds = [i + 1]; // light ids count from 1
                 fixture.ApplyEvent(lightEvent);
+            }
+        }
+
+        /// <summary>Lights the lamps in the chosen eighths of the fixture in the colors that the model has picked.</summary>
+        private static void ApplyComposed(BaseFixture fixture, LightCue cue, ComposedEvent composed)
+        {
+            const int slots = ComposerModel.Slots;
+            int count = fixture.Lamps.Length, all = BitOperations.PopCount(composed.Slots);
+            var (from, to) = (ComposerModel.GetColor(composed.From), ComposerModel.GetColor(composed.To));
+            double brightness = composed.Brightness switch { 0 => 0.4, 1 => 0.8, _ => 1 };
+            for (int i = 0; i < count; i++)
+            {
+                int first = i * slots / count, last = Math.Max((i + 1) * slots / count - 1, first);
+                int slot = first;
+                while (slot <= last && (composed.Slots >> slot & 1) == 0)
+                    slot++;
+                bool isMeant = slot <= last, isOff = composed.Kind == ComposedKind.Off;
+                if (isMeant == isOff ? isOff : composed.IsAlone && !isOff)
+                {
+                    fixture.ApplyEvent(new BeatmapLightEvent { Type = fixture.Type, Action = BeatmapEventAction.OFF, LightIds = [i + 1] });
+                    continue;
+                }
+                if (!isMeant || isOff)
+                    continue;
+
+                double at = all < 2 ? 0 : (double)BitOperations.PopCount((uint)composed.Slots & ((1u << slot) - 1)) / (all - 1);
+                var color = new BeatmapColor(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B));
+                fixture.ApplyEvent(new BeatmapLightEvent
+                {
+                    Type = fixture.Type,
+                    LightIds = [i + 1],
+                    Color = color,
+                    Action = cue.Kind switch { CueKind.Hold => BeatmapEventAction.ON, CueKind.Flash => BeatmapEventAction.FLASH, _ => BeatmapEventAction.FADE },
+                    Gradient = cue.Kind is CueKind.Hold or CueKind.Flash ? null
+                        : new BeatmapGradient { Duration = (long)(cue.Value * 1000), StartColor = color, EndColor = new BeatmapColor(0, 0, 0) }
+                });
+
+                float Mix(double a, double b) => (float)((a + (b - a) * at) * brightness);
             }
         }
 
