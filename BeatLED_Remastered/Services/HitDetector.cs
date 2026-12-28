@@ -8,7 +8,8 @@ namespace BeatLED_Remastered.Services
     /// <param name="Snare">The same for a snare or clap. A sound can be both.</param>
     /// <param name="Melody">The same for a note of a voice or an instrument.</param>
     /// <param name="Strength">Compared with the strongest sounds of the last seconds, 0..1.</param>
-    public readonly record struct Hit(long Position, double Kick, double Snare, double Melody, double Strength)
+    /// <param name="HiHat">Like <paramref name="Kick"/> for a hi-hat, also one that sounds together with a drum. Only a rough guess.</param>
+    public readonly record struct Hit(long Position, double Kick, double Snare, double Melody, double Strength, double HiHat = 0)
     {
         public bool IsDrum => Kick >= 1 || Snare >= 1;
     }
@@ -24,6 +25,7 @@ namespace BeatLED_Remastered.Services
     /// <para>
     /// The limits were chosen with real songs whose drums had been separated from the rest: 66 % of the kicks and
     /// 73 % of the snares are found, and 63 and 64 % of the reported ones are right.
+    /// Hi-hats are much harder to tell from voices and instruments: 50 % are found, and 37 % of the reported ones are right.
     /// </para>
     /// </summary>
     public sealed class HitDetector
@@ -36,8 +38,8 @@ namespace BeatLED_Remastered.Services
         private const int FramesBefore = 3, FramesAfter = 3;
 
         // Frequency ranges.
-        private const int Low = 0, Body = 1, Mid = 2, Noise = 3, Wide = 4, RangeCount = 5;
-        private static readonly (double From, double To)[] Ranges = [(30, 130), (180, 450), (300, 2000), (1500, 6000), (100, 20000)];
+        private const int Low = 0, Body = 1, Mid = 2, Noise = 3, Wide = 4, High = 5, RangeCount = 6;
+        private static readonly (double From, double To)[] Ranges = [(30, 130), (180, 450), (300, 2000), (1500, 6000), (100, 20000), (7000, 16000)];
 
         private readonly int sampleRate;
         private readonly int hop, length, exponent;
@@ -201,7 +203,10 @@ namespace BeatLED_Remastered.Services
             double snare = Min(strength / 0.3, Rise(Body) / 0.24, Rise(Noise) / 0.24, Math.Min(Energy(Noise) / 0.42, Energy(Body) / 0.5), wide / 1.6,
                 Max(rises[Noise], center - 2, center + 2) / 0.5);
             double melody = Min(strength / 0.2, Rise(Mid) / 0.3, Energy(Mid) / 0.2);
-            Found?.Invoke(new Hit(ToPosition(center), Math.Min(kick, 2), Math.Min(snare, 2), Math.Min(melody, 2), Math.Min(strength, 1)));
+            // Highs that start suddenly, and more of them than of the middle, where voices and instruments are.
+            double hiHat = Min(Rise(High) / 0.3, Energy(High) / 0.1, EnergyJump(High) / 0.1,
+                Max(rises[High], center - 2, center + 2) / Math.Max(0.9 * Max(rises[Mid], center - 2, center + 2), 1e-6));
+            Found?.Invoke(new Hit(ToPosition(center), Math.Min(kick, 2), Math.Min(snare, 2), Math.Min(melody, 2), Math.Min(strength, 1), Math.Min(hiHat, 2)));
 
             double Rise(int range) => Max(rises[range], center - 2, center + 2) / risePeaks[range];
             double Energy(int range) => Max(energies[range], center, frame) / energyPeaks[range];

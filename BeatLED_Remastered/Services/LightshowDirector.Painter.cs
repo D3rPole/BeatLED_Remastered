@@ -37,6 +37,9 @@ namespace BeatLED_Remastered.Services
         /// <summary>Finds build-ups for the painter, null if there are none.</summary>
         public LightshowModel? BuildUpModel { get; set; }
 
+        /// <summary>Whether build-ups are found now, which only the painter needs.</summary>
+        internal bool HearsBuildUps => buildUps is not null;
+
         /// <summary>Whether the painter makes the show.</summary>
         private bool PreparePainter(double secondsAhead)
         {
@@ -128,8 +131,11 @@ namespace BeatLED_Remastered.Services
                     colors[i] += (1 - colors[i]) * (float)flash;
             }
             Cue?.Invoke(new LightCue(position, CueKind.Paint, Painted: colors));
-            if (paintedFrames++ % LaserFrames == 0)
-                Cue?.Invoke(new LightCue(position, CueKind.LaserSpeed, Value: painted.LaserSpeed));
+            if (paintedFrames++ % LaserFrames != 0)
+                return;
+            Cue?.Invoke(new LightCue(position, CueKind.LaserSpeed, Value: painted.LaserSpeed));
+            if (buildUpSeconds > 0)
+                Signal?.Invoke(new MusicSignal(position, MusicSignalKind.BuildUp, moment.Progress));
         }
 
         /// <summary>

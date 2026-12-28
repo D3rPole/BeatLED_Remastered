@@ -157,6 +157,8 @@ namespace BeatLED_Remastered.Services
 
         /// <summary>Raised while <see cref="Process"/> runs. Cues may be due in any order, and some at once.</summary>
         public event Action<LightCue>? Cue;
+        /// <summary>Raised while <see cref="Process"/> runs with what was heard, whether it lights something or not. In any order, like the cues.</summary>
+        public event Action<MusicSignal>? Signal;
         /// <summary>Raised with the position at which a new part of the song gets another look.</summary>
         internal event Action<long>? NewSection;
 
@@ -321,6 +323,7 @@ namespace BeatLED_Remastered.Services
 
             bool isTriplet = IsTriplet(index);
             tripletShare += ((isTriplet ? 1 : 0) - tripletShare) * 0.005;
+            RaiseSignals(hit, isKick, isSnare, isTriplet);
             if (note.Position >= burstFrom && note.Position <= burstUntil && (hit.IsDrum || isSnare || isKick))
             {
                 Burst(note.Position);
@@ -345,6 +348,23 @@ namespace BeatLED_Remastered.Services
                 LightKick(note);
             else if (drumsPause && hit.Melody >= 1 && sinceLit >= 0.45 * note.Period && (isOnBeat || isOnHalf))
                 LightMelody(note);
+        }
+
+        private void RaiseSignals(Hit hit, bool isKick, bool isSnare, bool isTriplet)
+        {
+            if (Signal is null)
+                return;
+            Raise(isKick, MusicSignalKind.Kick);
+            Raise(isSnare, MusicSignalKind.Snare);
+            Raise(hit.HiHat >= 1, MusicSignalKind.HiHat);
+            Raise(hit.Melody >= 1 && !isKick && !isSnare, MusicSignalKind.Melody);
+            Raise(isTriplet, MusicSignalKind.Triplet);
+
+            void Raise(bool isHeard, MusicSignalKind kind)
+            {
+                if (isHeard)
+                    Signal(new MusicSignal(hit.Position, kind));
+            }
         }
 
         #region Usual rhythm
@@ -735,19 +755,22 @@ namespace BeatLED_Remastered.Services
             if (double.IsNaN(sectionBeat) || beat < sectionBeat)
                 sectionBeat = beat;
             bool isBar = isOnBeat && (long)Math.Round(beat) % 4 == 0;
-            if (beat - sectionBeat >= MaxSectionBeats && isBar)
-                isSectionDue = true;
             while (sections.TryPeek(out long start) && note.Position >= start)
             {
                 sections.Dequeue();
                 isSectionDue = true;
             }
+            bool isHeard = isSectionDue;
+            if (beat - sectionBeat >= MaxSectionBeats && isBar)
+                isSectionDue = true; // only for a change of the look
             // A change is noticed some seconds late, so it waits for the next bar only.
             if (isSectionDue && (isBar || double.IsNaN(note.Beat)))
             {
                 NextLook();
                 sectionBeat = beat;
                 NewSection?.Invoke(note.Position);
+                if (isHeard)
+                    Signal?.Invoke(new MusicSignal(note.Position, MusicSignalKind.Section));
             }
 
             if (painter is not null)
@@ -838,6 +861,7 @@ namespace BeatLED_Remastered.Services
             while (sections.TryPeek(out long start) && start < position + ToSamples(2))
                 sections.Dequeue(); // the drop itself
             Cue?.Invoke(new LightCue(position, CueKind.Drop));
+            Signal?.Invoke(new MusicSignal(position, MusicSignalKind.Drop));
             Cue?.Invoke(new LightCue(position, CueKind.Spin, Value: look.SpinDirection));
             if (painter is not null)
                 return; // flashes in its pictures

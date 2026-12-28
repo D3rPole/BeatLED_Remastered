@@ -151,6 +151,17 @@ namespace BeatLED_Remastered.Services
             return show;
         }
 
+        /// <summary>
+        /// The show whose detections drive the lights with these settings: the rules hear the same drums, but only the
+        /// painter hears build-ups. Shows that no segment uses do not listen, then it is the one of the rules.
+        /// </summary>
+        public LiveShow GetListener(bool useModel, ExtraModel? extra)
+        {
+            if (extra is { } model && extras[model].Current is { HasSegments: true } show)
+                return show;
+            return useModel && Learned is { HasSegments: true } learned ? learned : Rules;
+        }
+
         public void RemoveSegment(ExtraModel model, object segment) => extras[model].Current?.RemoveSegment(segment);
 
         public void Dispose()
@@ -201,6 +212,10 @@ namespace BeatLED_Remastered.Services
         private readonly Queue<LightCue> performed = new();
         private long performedCount;
         private readonly Dictionary<object, int[]> visibleGroups = [];
+        /// <summary>What was detected, handed out like the cues, see <see cref="ReadSignals"/>.</summary>
+        private readonly PriorityQueue<MusicSignal, long> waitingSignals = new();
+        private readonly Queue<MusicSignal> heardSignals = new();
+        private long heardSignalCount;
 
         private volatile int ringRotationCount, lastRingDirection;
 
@@ -268,6 +283,42 @@ namespace BeatLED_Remastered.Services
             }
         }
 
+        /// <summary>Whether build-ups are detected now, see <see cref="LightshowBuildUps"/>.</summary>
+        public bool HearsBuildUps
+        {
+            get
+            {
+                lock (sync)
+                    return director?.HearsBuildUps ?? false;
+            }
+        }
+
+        /// <summary>Number of detections heard so far, to start reading them from here.</summary>
+        public long SignalCount
+        {
+            get
+            {
+                lock (sync)
+                {
+                    Perform();
+                    return heardSignalCount;
+                }
+            }
+        }
+
+        /// <summary>Adds what was detected in the music and heard since the last call to the list.</summary>
+        /// <param name="next">Number of the next one to read. Moves on.</param>
+        public void ReadSignals(ref long next, List<MusicSignal> signals)
+        {
+            lock (sync)
+            {
+                Perform();
+                int unread = (int)Math.Clamp(heardSignalCount - next, 0, heardSignals.Count);
+                signals.AddRange(heardSignals.Skip(heardSignals.Count - unread));
+                next = heardSignalCount;
+            }
+        }
+
         /// <summary>Call within sync.</summary>
         private void Perform()
         {
@@ -284,6 +335,13 @@ namespace BeatLED_Remastered.Services
                 }
                 if (performed.Count > KeptCues)
                     performed.Dequeue();
+            }
+            while (waitingSignals.TryPeek(out var signal, out _) && capture.SecondsUntilHeard(signal.Position) <= 0)
+            {
+                heardSignals.Enqueue(waitingSignals.Dequeue());
+                heardSignalCount++;
+                if (heardSignals.Count > KeptCues)
+                    heardSignals.Dequeue();
             }
         }
 
@@ -357,8 +415,10 @@ namespace BeatLED_Remastered.Services
                 {
                     sampleRate = newSampleRate;
                     waiting.Clear();
+                    waitingSignals.Clear();
                     director = new LightshowDirector(sampleRate) { Model = model, ComposerModel = composerModel, PainterModel = painterModel, BuildUpModel = painterModel is null ? null : LightshowBuildUps.Installed };
                     director.Cue += cue => waiting.Enqueue(cue with { Position = cue.Position + offset }, (cue.Position + offset, cueNumber++));
+                    director.Signal += signal => waitingSignals.Enqueue(signal with { Position = signal.Position + offset }, signal.Position + offset);
                     UpdateGroups();
                     isPaused = false;
                 }
@@ -383,6 +443,8 @@ namespace BeatLED_Remastered.Services
                 // Nobody reads them while no segment shows this. They must not all come at once later.
                 while (waiting.TryPeek(out var cue, out _) && capture.SecondsUntilHeard(cue.Position) < -1)
                     waiting.Dequeue();
+                while (waitingSignals.TryPeek(out var signal, out _) && capture.SecondsUntilHeard(signal.Position) < -1)
+                    waitingSignals.Dequeue();
             }
         }
     }
