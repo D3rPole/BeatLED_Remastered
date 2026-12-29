@@ -12,6 +12,9 @@ namespace BeatLED_Remastered.Services;
 /// <summary>Which maps are listed, by their light events.</summary>
 public enum LightsFilter { All, WithLights, NotBoring }
 
+/// <summary>Which maps are listed, by their use of Chroma or Noodle.</summary>
+public enum ChromaFilter { All, Only, Without }
+
 public class BeatmapService : IDisposable, IRingRotation
 {
     private readonly BeatmapPlayer.Beatsaber.BeatmapPlayer beatmapPlayer;
@@ -438,8 +441,33 @@ public class BeatmapService : IDisposable, IRingRotation
         if (CurrentList is null)
             return;
 
+        var orderedItems = FilterItems(CurrentList.Items, search, order, chromaFilter, lightsFilter);
+        DisplayedList = new BeatmapList(BeatmapList.FoldersFirst(orderedItems), CurrentList.ParentList);
+        OnDirectoryChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// The maps of the whole library that pass the filters, also those in folders. Loads the library if necessary and
+    /// leaves the lists of the Beatmaps page as they are.
+    /// </summary>
+    /// <param name="progress">Called with the number of maps whose metadata is known and of all maps, from any thread.</param>
+    public async Task<List<BeatmapInfo>> FindMapsAsync(string search, string order, bool? chromaFilter, LightsFilter lightsFilter, Action<int, int>? progress = null)
+    {
+        var maps = (await GetLibraryAsync()).GetBeatmaps().ToList();
+        int known = maps.Count(map => map.Metadata is not null);
+        return await Task.Run(async () =>
+        {
+            await metadataCache.LoadAsync(maps, done => progress?.Invoke(known + done, maps.Count));
+            return FilterItems(maps.Select(map => new BeatmapDirectoryItem(map.Title, map)), search, order, chromaFilter, lightsFilter)
+                .Select(item => ((BeatmapDirectoryItem)item).BeatmapInfo)
+                .ToList();
+        });
+    }
+
+    private List<IDirectoryItem> FilterItems(IEnumerable<IDirectoryItem> items, string search, string order, bool? chromaFilter, LightsFilter lightsFilter)
+    {
         int minLightsPerMinute = lightsFilter == LightsFilter.NotBoring ? configService.GetSettings().General.MinLightsPerMinute : 0;
-        var filteredItems = CurrentList.Items.Where(i =>
+        var filteredItems = items.Where(i =>
         {
             if (chromaFilter.HasValue && i is BeatmapDirectoryItem beatmap && beatmap.BeatmapInfo.IsChroma != chromaFilter)
                 return false;
@@ -467,7 +495,7 @@ public class BeatmapService : IDisposable, IRingRotation
             return false;
         });
 
-        List<IDirectoryItem> orderedItems = order switch
+        return order switch
         {
             "artist" => filteredItems
                 .OrderBy(i => i is BeatmapDirectoryItem beatmap ? beatmap.BeatmapInfo.Artist : "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ")
@@ -487,9 +515,6 @@ public class BeatmapService : IDisposable, IRingRotation
                 .ToList(),
             _ => filteredItems.OrderBy(i => i.Name).ToList()
         };
-
-        DisplayedList = new BeatmapList(BeatmapList.FoldersFirst(orderedItems), CurrentList.ParentList);
-        OnDirectoryChanged?.Invoke();
     }
 
     /// <summary>All maps of the library without lights or with fewer light events per minute than given, the darkest first.</summary>
@@ -658,8 +683,17 @@ public class BeatmapService : IDisposable, IRingRotation
         beatmapPlayer.OnBeatmapReachedEnd += BeatmapPlayer_OnBeatmapReachedEnd;
     }
 
+    /// <summary>Starts a map again when it ends, instead of the next one of the rotation.</summary>
+    public bool RepeatBeatmap { get; set; }
+
     private async void BeatmapPlayer_OnBeatmapReachedEnd()
     {
+        if (RepeatBeatmap && beatmapPlayer.CurrentBeatmap is { } current)
+        {
+            InitializeScene(current.BeatmapInfo!.EnvironmentName);
+            beatmapPlayer.Play(current);
+            return;
+        }
         await PlayNextBeatmap();
     }
 
@@ -760,7 +794,7 @@ public class BeatmapService : IDisposable, IRingRotation
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
         beatmapPlayer.Play(beatmap);
         CurrentPlaylist = new();
-        foreach (var item in DisplayedList.Items)
+        foreach (var item in DisplayedList?.Items ?? [])
         {
             if (item is BeatmapDirectoryItem beatmapDirectoryItem)
             {

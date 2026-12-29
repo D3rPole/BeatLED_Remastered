@@ -1,0 +1,222 @@
+.tinder {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    overflow: hidden auto;
+}
+
+.tinder-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tinder-bar ::deep .mud-typography {
+    white-space: nowrap;
+}
+
+.tinder-summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8rem;
+}
+
+.tinder-count {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--mud-palette-surface);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.tinder-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    padding-top: 6px;
+}
+
+.tinder-stage {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    touch-action: none;
+}
+
+.tinder-card {
+    position: relative;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 16px;
+    background: var(--mud-palette-surface);
+    cursor: grab;
+    user-select: none;
+    animation: appear 0.15s ease-out;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        scale: 0.96;
+    }
+}
+
+.tinder-cover {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+/* The styles of BeatLED's cover are not part of this app. */
+.tinder-cover ::deep .beatmap-cover {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--mud-palette-primary);
+    background: var(--mud-palette-background-gray);
+}
+
+.tinder-cover ::deep img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.tinder-info {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 56px 16px 16px;
+    color: #fff;
+    background: linear-gradient(transparent, rgb(8 14 26 / 92%) 45%);
+}
+
+.tinder-info ::deep .mud-typography {
+    overflow-wrap: anywhere;
+}
+
+.tinder-badge {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    color: #0d1728;
+    background: #e5edfb;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.tinder-stamp {
+    position: absolute;
+    top: 24px;
+    z-index: 1;
+    padding: 4px 14px;
+    border: 3px solid;
+    border-radius: 8px;
+    background: rgb(8 14 26 / 70%);
+    font-size: 1.4rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tinder-stamp.include {
+    left: 20px;
+    color: var(--mud-palette-success);
+    rotate: -10deg;
+}
+
+.tinder-stamp.exclude {
+    right: 20px;
+    color: var(--mud-palette-error);
+    rotate: 10deg;
+}
+
+.tinder-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.tinder-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.round {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 50%;
+    color: var(--mud-palette-text-secondary);
+    background: var(--mud-palette-surface);
+    cursor: pointer;
+}
+
+.round.large {
+    width: 64px;
+    height: 64px;
+}
+
+.round.include {
+    color: var(--mud-palette-success);
+}
+
+.round.exclude {
+    color: var(--mud-palette-error);
+}
+
+.round:hover:enabled {
+    border-color: currentcolor;
+}
+
+.round:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.tinder-keys {
+    margin: 0;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .tinder-summary, .tinder-keys {
+        display: none;
+    }
+
+    /* The name would push the filter button off the screen. */
+    .tinder-bar ::deep .mud-typography {
+        flex: 1 1 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}

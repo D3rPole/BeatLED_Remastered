@@ -13,7 +13,10 @@ namespace BeatLED_Remastered.Services
     /// </summary>
     public class ConfigService
     {
-        public readonly static string AppDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BeatLED");
+        /// <summary>Set the environment variable BEATLED_DATA to a folder with a copy of the database to test without touching the real one.</summary>
+        public readonly static string AppDataFolder = Environment.GetEnvironmentVariable("BEATLED_DATA") is { Length: > 0 } folder
+            ? folder
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BeatLED");
 
         private readonly IDbContextFactory<BeatLedDbContext> dbFactory;
         private static readonly object saveLock = new();

@@ -1,0 +1,115 @@
+@using System.Globalization
+@implements IDisposable
+@inject SwipeFeed feed
+
+@* The song with its markers. Dragging and clicking is handled in swipe.js. *@
+<div class="timeline-row">
+    <span class="time">@Time(position, false)</span>
+    <div class="track" data-track>
+        <svg viewBox="0 0 @SwipeFeed.CurveLength 100" preserveAspectRatio="none" aria-hidden="true"><path d="@curvePath" /></svg>
+        @foreach (var marker in feed.Markers)
+        {
+            long end = marker.EndMs ?? (marker.Kind == TrainingMarkerKind.BuildUp ? Math.Max(position, marker.StartMs) : marker.StartMs);
+            <div class="marker @Class(marker)" @key="marker.Id" style="left:@Percent(marker.StartMs);width:@Percent(end - marker.StartMs)">
+                <span class="edge start" data-marker="@marker.Id" data-edge="start" title="@($"{Name(marker)} starts. Drag to move")"></span>
+                @if (marker.EndMs is not null)
+                {
+                    <span class="edge end" data-marker="@marker.Id" data-edge="end" title="@($"{Name(marker)} ends. Drag to move")"></span>
+                }
+            </div>
+        }
+        <div class="playhead" style="left:@Percent(position)"></div>
+    </div>
+    <span class="time">@Time(feed.DurationMs, false)</span>
+</div>
+<div class="marker-row">
+    <button class="mark buildup" data-action="buildup" disabled="@(!feed.IsLive)" title="B">Build-up starts</button>
+    <button class="mark drop" data-action="drop" disabled="@(!feed.IsLive)" title="D, also ends the build-up">Drop</button>
+    <button class="mark" data-action="end" disabled="@(!feed.IsLive)" title="E">Part ends</button>
+    @foreach (var marker in feed.Markers)
+    {
+        <div class="chip @Class(marker)" @key="marker.Id">
+            <button @onclick="() => feed.Seek(marker.StartMs - 3000)" title="Listen from 3 seconds before">@Name(marker)</button>
+            @Edge(marker, false, marker.StartMs)
+            @if (marker.EndMs is { } end)
+            {
+                <span>to</span>
+                @Edge(marker, true, end)
+            }
+            <button @onclick="() => feed.DeleteMarkerAsync(marker.Id)" aria-label="Delete marker" title="Delete">✕</button>
+        </div>
+    }
+</div>
+
+@code {
+    private long position;
+    private float[]? curve;
+    private string curvePath = "";
+    private readonly CancellationTokenSource stop = new();
+
+    private RenderFragment Edge(TrainingMarker marker, bool isEnd, long time) => @<span class="nudge">
+        <button @onclick="() => feed.MoveMarkerAsync(marker.Id, isEnd, time - 100)" aria-label="0.1 s earlier" title="0.1 s earlier">‹</button>
+        <span>@Time(time, true)</span>
+        <button @onclick="() => feed.MoveMarkerAsync(marker.Id, isEnd, time + 100)" aria-label="0.1 s later" title="0.1 s later">›</button>
+    </span>;
+
+    protected override void OnInitialized()
+    {
+        feed.Changed += Feed_Changed;
+        Update();
+        _ = FollowAsync();
+    }
+
+    private async Task FollowAsync()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+            while (await timer.WaitForNextTickAsync(stop.Token))
+            {
+                if (feed.PositionMs != position)
+                    await InvokeAsync(Refresh);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+        }
+    }
+
+    private void Feed_Changed()
+    {
+        if (!stop.IsCancellationRequested)
+            _ = InvokeAsync(Refresh);
+    }
+
+    private void Refresh()
+    {
+        Update();
+        StateHasChanged();
+    }
+
+    private void Update()
+    {
+        position = feed.PositionMs;
+        if (ReferenceEquals(curve, feed.LightCurve))
+            return;
+        curve = feed.LightCurve;
+        curvePath = curve is null ? "" : string.Create(CultureInfo.InvariantCulture,
+            $"M0 100{string.Concat(curve.Select((value, i) => string.Create(CultureInfo.InvariantCulture, $"V{100 - value * 92:0}H{i + 1}")))}V100Z");
+    }
+
+    private string Percent(long time) =>
+        string.Create(CultureInfo.InvariantCulture, $"{(feed.DurationMs > 0 ? 100d * time / feed.DurationMs : 0):0.###}%");
+
+    private static string Time(long ms, bool tenths) =>
+        TimeSpan.FromMilliseconds(ms).ToString(tenths ? @"m\:ss\.f" : @"m\:ss", CultureInfo.InvariantCulture);
+
+    private static string Name(TrainingMarker marker) => marker.Kind == TrainingMarkerKind.BuildUp ? "Build-up" : "Drop";
+    private static string Class(TrainingMarker marker) => marker.Kind == TrainingMarkerKind.BuildUp ? "buildup" : "drop";
+
+    public void Dispose()
+    {
+        stop.Cancel();
+        feed.Changed -= Feed_Changed;
+    }
+}

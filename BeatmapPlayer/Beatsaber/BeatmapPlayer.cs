@@ -36,7 +36,8 @@ namespace BeatmapPlayer.Beatsaber
             }
             set
             {
-                player.Time = value;
+                // Until the song file is read, VLC jumps on its own, which is less exact.
+                player.Time = seekIndex is { IsCompletedSuccessfully: true, Result: { } index } ? index.GetRequest(value, player.Length) : value;
                 _lastTimeUpdateTime = (long)getTimeMS();
                 _lastTimeUpdate = value;
                 TimeChanged();
@@ -108,6 +109,7 @@ namespace BeatmapPlayer.Beatsaber
         }
 
         private bool _initialize;
+        private Task<OggSeekIndex?>? seekIndex;
 
         public void Play(Difficulty beatmap)
         {
@@ -135,6 +137,7 @@ namespace BeatmapPlayer.Beatsaber
                 CurrentBeatmap = beatmap;
                 var media = new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath);
                 player.Media = media;
+                seekIndex = Task.Run(() => ReadSeekIndex(beatmap.BeatmapInfo.AudioFilePath));
                 UpdateOutputDevice();
                 player.Play();
                 TimeChanged();
@@ -143,12 +146,27 @@ namespace BeatmapPlayer.Beatsaber
             }
         }
 
+        private static OggSeekIndex? ReadSeekIndex(string path)
+        {
+            try
+            {
+                return OggSeekIndex.Read(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
         private void UpdateOutputDevice()
         {
             string? device = SelectOutputDevice?.Invoke();
             if (device is null && !hasOutputDevice)
                 return;
+            // With the module it is only used by an output VLC opens later, without it only by the open one. The first
+            // song after the start needs the second, or it plays on the default device.
             player.SetOutputDevice(device ?? "", "mmdevice");
+            player.SetOutputDevice(device ?? "");
             hasOutputDevice = device is not null;
         }
 
