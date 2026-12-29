@@ -50,6 +50,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
                     diffInfo.Name = $"{diffSet._beatmapCharacteristicName} - {diff._difficulty}";
                     diffInfo.BeatmapInfo = info;
                     diffInfo.Requirements = diff._customData?.Requirements ?? [];
+                    diffInfo.Suggestions = diff._customData?.Suggestions ?? [];
                     info.Difficulties.Add(diffInfo);
                 }
             }
@@ -103,6 +104,10 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V2
         public string[]? _requirements { get; set; }
         public string[]? requirements { get; set; }
 
+        public string[]? _suggestions { get; set; }
+        public string[]? suggestions { get; set; }
+
         public string[] Requirements => _requirements ?? requirements ?? [];
+        public string[] Suggestions => _suggestions ?? suggestions ?? [];
     }
 }

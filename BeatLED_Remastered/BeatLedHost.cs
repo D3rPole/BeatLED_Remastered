@@ -29,6 +29,7 @@ namespace BeatLED_Remastered
             services.AddSingleton<BeatmapHashCache>();
             services.AddSingleton<BeatmapLibraryStore>();
             services.AddSingleton<BeatmapService>();
+            services.AddSingleton<BeatmapFinder>();
             return services;
         }
 
@@ -47,10 +48,10 @@ namespace BeatLED_Remastered
 
         /// <summary>The pictures for <see cref="BeatmapCover"/>.</summary>
         public static void MapBeatmapCovers(this IEndpointRouteBuilder app) =>
-            app.MapGet(BeatmapCover.Endpoint, (string map, BeatmapService beatmaps, HttpContext context) =>
+            app.MapGet(BeatmapCover.Endpoint, (string map, BeatmapService beatmaps, BeatmapFinder finder, HttpContext context) =>
             {
                 // Only covers of known maps, or any file on the computer could be read here.
-                if (beatmaps.FindCover(map) is not { } path || !File.Exists(path))
+                if ((beatmaps.FindCover(map) ?? finder.FindCover(map)) is not { } path || !File.Exists(path))
                     return Results.NotFound();
                 context.Response.Headers.CacheControl = "private, max-age=3600";
                 return Results.File(path, path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");

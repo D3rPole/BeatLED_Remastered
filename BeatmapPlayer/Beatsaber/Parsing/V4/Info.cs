@@ -49,6 +49,7 @@ namespace BeatmapPlayer.Beatsaber.Parsing.V4
                     .Concat(diff._customData?.Requirements ?? [])
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
+                diffInfo.Suggestions = [.. diff.customData?.Suggestions ?? [], .. diff._customData?.Suggestions ?? []];
                 info.Difficulties.Add(diffInfo);
             }
            //return null;

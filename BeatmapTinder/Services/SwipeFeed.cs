@@ -12,7 +12,7 @@ public enum ChoiceFilter { Undecided, Included, Excluded, All }
 /// <summary>The filters of BeatLED's Beatmaps page. The defaults are the maps the models are trained with.</summary>
 public sealed record FeedFilter
 {
-    public const string RandomOrder = "random";
+    public const string RandomOrder = BeatmapSearch.RandomOrder;
 
     public string Search { get; init; } = "";
     public string Order { get; init; } = RandomOrder;
@@ -30,22 +30,31 @@ public sealed class SwipeFeed : IDisposable
     public const int CurveLength = 240;
 
     private readonly BeatmapService beatmaps;
+    private readonly BeatmapFinder finder;
     private readonly TrainingStore store;
     private readonly ILogger<SwipeFeed> logger;
     private readonly SemaphoreSlim playing = new(1, 1);
     private readonly Dictionary<BeatmapInfo, Task<PreparedMap?>> prepared = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<BeatmapInfo> decided = new();
 
-    private List<BeatmapInfo> maps = [];
-    private int version, loadVersion;
+    /// <summary>The maps found so far. Replaced and never changed, as the page and the search use it at the same time.</summary>
+    private BeatmapInfo[] maps = [];
+    /// <summary>Held while <see cref="maps"/> or <see cref="Index"/> change.</summary>
+    private readonly Lock feedLock = new();
+    /// <summary>Released when the user goes to another map.</summary>
+    private readonly SemaphoreSlim moved = new(0);
+    private CancellationTokenSource? search;
+    private long reportedAt;
+    private int version;
     private long startedAt;
     private bool isPositionKnown;
 
     private sealed record PreparedMap(Difficulty Difficulty, float[] Curve);
 
-    public SwipeFeed(BeatmapService beatmaps, TrainingStore store, ILogger<SwipeFeed> logger)
+    public SwipeFeed(BeatmapService beatmaps, BeatmapFinder finder, TrainingStore store, ILogger<SwipeFeed> logger)
     {
         this.beatmaps = beatmaps;
+        this.finder = finder;
         this.store = store;
         this.logger = logger;
         beatmaps.RepeatBeatmap = true;
@@ -57,16 +66,21 @@ public sealed class SwipeFeed : IDisposable
 
     public FeedFilter Filter { get; private set; } = new();
     public bool IsLoaded { get; private set; }
+    /// <summary>The first map of the feed is not found yet.</summary>
     public bool IsLoading { get; private set; }
-    /// <summary>Set while maps are read that are not in the database yet.</summary>
+    /// <summary>All maps that fit are found. Until then there may be more after the last one.</summary>
+    public bool IsComplete { get; private set; }
+    /// <summary>How many maps were looked at, while the user waits for the next one that fits.</summary>
     public (int Done, int Total)? Progress { get; private set; }
     /// <summary>Something did not work, in words for the user.</summary>
     public string? Problem { get; private set; }
 
-    public int Count => maps.Count;
-    /// <summary>Position in the feed. <see cref="Count"/> after the last map.</summary>
+    /// <summary>Maps found so far.</summary>
+    public int Count => maps.Length;
+    /// <summary>Position in the feed. <see cref="Count"/> after the last map, also while the next one is searched.</summary>
     public int Index { get; private set; }
-    public BeatmapInfo? Current => Index >= 0 && Index < maps.Count ? maps[Index] : null;
+    public BeatmapInfo? Current => maps is var found && Index is var index && index < found.Length ? found[index] : null;
+    /// <summary>Of the whole library, whatever the filters show.</summary>
     public int IncludedCount { get; private set; }
     public int ExcludedCount { get; private set; }
     public bool CanUndo => decided.Count > 0;
@@ -136,61 +150,119 @@ public sealed class SwipeFeed : IDisposable
 
     #region Feed
 
+    /// <summary>Starts a new feed. Returns when its first map is found, and goes on looking for a few more.</summary>
     public async Task LoadAsync(FeedFilter filter)
     {
-        int request = Interlocked.Increment(ref loadVersion);
+        var stop = new CancellationTokenSource();
+        Interlocked.Exchange(ref search, stop)?.Cancel();
         Filter = filter;
+        lock (feedLock)
+        {
+            maps = [];
+            Index = 0;
+        }
         IsLoading = true;
+        IsComplete = false;
+        Progress = null;
         Problem = null;
         Changed?.Invoke();
+
+        var firstFound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = Task.Run(() => SearchAsync(filter, firstFound, stop.Token));
+        await firstFound.Task;
+    }
+
+    private async Task SearchAsync(FeedFilter filter, TaskCompletionSource firstFound, CancellationToken ct)
+    {
         try
         {
             if (!IsLoaded)
                 await store.LoadAsync();
-            var found = await beatmaps.FindMapsAsync(filter.Search, filter.Order, BeatmapFilters.IsChroma(filter.Chroma), filter.Lights, (done, total) =>
-            {
-                // Comes from several threads for each map.
-                if (request != Volatile.Read(ref loadVersion) || (done % 20 != 0 && done != total))
-                    return;
-                Progress = (done, total);
-                Changed?.Invoke();
-            });
-            if (request != Volatile.Read(ref loadVersion))
-                return;
-
-            IncludedCount = found.Count(map => store.Find(map)?.Choice == TrainingChoice.Include);
-            ExcludedCount = found.Count(map => store.Find(map)?.Choice == TrainingChoice.Exclude);
-            maps = found.Where(map => filter.Choice switch
-            {
-                ChoiceFilter.Undecided => store.Find(map)?.Choice is null,
-                ChoiceFilter.Included => store.Find(map)?.Choice == TrainingChoice.Include,
-                ChoiceFilter.Excluded => store.Find(map)?.Choice == TrainingChoice.Exclude,
-                _ => true
-            }).ToList();
-            if (filter.Order == FeedFilter.RandomOrder)
-                Random.Shared.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(maps));
+            (IncludedCount, ExcludedCount) = store.Count();
             // Undo goes back in this feed only.
             decided.Clear();
             IsLoaded = true;
-            GoTo(0);
+
+            var found = finder.FindAsync(new()
+            {
+                Text = filter.Search,
+                Order = filter.Order,
+                Chroma = BeatmapFilters.IsChroma(filter.Chroma),
+                Lights = filter.Lights,
+                Folder = folder => filter.Choice switch
+                {
+                    ChoiceFilter.Undecided => store.Find(folder)?.Choice is null,
+                    ChoiceFilter.Included => store.Find(folder)?.Choice == TrainingChoice.Include,
+                    ChoiceFilter.Excluded => store.Find(folder)?.Choice == TrainingChoice.Exclude,
+                    _ => true
+                }
+            }, (done, total) => ReportProgress(done, total, ct), ct);
+            await foreach (var map in found)
+            {
+                bool isAwaited;
+                lock (feedLock)
+                {
+                    if (ct.IsCancellationRequested)
+                        return;
+                    isAwaited = Index == maps.Length;
+                    maps = [.. maps, map];
+                }
+                Progress = null;
+                IsLoading = false;
+                if (isAwaited)
+                    GoTo(Index);
+                else
+                    PrepareNext();
+                firstFound.TrySetResult();
+                Changed?.Invoke();
+
+                // Nothing more is read until the user gets closer to the end.
+                while (maps.Length - Index > ReadAhead)
+                    await moved.WaitAsync(ct);
+            }
+            ct.ThrowIfCancellationRequested();
+            IsComplete = true;
+            if (Current is null)
+                GoTo(Index);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Another feed was started.
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "The maps could not be loaded.");
-            if (request == Volatile.Read(ref loadVersion))
+            if (!ct.IsCancellationRequested)
+            {
+                IsComplete = true;
                 Problem = ex is DirectoryNotFoundException
                     ? "The beatmap folder was not found. Check it in the settings of BeatLED."
                     : $"The maps could not be loaded: {ex.Message}";
+            }
         }
         finally
         {
-            if (request == Volatile.Read(ref loadVersion))
+            firstFound.TrySetResult();
+            if (!ct.IsCancellationRequested)
             {
                 IsLoading = false;
                 Progress = null;
                 Changed?.Invoke();
             }
         }
+    }
+
+    /// <summary>Only of interest while the user waits. Comes from several threads and for each map.</summary>
+    private void ReportProgress(int done, int total, CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested || Current is not null)
+            return;
+        long now = Environment.TickCount64;
+        long last = Interlocked.Read(ref reportedAt);
+        if (now - last < 200 || Interlocked.CompareExchange(ref reportedAt, now, last) != last)
+            return;
+        Progress = (done, total);
+        Changed?.Invoke();
     }
 
     public void Next() => GoTo(Index + 1);
@@ -213,7 +285,7 @@ public sealed class SwipeFeed : IDisposable
         if (IsLoading || !decided.TryPeek(out var map) || !await SetChoiceAsync(map, null))
             return;
         decided.Pop();
-        GoTo(maps.IndexOf(map));
+        GoTo(Array.FindIndex(maps, other => ReferenceEquals(other, map)));
     }
 
     private async Task<bool> SetChoiceAsync(BeatmapInfo map, TrainingChoice? choice)
@@ -248,11 +320,19 @@ public sealed class SwipeFeed : IDisposable
 
     private void GoTo(int index)
     {
-        Index = Math.Clamp(index, 0, maps.Count);
-        LightCurve = null;
-        int request = Interlocked.Increment(ref version);
+        BeatmapInfo? map;
+        int request;
+        lock (feedLock)
+        {
+            Index = Math.Clamp(index, 0, maps.Length);
+            map = Current;
+            LightCurve = null;
+            request = Interlocked.Increment(ref version);
+        }
+        if (moved.CurrentCount == 0)
+            moved.Release();
         Changed?.Invoke();
-        _ = PlayAsync(Current, request);
+        _ = PlayAsync(map, request);
     }
 
     private async Task PlayAsync(BeatmapInfo? map, int request)
@@ -423,5 +503,9 @@ public sealed class SwipeFeed : IDisposable
 
     #endregion
 
-    public void Dispose() => beatmaps.OnBeatmapStartedPlaying -= PlaybackStarted;
+    public void Dispose()
+    {
+        search?.Cancel();
+        beatmaps.OnBeatmapStartedPlaying -= PlaybackStarted;
+    }
 }

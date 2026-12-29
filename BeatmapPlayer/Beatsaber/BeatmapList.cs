@@ -219,7 +219,7 @@ namespace BeatmapPlayer.Beatsaber
             try
             {
                 // The listing already contains the dates, so this is one question to the drive and not one per folder.
-                var directories = new DirectoryInfo(DirectoryPath).GetDirectories("*", FolderListing);
+                var directories = ListFolders(DirectoryPath);
                 onFound?.Invoke(directories.Length);
                 var maps = new BeatmapInfo?[directories.Length];
                 var isFolder = new bool[directories.Length];
@@ -285,6 +285,35 @@ namespace BeatmapPlayer.Beatsaber
                 Console.WriteLine($"An error occurred while accessing the directory {DirectoryPath}: {ex.Message}");
                 cache.IsIncomplete = true;
             }
+        }
+
+        /// <summary>The folders directly in a folder, with their dates. One question to the drive.</summary>
+        public static DirectoryInfo[] ListFolders(string path) => new DirectoryInfo(path).GetDirectories("*", FolderListing);
+
+        /// <summary>
+        /// Opens a single map, for apps that do not need the whole library. Its Info.dat is only read if it is not in the
+        /// cache or the folder has changed.
+        /// </summary>
+        /// <param name="folder">From <see cref="ListFolders"/>.</param>
+        /// <returns>Null if the folder is no map.</returns>
+        public static BeatmapInfo? OpenMap(BeatmapCache cache, DirectoryInfo folder)
+        {
+            // Maps that nobody opens are still there.
+            cache.IsIncomplete = true;
+            var map = FromCache(cache, folder) ?? ReadMap(cache, folder.FullName, folder.LastWriteTimeUtc.Ticks);
+            map?.FolderCreated = folder.CreationTimeUtc;
+            return map;
+        }
+
+        /// <summary>Sets <see cref="BeatmapInfo.Files"/> of a map from <see cref="OpenMap"/> and remembers them.</summary>
+        public static void LoadFiles(BeatmapCache cache, BeatmapInfo map)
+        {
+            if (map.Files is not null)
+                return;
+            var files = ListFiles(map.BeatmapPath);
+            map.Files = files;
+            if (cache.Find(map.BeatmapPath) is { Files: null } cached)
+                cache.Set(map.BeatmapPath, cached.WithFiles(files));
         }
 
         private static BeatmapInfo? FromCache(BeatmapCache cache, DirectoryInfo directory)
