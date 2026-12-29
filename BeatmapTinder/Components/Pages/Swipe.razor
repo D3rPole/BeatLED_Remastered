@@ -1,0 +1,223 @@
+@page "/"
+@implements IAsyncDisposable
+@inject SwipeFeed feed
+@inject IJSRuntime js
+
+<MudThemeProvider Theme="theme" IsDarkMode="true" />
+<MudPopoverProvider />
+
+<div class="tinder" @ref="root">
+    <header class="tinder-bar">
+        <MudIcon Icon="@Icons.Material.Filled.LocalFireDepartment" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">Beatmap Tinder</MudText>
+        <span class="tinder-summary">@FilterSummary</span>
+        <span class="tinder-count" title="Maps in training">@feed.IncludedCount in training</span>
+        <span class="tinder-count" title="Maps left out">@feed.ExcludedCount left out</span>
+        <MudIconButton Icon="@Icons.Material.Filled.FilterList" Color="@(showFilters ? Color.Primary : Color.Default)"
+                       Variant="Variant.Outlined" OnClick="@(() => showFilters = !showFilters)" aria-label="Show filters" />
+    </header>
+
+    <MudCollapse Expanded="showFilters">
+        <div class="tinder-filters">
+            <MudTextField T="string" Label="Search songs" Placeholder="Song, artist, or mapper" Value="feed.Filter.Search"
+                          ValueChanged="@(value => Load(feed.Filter with { Search = value ?? "" }))" DebounceInterval="400" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudSelect T="string" Label="Order" Value="feed.Filter.Order" ValueChanged="@(value => Load(feed.Filter with { Order = value ?? "" }))"
+                       Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelectItem Value="@FeedFilter.RandomOrder">Random</MudSelectItem>
+                <MudSelectItem Value="@("name")">Name</MudSelectItem>
+                <MudSelectItem Value="@("artist")">Artist</MudSelectItem>
+                <MudSelectItem Value="@("mapper")">Mapper</MudSelectItem>
+                <MudSelectItem Value="@("downloaded")">Downloaded latest</MudSelectItem>
+                <MudSelectItem Value="@("lights")">Most light events</MudSelectItem>
+            </MudSelect>
+            <BeatmapFilters Chroma="feed.Filter.Chroma" ChromaChanged="@(value => Load(feed.Filter with { Chroma = value }))"
+                            Lights="feed.Filter.Lights" LightsChanged="@(value => Load(feed.Filter with { Lights = value }))" />
+            <MudSelect T="ChoiceFilter" Label="Decision" Value="feed.Filter.Choice" ValueChanged="@(value => Load(feed.Filter with { Choice = value }))"
+                       ToStringFunc="ChoiceName" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var choice in Enum.GetValues<ChoiceFilter>())
+                {
+                    <MudSelectItem Value="@choice">@ChoiceName(choice)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+    </MudCollapse>
+
+    @if (isBeatLedRunning)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">BeatLED is open too. Stop its effects, or both control the LEDs at once.</MudAlert>
+    }
+    @if (feed.Problem is { } problem)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">@problem</MudAlert>
+    }
+
+    <main class="tinder-stage" data-stage>
+        @if (feed.IsLoading || !feed.IsLoaded)
+        {
+            @if (feed.Problem is null)
+            {
+                <div class="tinder-message">
+                    <MudProgressCircular Indeterminate="@(feed.Progress is null)" Color="Color.Primary"
+                                         Value="@(feed.Progress is { Total: > 0 } progress ? 100d * progress.Done / progress.Total : 0)" />
+                    <MudText>@(feed.Progress is { } read ? $"Reading new maps: {read.Done:N0} of {read.Total:N0} (only once per map)" : "Loading maps...")</MudText>
+                </div>
+            }
+        }
+        else if (feed.Current is { } map)
+        {
+            @* A new element for each map, so nothing of the last swipe is left on it. *@
+            <article class="tinder-card" data-card @key="map">
+                <div class="tinder-cover"><BeatmapCover Map="map" IconSize="Size.Large" /></div>
+                <span class="tinder-stamp include" data-stamp="include">Training</span>
+                <span class="tinder-stamp exclude" data-stamp="exclude">Leave out</span>
+                <div class="tinder-info">
+                    @if (feed.Choice is { } choice)
+                    {
+                        <span class="tinder-badge">@(choice == TrainingChoice.Include ? "In training" : "Left out")</span>
+                    }
+                    <MudText Typo="Typo.h5">@map.Title</MudText>
+                    <MudText>@map.Artist</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Mapped by @map.Mapper · @map.BPM.ToString("0.#") BPM@(LightsText(map))</MudText>
+                </div>
+            </article>
+        }
+        else
+        {
+            <div class="tinder-message">
+                <MudIcon Icon="@Icons.Material.Filled.DoneAll" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.h6">@(feed.Count == 0 ? "No maps with these filters" : "That was the last map")</MudText>
+                <MudText Color="Color.Secondary">Change the filters to see other maps.</MudText>
+            </div>
+        }
+    </main>
+
+    @if (feed is { IsLoading: false, Current: not null })
+    {
+        <section class="tinder-song">
+            <Timeline />
+        </section>
+    }
+
+    <footer class="tinder-actions">
+        <button class="round" data-action="undo" disabled="@(!feed.CanUndo)" title="Take the last decision back (Z)" aria-label="Undo"><MudIcon Icon="@Icons.Material.Filled.Undo" /></button>
+        <button class="round large exclude" data-action="exclude" disabled="@(!CanAct)" title="Leave out (←)" aria-label="Leave out"><MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Large" /></button>
+        <button class="round" data-action="pause" disabled="@(!CanAct)" title="Pause (Space)" aria-label="@(feed.IsPaused ? "Play" : "Pause")"><MudIcon Icon="@(feed.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" /></button>
+        <button class="round large include" data-action="include" disabled="@(!CanAct)" title="Use for training (→)" aria-label="Use for training"><MudIcon Icon="@Icons.Material.Filled.Favorite" Size="Size.Large" /></button>
+        <button class="round" data-action="next" disabled="@(!CanAct)" title="Decide later (↓)" aria-label="Decide later"><MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" /></button>
+    </footer>
+    <p class="tinder-keys">← leave out · → training · ↑ ↓ scroll · Space pause · J L back and forward 5 s · B build-up · D drop · E end · Z undo</p>
+</div>
+
+@code {
+    private static readonly MudTheme theme = BeatLedTheme.Create();
+
+    private ElementReference root;
+    private IJSObjectReference? module, controller;
+    private DotNetObjectReference<Swipe>? self;
+    private bool showFilters, isBeatLedRunning, disposed;
+
+    private bool CanAct => feed is { IsLoading: false, Current: not null };
+
+    private string FilterSummary => feed.IsLoaded && !feed.IsLoading
+        ? $"{Math.Min(feed.Index + 1, feed.Count):N0} of {feed.Count:N0} · Chroma / Noodle: {BeatmapFilters.Name(feed.Filter.Chroma)} · Lights: {BeatmapFilters.Name(feed.Filter.Lights)} · {ChoiceName(feed.Filter.Choice)}"
+        : "";
+
+    private static string ChoiceName(ChoiceFilter choice) => choice switch
+    {
+        ChoiceFilter.Undecided => "Not decided yet",
+        ChoiceFilter.Included => "In training",
+        ChoiceFilter.Excluded => "Left out",
+        _ => "Show all"
+    };
+
+    private static string LightsText(BeatmapPlayer.Beatsaber.BeatmapInfo map) =>
+        map.Metadata?.LightsPerMinute is { } lights ? $" · {lights:N0} lights per minute" : "";
+
+    private Task Load(FeedFilter filter) => filter == feed.Filter ? Task.CompletedTask : feed.LoadAsync(filter);
+
+    protected override void OnInitialized() => feed.Changed += Feed_Changed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        self = DotNetObjectReference.Create(this);
+        module = await js.InvokeAsync<IJSObjectReference>("import", "./swipe.js");
+        controller = await module.InvokeAsync<IJSObjectReference>("start", root, self);
+        // Another tab or a reload finds the feed where it was.
+        if (!feed.IsLoaded && !feed.IsLoading)
+            await feed.LoadAsync(feed.Filter);
+        _ = WatchBeatLedAsync();
+    }
+
+    private async Task WatchBeatLedAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        do
+        {
+            bool isRunning = await Task.Run(LedPlayback.IsBeatLedRunning);
+            if (disposed)
+                return;
+            if (isRunning == isBeatLedRunning)
+                continue;
+            isBeatLedRunning = isRunning;
+            await InvokeAsync(StateHasChanged);
+        }
+        while (await timer.WaitForNextTickAsync());
+    }
+
+    private void Feed_Changed()
+    {
+        if (!disposed)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>All buttons, keys and swipes end up here.</summary>
+    [JSInvokable]
+    public async Task Act(string action)
+    {
+        switch (action)
+        {
+            case "include": await feed.DecideAsync(TrainingChoice.Include); break;
+            case "exclude": await feed.DecideAsync(TrainingChoice.Exclude); break;
+            case "undo": await feed.UndoAsync(); break;
+            case "next" when CanAct: feed.Next(); break;
+            case "previous" when feed is { IsLoading: false, Index: > 0 }: feed.Previous(); break;
+            case "pause": await feed.TogglePauseAsync(); break;
+            case "back": feed.Seek(feed.PositionMs - 5000); break;
+            case "forward": feed.Seek(feed.PositionMs + 5000); break;
+            case "buildup": await feed.MarkBuildUpAsync(); break;
+            case "drop": await feed.MarkDropAsync(); break;
+            case "end": await feed.MarkEndAsync(); break;
+        }
+    }
+
+    /// <param name="at">Place on the timeline, 0 to 1.</param>
+    [JSInvokable]
+    public void SeekTo(double at) => feed.Seek((long)(at * feed.DurationMs));
+
+    [JSInvokable]
+    public Task MoveMarker(string id, bool isEnd, double at) => feed.MoveMarkerAsync(Guid.Parse(id), isEnd, (long)(at * feed.DurationMs));
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        feed.Changed -= Feed_Changed;
+        try
+        {
+            if (controller is not null)
+            {
+                await controller.InvokeVoidAsync("dispose");
+                await controller.DisposeAsync();
+            }
+            if (module is not null)
+                await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and everything in it.
+        }
+        self?.Dispose();
+    }
+}

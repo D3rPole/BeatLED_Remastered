@@ -52,20 +52,9 @@
     </div>
     <MudCollapse Expanded="showFilters" Class="beatmap-filter-collapse">
         <div class="beatmap-filter-panel">
-            <MudSelect T="ChromaFilter" Label="Chroma / Noodle" Value="@chromaFilter" ValueChanged="ChromaFilterChanged" ToStringFunc="ChromaFilterName"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="beatmapService.Refreshing">
-                @foreach (var filter in Enum.GetValues<ChromaFilter>())
-                {
-                    <MudSelectItem Value="@filter">@ChromaFilterName(filter)</MudSelectItem>
-                }
-            </MudSelect>
-            <MudSelect T="LightsFilter" Label="Lights" Value="@lightsFilter" ValueChanged="LightsFilterChanged" ToStringFunc="LightsFilterName"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="beatmapService.Refreshing">
-                @foreach (var filter in Enum.GetValues<LightsFilter>())
-                {
-                    <MudSelectItem Value="@filter">@LightsFilterName(filter)</MudSelectItem>
-                }
-            </MudSelect>
+            <BeatmapFilters Chroma="chromaFilter" ChromaChanged="ChromaFilterChanged"
+                            Lights="lightsFilter" LightsChanged="LightsFilterChanged"
+                            Disabled="beatmapService.Refreshing" />
         </div>
     </MudCollapse>
     @if (metadataProgress is { } progress)
@@ -207,8 +196,6 @@
         ? 0
         : (double)beatmapService.LoadedBeatmaps / beatmapService.TotalBeatmaps * 100;
 
-    private enum ChromaFilter { All, Only, Without }
-
     private ChromaFilter chromaFilter;
     private LightsFilter lightsFilter;
     private bool HasFilter => chromaFilter != ChromaFilter.All || lightsFilter != LightsFilter.All;
@@ -337,20 +324,6 @@
     private string LightCount(BeatmapInfo map) =>
         sort == "lights" && map.Metadata is { } metadata ? $" | {metadata.LightEvents:N0} light events" : "";
 
-    private static string ChromaFilterName(ChromaFilter filter) => filter switch
-    {
-        ChromaFilter.Only => "Only Chroma / Noodle",
-        ChromaFilter.Without => "Hide Chroma / Noodle",
-        _ => "Show all"
-    };
-
-    private static string LightsFilterName(LightsFilter filter) => filter switch
-    {
-        LightsFilter.WithLights => "Hide maps without lights",
-        LightsFilter.NotBoring => "Hide boring maps",
-        _ => "Show all"
-    };
-
     private async Task FilterMaps()
     {
         int requestVersion = Interlocked.Increment(ref filterRequestVersion);
@@ -358,8 +331,7 @@
         bool finished = false;
         // Known maps are loaded at once, a bar would only flash up. So wait a moment before the first update.
         long nextUpdate = Environment.TickCount64 + 300;
-        bool? isChroma = chromaFilter == ChromaFilter.All ? null : chromaFilter == ChromaFilter.Only;
-        await beatmapService.FilterMapsAsync(search, sort, isChroma, lightsFilter, ReportProgress);
+        await beatmapService.FilterMapsAsync(search, sort, BeatmapFilters.IsChroma(chromaFilter), lightsFilter, ReportProgress);
         if (requestVersion != Volatile.Read(ref filterRequestVersion))
             return;
 

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <!-- Both apps have an appsettings.json. The one of this project wins. -->
+    <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BeatLED_Remastered\BeatLED_Remastered.csproj" />
+  </ItemGroup>
+
+  <!--
+    BeatLED is an app and no component library: its scripts and styles have the same addresses as the ones of this app,
+    which does not build. So they are left out, and components taken from BeatLED need their styles here.
+  -->
+  <Target Name="LeaveOutBeatLedWebAssets" AfterTargets="ResolveReferencedProjectsStaticWebAssetsConfiguration">
+    <ItemGroup>
+      <StaticWebAssetProjectConfiguration Remove="@(StaticWebAssetProjectConfiguration)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

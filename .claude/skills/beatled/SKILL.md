@@ -16,6 +16,7 @@ description: Architecture, conventions and recipes for the BeatLED_Remastered pr
 | `BeatLED_Remastered/Components/` | Pages and controls; `Elements/ConfigComponents/` holds the settings controls |
 | `BeatLED_Remastered/Data/` | DbContext and migrations |
 | `BeatmapPlayer/` | Beat Saber map parsing (V2, V3, V4) and playback |
+| `BeatmapTinder/` | Second app: swipe through maps to choose training data for the lightshow models |
 
 ## How a frame is made
 
@@ -259,10 +260,27 @@ The same background check (`BeatmapService.CheckLibraryAsync`) looks for duplica
 
 Lists of maps must use `Virtualize`: a library can have 5,000 maps with 2 GB of covers, and covers go to the browser as text.
 
+## Beatmap Tinder
+
+Own web app (http://localhost:5188) that uses BeatLED's services and database. Swipe right: training, left: leave out. The map plays on all LEDs meanwhile, build-ups and drops can be marked. The user asked for it on 2026-12-29.
+
+- `BeatLedHost` holds what both apps need: `AddBeatLed` (services), `InitializeBeatLed` (database), `MapBeatmapCovers`. What only BeatLED does (one-click links, look-ahead, automatic effect) stays in its `Program.cs`.
+- Decisions are in the tables `TrainingMaps` (key: folder name without path; `Choice` Include, Exclude or null) and `TrainingMarkers` (`BuildUp` or `Drop`, `StartMs`, `EndMs` or null, in ms from the start of the song file, without the map's song offset). Nothing trains with them yet.
+- `SwipeFeed` is the feed, `LedPlayback` the lights. Effects chosen in BeatLED are ignored and nothing is saved to the devices.
+- The filters are `BeatmapFilters.razor`, shared with the Beatmaps page. `BeatmapService.FindMapsAsync` searches the whole library with folders.
+- BeatLED is an app and not a library, so its web assets are left out in the csproj (`LeaveOutBeatLedWebAssets`), or the build fails on duplicate files. Styles of its components must be repeated here.
+- The output folder also contains a `BeatLED_Remastered.exe`: a real BeatLED, do not start it for tests.
+
+VLC, for both apps:
+
+- It jumps to time * nominal bitrate, up to 20 s off, but the time it reports afterwards is right. `OggSeekIndex` corrects the jump (checked against the decoded audio of 22 songs: mostly within 0.3 s, 3 s at worst).
+- `SetOutputDevice` with a module only counts for outputs opened later, without one only for the open one. Without both, the first song after the start plays on the default device.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.
 - `EnergyTest` is the only test project, see the energy section. For effects, use a throwaway console project outside the repo that references the web project, puts a fake `AudioCaptureService` into `AudioCaptureService.Instance`, raises `AudioDataAvailable` with synthetic audio in real time, and writes the frames as rows of an image (x = position, y = time). Problems are obvious in that picture.
+- Set the environment variable `BEATLED_DATA` to a folder with a copy of `beatled.db` to test without the real database. Change the devices in the copy to 127.0.0.1, or the real LEDs light up, and check with the audio sessions of the process where the sound goes.
 - Running the real app uses the user's database (`%APPDATA%/BeatLED/beatled.db`), may register URL protocols for one-click downloads, and sends to real LED devices once effects are started. Do not start it just to test without asking.
 - Schema changes need a migration: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project BeatLED_Remastered --output-dir Data/Migrations`. New effect parameters do not, they are stored as JSON.
 - Style: never mark an item with a colored border or bar on one side only (the user dislikes it). Use a background, a full border or a badge.

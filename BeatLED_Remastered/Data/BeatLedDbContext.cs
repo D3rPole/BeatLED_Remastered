@@ -35,6 +35,7 @@ namespace BeatLED_Remastered.Data
         public DbSet<StoredBeatmapMetadata> BeatmapMetadata => Set<StoredBeatmapMetadata>();
         public DbSet<BeatmapHash> BeatmapHashes => Set<BeatmapHash>();
         public DbSet<StoredBeatmap> Beatmaps => Set<StoredBeatmap>();
+        public DbSet<TrainingMap> TrainingMaps => Set<TrainingMap>();
 
         private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime> LocalDate =
             new(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Local));
@@ -155,6 +156,23 @@ namespace BeatLED_Remastered.Data
             {
                 map.ToTable("Beatmaps");
                 map.HasKey(m => m.Path);
+            });
+
+            // Read by the training scripts, so the enums are stored by name.
+            model.Entity<TrainingMap>(map =>
+            {
+                map.ToTable("TrainingMaps");
+                map.HasKey(m => m.Folder);
+                map.Property(m => m.Choice).HasConversion<string>();
+                map.Property(m => m.ChangedAt).HasConversion(LocalDate);
+                map.HasMany(m => m.Markers).WithOne().HasForeignKey("Folder").IsRequired().OnDelete(DeleteBehavior.Cascade);
+            });
+            model.Entity<TrainingMarker>(marker =>
+            {
+                marker.ToTable("TrainingMarkers");
+                marker.HasKey(m => m.Id);
+                marker.Property(m => m.Id).ValueGeneratedNever();
+                marker.Property(m => m.Kind).HasConversion<string>();
             });
         }
     }

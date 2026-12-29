@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227202217_LookAhead";
+    public override string LastMigrationId => "20261229141425_TrainingMaps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -175,6 +175,52 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("DeviceId");
 
                 b.ToTable("Segments");
+            });
+
+        modelBuilder.Entity("BeatLED_Remastered.Data.TrainingMap", b =>
+            {
+                b.Property<string>("Folder")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Choice")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Folder");
+
+                b.ToTable("TrainingMaps");
+            });
+
+        modelBuilder.Entity("BeatLED_Remastered.Data.TrainingMarker", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("EndMs")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Folder")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("StartMs")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Folder");
+
+                b.ToTable("TrainingMarkers");
             });
 
         modelBuilder.Entity("BeatLED_Remastered.Services.BeatmapHash", b =>
@@ -389,9 +435,23 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("BeatLED_Remastered.Data.TrainingMarker", b =>
+            {
+                b.HasOne("BeatLED_Remastered.Data.TrainingMap", null)
+                    .WithMany("Markers")
+                    .HasForeignKey("Folder")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("BeatLED_Remastered.Connectivity.BaseDevice", b =>
             {
                 b.Navigation("Segments");
+            });
+
+        modelBuilder.Entity("BeatLED_Remastered.Data.TrainingMap", b =>
+            {
+                b.Navigation("Markers");
             });
 #pragma warning restore 612, 618
     }

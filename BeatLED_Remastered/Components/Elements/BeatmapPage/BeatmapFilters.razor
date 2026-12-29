@@ -1,0 +1,42 @@
+﻿@using BeatLED_Remastered.Services
+
+@* The filters for maps. Lays out nothing itself, so each page can put them into its own grid. *@
+<MudSelect T="ChromaFilter" Label="Chroma / Noodle" Value="@Chroma" ValueChanged="ChromaChanged" ToStringFunc="Name"
+           Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
+    @foreach (var filter in Enum.GetValues<ChromaFilter>())
+    {
+        <MudSelectItem Value="@filter">@Name(filter)</MudSelectItem>
+    }
+</MudSelect>
+<MudSelect T="LightsFilter" Label="Lights" Value="@Lights" ValueChanged="LightsChanged" ToStringFunc="Name"
+           Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Disabled">
+    @foreach (var filter in Enum.GetValues<LightsFilter>())
+    {
+        <MudSelectItem Value="@filter">@Name(filter)</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter] public ChromaFilter Chroma { get; set; }
+    [Parameter] public EventCallback<ChromaFilter> ChromaChanged { get; set; }
+    [Parameter] public LightsFilter Lights { get; set; }
+    [Parameter] public EventCallback<LightsFilter> LightsChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>What the filter asks of <see cref="global::BeatmapPlayer.Beatsaber.BeatmapInfo.IsChroma"/>. Null for everything.</summary>
+    public static bool? IsChroma(ChromaFilter filter) => filter == ChromaFilter.All ? null : filter == ChromaFilter.Only;
+
+    public static string Name(ChromaFilter filter) => filter switch
+    {
+        ChromaFilter.Only => "Only Chroma / Noodle",
+        ChromaFilter.Without => "Hide Chroma / Noodle",
+        _ => "Show all"
+    };
+
+    public static string Name(LightsFilter filter) => filter switch
+    {
+        LightsFilter.WithLights => "Hide maps without lights",
+        LightsFilter.NotBoring => "Hide boring maps",
+        _ => "Show all"
+    };
+}

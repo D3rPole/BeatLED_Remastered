@@ -1,10 +1,5 @@
-using BeatLED_Remastered.Configuration;
-using BeatLED_Remastered.Data;
-using Microsoft.EntityFrameworkCore;
 using BeatLED_Remastered.Components;
-using BeatLED_Remastered.Components.Elements.BeatmapPage;
 using BeatLED_Remastered.Services;
-using BeatmapPlayer.Beatsaber;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 using System.Reflection;
@@ -22,7 +17,7 @@ namespace BeatLED_Remastered
                 return field;
             }
         }
-        public static IServiceProvider Services { get; private set; }
+        public static IServiceProvider Services { get; internal set; }
         public static async Task Main(string[] args)
         {
             string? startupProtocolUri = null;
@@ -56,14 +51,7 @@ namespace BeatLED_Remastered
             builder.Services.AddRazorComponents()
                 .AddInteractiveServerComponents();
 
-            // Configuration database (SQLite in AppData); every use creates its own short-lived context.
-            builder.Services.AddDbContextFactory<BeatLedDbContext>(BeatLedDbContext.Configure);
-            builder.Services.AddSingleton<EffectPresets>();
-            builder.Services.AddSingleton<DeviceService>();
-            builder.Services.AddSingleton<ConfigService>();
-            builder.Services.AddSingleton<EffectService>();
-            builder.Services.AddSingleton<BeatSaverService>();
-            builder.Services.AddSingleton<BeatmapDownloadQueue>();
+            builder.Services.AddBeatLed();
             builder.Services.AddSingleton(sp => new OneClickProtocolService(
                 sp.GetRequiredService<BeatSaverService>(),
                 sp.GetRequiredService<BeatmapDownloadQueue>(),
@@ -72,16 +60,6 @@ namespace BeatLED_Remastered
                 sp.GetRequiredService<ILogger<OneClickProtocolService>>(),
                 startupProtocolUri));
             builder.Services.AddHostedService<OneClickProtocolService>(sp => sp.GetRequiredService<OneClickProtocolService>());
-            builder.Services.AddSingleton<AudioCaptureService>();
-            builder.Services.AddSingleton<BpmService>();
-            builder.Services.AddSingleton<EnergyService>();
-            builder.Services.AddSingleton<MusicDetector>();
-            builder.Services.AddSingleton<LightshowService>();
-            builder.Services.AddSingleton<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
-            builder.Services.AddSingleton<BeatmapMetadataCache>();
-            builder.Services.AddSingleton<BeatmapHashCache>();
-            builder.Services.AddSingleton<BeatmapLibraryStore>();
-            builder.Services.AddSingleton<BeatmapService>();
             builder.Services.AddSingleton<BeatmapAutoEffectService>();
             builder.Services.AddSingleton<LookAheadControl>();
             builder.Services.AddScoped<EffectSelectionStorage>();
@@ -93,15 +71,9 @@ namespace BeatLED_Remastered
             });
 
             await using var app = builder.Build();
-            Services = app.Services;
-
-            // Create or upgrade the database schema, then take over the old JSON files once.
-            var dbFactory = app.Services.GetRequiredService<IDbContextFactory<BeatLedDbContext>>();
-            using (var db = dbFactory.CreateDbContext())
-                db.Database.Migrate();
+            app.Services.InitializeBeatLed();
             // Created now so it follows playback from the start, not only once a page needs it.
             app.Services.GetRequiredService<BeatmapAutoEffectService>();
-            LegacyJsonImport.Run(dbFactory, app.Services.GetRequiredService<ConfigService>(), app.Services.GetRequiredService<ILogger<Program>>());
 
             var beatmapPlayer = app.Services.GetRequiredService<BeatmapPlayer.Beatsaber.BeatmapPlayer>();
             // Through the cable the song would be heard later than its lights are shown.
@@ -133,14 +105,7 @@ namespace BeatLED_Remastered
             app.UseAntiforgery();
 
             app.MapStaticAssets();
-            app.MapGet(BeatmapCover.Endpoint, (string map, BeatmapService beatmaps, HttpContext context) =>
-            {
-                // Only covers of known maps, or any file on the computer could be read here.
-                if (beatmaps.FindCover(map) is not { } path || !File.Exists(path))
-                    return Results.NotFound();
-                context.Response.Headers.CacheControl = "private, max-age=3600";
-                return Results.File(path, path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");
-            });
+            app.MapBeatmapCovers();
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();
 
