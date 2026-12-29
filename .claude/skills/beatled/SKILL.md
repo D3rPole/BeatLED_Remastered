@@ -267,7 +267,9 @@ Own web app (http://localhost:5188) that uses BeatLED's services and database. S
 - `BeatLedHost` holds what both apps need: `AddBeatLed` (services), `InitializeBeatLed` (database), `MapBeatmapCovers`. What only BeatLED does (one-click links, look-ahead, automatic effect) stays in its `Program.cs`.
 - Decisions are in the tables `TrainingMaps` (key: folder name without path; `Choice` Include, Exclude or null) and `TrainingMarkers` (`BuildUp` or `Drop`, `StartMs`, `EndMs` or null, in ms from the start of the song file, without the map's song offset). Nothing trains with them yet.
 - `SwipeFeed` is the feed, `LedPlayback` the lights. Effects chosen in BeatLED are ignored and nothing is saved to the devices.
-- The filters are `BeatmapFilters.razor`, shared with the Beatmaps page. `BeatmapService.FindMapsAsync` searches the whole library with folders.
+- The filters are `BeatmapFilters.razor`, shared with the Beatmaps page. They work the same in both apps through `BeatmapService.Fits` and `Sort`.
+- Nothing may read the whole library: with a new database that took many minutes, and the user wants only the next few maps read. `BeatmapFinder.FindAsync` is a lazy stream that reads only while `SwipeFeed` asks for more (3 maps ahead), and it never touches `BeatmapService.MainDirectory`. With "Only Chroma / Noodle", maps whose Info.dat names neither come last (`MentionsFancyLighting`), as they hardly ever fit. The orders by name, artist and mapper need every Info.dat once, the one by lights every map.
+- So the number of maps that fit is only known at the end of the feed (`IsComplete`).
 - BeatLED is an app and not a library, so its web assets are left out in the csproj (`LeaveOutBeatLedWebAssets`), or the build fails on duplicate files. Styles of its components must be repeated here.
 - The output folder also contains a `BeatLED_Remastered.exe`: a real BeatLED, do not start it for tests.
 

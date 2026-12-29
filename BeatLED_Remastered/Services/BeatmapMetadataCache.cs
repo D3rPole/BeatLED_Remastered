@@ -80,6 +80,22 @@ public sealed class BeatmapMetadataCache(IDbContextFactory<BeatLedDbContext> dbF
         }
     }
 
+    /// <summary>The ids of all maps that were read before, see <see cref="GetMapId"/>. They may have been edited since.</summary>
+    public async Task<HashSet<string>> GetKnownMapsAsync() =>
+        (await GetKnownAsync()).Keys.Select(key => key[..Math.Max(key.LastIndexOf('-'), 0)]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The <see cref="BeatmapInfo.Key"/> of the map in a folder with this name.</summary>
+    public static string GetMapId(string folderName) => folderName.Split(' ')[0];
+
+    /// <summary>Sets the metadata if it is stored, without reading the map. False before anything else was loaded.</summary>
+    public bool TrySetKnown(BeatmapInfo map)
+    {
+        if (known is not { } cache || GetKey(map, map.AudioFilePath) is not { } key || !cache.TryGetValue(key, out var metadata))
+            return false;
+        map.SetMetadata(metadata);
+        return true;
+    }
+
     /// <summary>
     /// Made from the names, sizes and dates of the map's files. The hash of the map would do the same, but has to read
     /// all files, which takes seconds for a hundred maps. Null if a file is missing.

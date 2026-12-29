@@ -446,55 +446,30 @@ public class BeatmapService : IDisposable, IRingRotation
         OnDirectoryChanged?.Invoke();
     }
 
-    /// <summary>
-    /// The maps of the whole library that pass the filters, also those in folders. Loads the library if necessary and
-    /// leaves the lists of the Beatmaps page as they are.
-    /// </summary>
-    /// <param name="progress">Called with the number of maps whose metadata is known and of all maps, from any thread.</param>
-    public async Task<List<BeatmapInfo>> FindMapsAsync(string search, string order, bool? chromaFilter, LightsFilter lightsFilter, Action<int, int>? progress = null)
-    {
-        var maps = (await GetLibraryAsync()).GetBeatmaps().ToList();
-        int known = maps.Count(map => map.Metadata is not null);
-        return await Task.Run(async () =>
-        {
-            await metadataCache.LoadAsync(maps, done => progress?.Invoke(known + done, maps.Count));
-            return FilterItems(maps.Select(map => new BeatmapDirectoryItem(map.Title, map)), search, order, chromaFilter, lightsFilter)
-                .Select(item => ((BeatmapDirectoryItem)item).BeatmapInfo)
-                .ToList();
-        });
-    }
-
     private List<IDirectoryItem> FilterItems(IEnumerable<IDirectoryItem> items, string search, string order, bool? chromaFilter, LightsFilter lightsFilter)
     {
         int minLightsPerMinute = lightsFilter == LightsFilter.NotBoring ? configService.GetSettings().General.MinLightsPerMinute : 0;
-        var filteredItems = items.Where(i =>
-        {
-            if (chromaFilter.HasValue && i is BeatmapDirectoryItem beatmap && beatmap.BeatmapInfo.IsChroma != chromaFilter)
-                return false;
+        return Sort(items.Where(i => i is BeatmapDirectoryItem beatmap
+            ? Fits(beatmap.BeatmapInfo, search, chromaFilter, lightsFilter, minLightsPerMinute)
+            : string.IsNullOrEmpty(search) || i.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)), order);
+    }
 
-            // Maps whose lights are not known, such as missing songs of a playlist, are only in the full list.
-            if (lightsFilter != LightsFilter.All && i is BeatmapDirectoryItem { BeatmapInfo.Metadata: var metadata }
-                && (metadata is null || metadata.IsBoring(minLightsPerMinute)))
-                return false;
-
-            if (search is null || search == string.Empty)
-                return true;
-            string s = search.ToLower();
-            bool filter = i.Name.ToLower().Contains(s);
-            if (filter)
-                return true;
-
-            switch (i)
-            {
-                case BeatmapDirectoryItem beatmapDirectoryItem:
-                    filter = beatmapDirectoryItem.BeatmapInfo.Artist.ToLower().Contains(s) || beatmapDirectoryItem.BeatmapInfo.Mapper.ToLower().Contains(s);
-                    if (filter)
-                        return true;
-                    break;
-            }
+    /// <summary>The map passes the filters of the Beatmaps page.</summary>
+    internal static bool Fits(BeatmapInfo map, string search, bool? chromaFilter, LightsFilter lightsFilter, int minLightsPerMinute)
+    {
+        if (chromaFilter.HasValue && map.IsChroma != chromaFilter)
             return false;
-        });
+        // Maps whose lights are not known, such as missing songs of a playlist, are only in the full list.
+        if (lightsFilter != LightsFilter.All && map.Metadata?.IsBoring(minLightsPerMinute) != false)
+            return false;
+        return string.IsNullOrEmpty(search) || Contains(map.Title) || Contains(map.Artist) || Contains(map.Mapper);
 
+        bool Contains(string? text) => text?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true;
+    }
+
+    /// <param name="order">"artist", "mapper", "downloaded", "lights", or anything else for the name.</param>
+    internal static List<IDirectoryItem> Sort(IEnumerable<IDirectoryItem> filteredItems, string order)
+    {
         return order switch
         {
             "artist" => filteredItems

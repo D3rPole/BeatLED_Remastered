@@ -18,7 +18,17 @@ public sealed class TrainingStore(IDbContextFactory<BeatLedDbContext> dbFactory)
     }
 
     /// <summary>Null if nothing is stored about the map.</summary>
-    public TrainingMap? Find(BeatmapInfo map) => maps.GetValueOrDefault(GetFolder(map));
+    public TrainingMap? Find(BeatmapInfo map) => Find(GetFolder(map));
+
+    /// <param name="folder">Name of the folder of the map, without the path.</param>
+    public TrainingMap? Find(string folder) => maps.GetValueOrDefault(folder);
+
+    /// <summary>How many maps were chosen for the training and how many left out.</summary>
+    public (int Included, int Excluded) Count()
+    {
+        var current = maps.Values;
+        return (current.Count(map => map.Choice == TrainingChoice.Include), current.Count(map => map.Choice == TrainingChoice.Exclude));
+    }
 
     /// <summary>Changes a map and writes it to the database. If that fails, the change is undone and the error thrown.</summary>
     public async Task ChangeAsync(BeatmapInfo info, Action<TrainingMap> change)

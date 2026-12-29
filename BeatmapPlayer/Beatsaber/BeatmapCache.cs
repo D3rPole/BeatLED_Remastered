@@ -62,6 +62,9 @@ public sealed class BeatmapCache(IEnumerable<KeyValuePair<string, CachedBeatmap>
         changed.TryRemove(path, out _);
     }
 
+    /// <summary>There is something to store.</summary>
+    public bool HasChanged => !changed.IsEmpty;
+
     /// <summary>The entries that are new or different since the last call.</summary>
     public List<KeyValuePair<string, CachedBeatmap>> TakeChanged()
     {

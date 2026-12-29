@@ -58,9 +58,8 @@
             @if (feed.Problem is null)
             {
                 <div class="tinder-message">
-                    <MudProgressCircular Indeterminate="@(feed.Progress is null)" Color="Color.Primary"
-                                         Value="@(feed.Progress is { Total: > 0 } progress ? 100d * progress.Done / progress.Total : 0)" />
-                    <MudText>@(feed.Progress is { } read ? $"Reading new maps: {read.Done:N0} of {read.Total:N0} (only once per map)" : "Loading maps...")</MudText>
+                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                    <MudText>@SearchText</MudText>
                 </div>
             }
         }
@@ -82,7 +81,14 @@
                 </div>
             </article>
         }
-        else
+        else if (!feed.IsComplete)
+        {
+            <div class="tinder-message">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                <MudText>@SearchText</MudText>
+            </div>
+        }
+        else if (feed.Problem is null)
         {
             <div class="tinder-message">
                 <MudIcon Icon="@Icons.Material.Filled.DoneAll" Size="Size.Large" Color="Color.Primary" />
@@ -120,8 +126,18 @@
     private bool CanAct => feed is { IsLoading: false, Current: not null };
 
     private string FilterSummary => feed.IsLoaded && !feed.IsLoading
-        ? $"{Math.Min(feed.Index + 1, feed.Count):N0} of {feed.Count:N0} · Chroma / Noodle: {BeatmapFilters.Name(feed.Filter.Chroma)} · Lights: {BeatmapFilters.Name(feed.Filter.Lights)} · {ChoiceName(feed.Filter.Choice)}"
+        ? $"Map {Math.Min(feed.Index + 1, feed.Count):N0}{(feed.IsComplete ? $" of {feed.Count:N0}" : "")} · Chroma / Noodle: {BeatmapFilters.Name(feed.Filter.Chroma)} · Lights: {BeatmapFilters.Name(feed.Filter.Lights)} · {ChoiceName(feed.Filter.Choice)}"
         : "";
+
+    private string SearchText
+    {
+        get
+        {
+            // Sorting needs the names of all maps. They are remembered, so this takes long only once.
+            string text = feed.Filter.Order is FeedFilter.RandomOrder or "downloaded" ? "Looking for the next map" : "Reading all maps once to sort them";
+            return feed.Progress is { } progress ? $"{text}: {progress.Done:N0} of {progress.Total:N0}" : $"{text}...";
+        }
+    }
 
     private static string ChoiceName(ChoiceFilter choice) => choice switch
     {
