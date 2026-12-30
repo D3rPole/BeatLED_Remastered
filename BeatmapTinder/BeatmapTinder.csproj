@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\BeatLED_Remastered\BeatLED_Remastered.csproj" />
   </ItemGroup>
 
