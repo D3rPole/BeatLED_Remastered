@@ -15,7 +15,7 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229141425_TrainingMaps";
+    public override string LastMigrationId => "20261230131943_TrainingMarkerOrigin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -186,6 +186,9 @@ partial class BeatLedDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Choice")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("MarkersFrom")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Title")

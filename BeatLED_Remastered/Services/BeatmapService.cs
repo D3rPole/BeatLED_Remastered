@@ -150,9 +150,13 @@ public class BeatmapService : IDisposable, IRingRotation
     /// <summary>Direction of the last ring rotation event when the map sets one (0 or 1).</summary>
     public int? LastRingDirection { get; private set; }
 
+    /// <summary>Writes each light event to the console. Some maps have thousands per second, which a console window slows down.</summary>
+    public bool LogsEvents { get; set; } = true;
+
     private void BeatmapPlayer_OnBeatmapEvent(BeatmapEventArgs args)
     {
-        args.BeatmapLightEvent.WriteToConsole();
+        if (LogsEvents)
+            args.BeatmapLightEvent.WriteToConsole();
         if (args.BeatmapLightEvent.Type == BeatmapEventType.RingRotation)
         {
             LastRingDirection = args.BeatmapLightEvent.RingDirection;
@@ -764,10 +768,11 @@ public class BeatmapService : IDisposable, IRingRotation
         index = targetIndex;
     }
 
-    public void PlayBeatmap(Difficulty beatmap)
+    /// <param name="song">The song of the map if it is in memory already.</param>
+    public void PlayBeatmap(Difficulty beatmap, LoadedSong? song = null)
     {
         InitializeScene(beatmap.BeatmapInfo.EnvironmentName);
-        beatmapPlayer.Play(beatmap);
+        beatmapPlayer.Play(beatmap, song);
         CurrentPlaylist = new();
         foreach (var item in DisplayedList?.Items ?? [])
         {

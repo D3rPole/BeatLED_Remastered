@@ -6,7 +6,7 @@
     @if (Map.ThumbnailPath.Length > 0)
     {
         @* Hidden, not removed, if there is no picture: a list reuses the element for other maps. *@
-        <img src="@CoverUrl" alt="" loading="lazy" draggable="false" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'" />
+        <img src="@GetUrl(Map)" alt="" loading="lazy" draggable="false" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'" />
     }
 </div>
 
@@ -17,5 +17,6 @@
     [Parameter, EditorRequired] public BeatmapInfo Map { get; set; } = null!;
     [Parameter] public Size IconSize { get; set; } = Size.Medium;
 
-    private string CoverUrl => $"{Endpoint}?map={Uri.EscapeDataString(Map.BeatmapPath)}";
+    /// <summary>Address of the picture, also to load it before it is shown.</summary>
+    public static string GetUrl(BeatmapInfo map) => $"{Endpoint}?map={Uri.EscapeDataString(map.BeatmapPath)}";
 }

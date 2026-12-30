@@ -43,6 +43,7 @@ public sealed class TrainingStore(IDbContextFactory<BeatLedDbContext> dbFactory)
                 Folder = old?.Folder ?? folder,
                 Title = info.Title,
                 Choice = old?.Choice,
+                MarkersFrom = old?.MarkersFrom,
                 Markers = [.. (old?.Markers ?? []).Select(Copy)]
             };
             change(changed);
@@ -54,7 +55,7 @@ public sealed class TrainingStore(IDbContextFactory<BeatLedDbContext> dbFactory)
                 await using var transaction = await db.Database.BeginTransactionAsync();
                 // Its markers go with it.
                 await db.TrainingMaps.Where(map => map.Folder == changed.Folder).ExecuteDeleteAsync();
-                if (changed.Choice is not null || changed.Markers.Count > 0)
+                if (changed.Choice is not null || changed.MarkersFrom is not null)
                     db.TrainingMaps.Add(changed);
                 await db.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -68,7 +69,7 @@ public sealed class TrainingStore(IDbContextFactory<BeatLedDbContext> dbFactory)
         }
     }
 
-    private static TrainingMarker Copy(TrainingMarker marker) =>
+    public static TrainingMarker Copy(TrainingMarker marker) =>
         new() { Id = marker.Id, Kind = marker.Kind, StartMs = marker.StartMs, EndMs = marker.EndMs };
 
     private static string GetFolder(BeatmapInfo map) => Path.GetFileName(map.BeatmapPath);

@@ -1,21 +1,24 @@
 // Swipes, keys and the timeline of the page. What an action does is decided in Swipe.razor.
 const keys = {
-    ArrowLeft: 'exclude', ArrowRight: 'include', ArrowDown: 'next', ArrowUp: 'previous', ' ': 'pause',
-    j: 'back', l: 'forward', b: 'buildup', d: 'drop', e: 'end', z: 'undo'
+    ArrowLeft: 'back', ArrowRight: 'forward', ArrowDown: 'next', ArrowUp: 'previous', ' ': 'pause',
+    j: 'exclude', l: 'include', b: 'buildup', d: 'drop', e: 'end', z: 'undo'
 };
 const flights = { include: [1, 0], exclude: [-1, 0], next: [0, -1], previous: [0, 1] };
 
 export function start(root, page) {
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
-    let busy = false, drag = null, edge = null, wheelAt = 0;
+    let busy = false, queued = null, seekAt = 0, drag = null, edge = null, wheelAt = 0;
 
     const getCard = () => root.querySelector('[data-card]');
 
     async function act(action) {
-        // One decision per map: the next one is only possible once its card is there.
+        // One decision per map: the next one waits until its card is there.
         if (action in flights) {
-            if (busy) return;
+            if (busy) {
+                queued = action;
+                return;
+            }
             busy = true;
             try {
                 await fly(action);
@@ -26,6 +29,11 @@ export function start(root, page) {
                     if (animation.id === 'fly') animation.cancel();
                 settle();
                 busy = false;
+            }
+            if (queued) {
+                const next = queued;
+                queued = null;
+                act(next);
             }
             return;
         }
@@ -39,10 +47,10 @@ export function start(root, page) {
         show(action, 1);
         const animation = card.animate(
             { transform: `translate(${x * 120}%, ${y * 110}%) rotate(${x * 15}deg)`, opacity: 0 },
-            { duration: 180, easing: 'ease-in', fill: 'forwards' });
+            { duration: 120, easing: 'ease-in', fill: 'forwards' });
         animation.id = 'fly';
         // Not animation.finished: a hidden tab does not animate, and the key would do nothing.
-        return new Promise(done => setTimeout(done, 180));
+        return new Promise(done => setTimeout(done, 120));
     }
 
     function show(action, strength) {
@@ -71,7 +79,11 @@ export function start(root, page) {
         const action = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
         if (!action) return;
         event.preventDefault();
-        if (event.repeat && action !== 'back' && action !== 'forward') return;
+        if (event.repeat) {
+            // A held arrow key goes on through the song, but no faster than the player can follow.
+            if (action !== 'back' && action !== 'forward' || performance.now() - seekAt < 150) return;
+        }
+        seekAt = performance.now();
         act(action);
     }, options);
 

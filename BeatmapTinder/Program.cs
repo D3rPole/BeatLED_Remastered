@@ -9,6 +9,7 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddBeatLed();
 builder.Services.AddSingleton<TrainingStore>();
 builder.Services.AddSingleton<LedPlayback>();
+builder.Services.AddSingleton<PartDetection>();
 builder.Services.AddSingleton<SwipeFeed>();
 builder.WebHost.UseStaticWebAssets();
 

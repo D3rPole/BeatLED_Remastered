@@ -8,7 +8,7 @@ namespace BeatLED_Remastered.Services
     {
         private const double DropFlashSeconds = 0.4;
         /// <summary>A build-up must be this sure, for so long, that its end is taken for a drop.</summary>
-        private const double SureBuildUp = 0.3, OverBuildUp = 0.16, MinBuildUpSeconds = 1.5;
+        internal const double SureBuildUp = 0.3, OverBuildUp = 0.16, MinBuildUpSeconds = 1.5;
         /// <summary>The music gets louder by at least this at the end of a build-up, in dB, or there is no drop.</summary>
         private const double MinDropJump = 2;
         /// <summary>The highest and lowest pitch are forgotten in this time.</summary>

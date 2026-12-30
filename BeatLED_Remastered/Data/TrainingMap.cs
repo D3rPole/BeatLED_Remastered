@@ -4,6 +4,14 @@
 
     public enum TrainingMarkerKind { BuildUp, Drop }
 
+    public enum MarkerOrigin
+    {
+        /// <summary>Found by the app. The user took the map for the training and left them as they were.</summary>
+        Detection,
+        /// <summary>Set or corrected by the user, also if none are left.</summary>
+        User
+    }
+
     /// <summary>What the user decided about a map in BeatmapTinder, for training the lightshow models.</summary>
     public class TrainingMap
     {
@@ -12,6 +20,8 @@
         public string Title { get; set; } = "";
         /// <summary>Null if only markers were set so far.</summary>
         public TrainingChoice? Choice { get; set; }
+        /// <summary>Null if nobody has looked for build-ups and drops, so having no markers means nothing.</summary>
+        public MarkerOrigin? MarkersFrom { get; set; }
         public DateTime ChangedAt { get; set; }
         public List<TrainingMarker> Markers { get; set; } = [];
     }

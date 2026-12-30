@@ -266,9 +266,13 @@ Own web app (http://localhost:5188) that uses BeatLED's services and database. S
 
 - `BeatLedHost` holds what both apps need: `AddBeatLed` (services), `InitializeBeatLed` (database), `MapBeatmapCovers`. What only BeatLED does (one-click links, look-ahead, automatic effect) stays in its `Program.cs`.
 - Decisions are in the tables `TrainingMaps` (key: folder name without path; `Choice` Include, Exclude or null) and `TrainingMarkers` (`BuildUp` or `Drop`, `StartMs`, `EndMs` or null, in ms from the start of the song file, without the map's song offset). Nothing trains with them yet.
+- `MarkersFrom` tells what the markers are worth: `User` (set or corrected, also if none are left), `Detection` (found by the app, and the user took the map with them unchanged) or null (nobody looked, so no markers means nothing). Detected markers are only stored once the user takes the map or changes one.
+- `PartDetection` marks build-ups and drops with `SongPartDetector`, which runs the network and trackers of the live show over the whole song (the user's wish on 2026-12-30: only fix what is found). About 10 ms per second of music in a release build, 50 in a debug build. The end of a build-up is where the network's `End` is highest, and it always gets a drop: this put 24 drops at the end of 59 clear build-ups, the rule of the live show 5. The starts are 3 s off on average, nothing tried was better.
+- Arrow keys left and right skip 5 s, J leaves out, L takes for training (the user's wish on 2026-12-30).
+- The next maps are read with their songs (`LoadedSong`), one at a time. Opening a song from the network drive only when it plays took 0.1 to 0.6 s on the tower and longer on the laptop, from memory it is 0.05 s. If a map is not ready, the last song stops at once.
 - `SwipeFeed` is the feed, `LedPlayback` the lights. Effects chosen in BeatLED are ignored and nothing is saved to the devices.
 - The filters are `BeatmapFilters.razor`, shared with the Beatmaps page. They work the same in both apps through `BeatmapService.Fits` and `Sort`.
-- Nothing may read the whole library: with a new database that took many minutes, and the user wants only the next few maps read. `BeatmapFinder.FindAsync` is a lazy stream that reads only while `SwipeFeed` asks for more (3 maps ahead), and it never touches `BeatmapService.MainDirectory`. With "Only Chroma / Noodle", maps whose Info.dat names neither come last (`MentionsFancyLighting`), as they hardly ever fit. The orders by name, artist and mapper need every Info.dat once, the one by lights every map.
+- Nothing may read the whole library: with a new database that took many minutes, and the user wants only the next few maps read. `BeatmapFinder.FindAsync` is a lazy stream that reads only while `SwipeFeed` asks for more (4 maps ahead), and it never touches `BeatmapService.MainDirectory`. With "Only Chroma / Noodle", maps whose Info.dat names neither come last (`MentionsFancyLighting`), as they hardly ever fit. The orders by name, artist and mapper need every Info.dat once, the one by lights every map.
 - So the number of maps that fit is only known at the end of the feed (`IsComplete`).
 - BeatLED is an app and not a library, so its web assets are left out in the csproj (`LeaveOutBeatLedWebAssets`), or the build fails on duplicate files. Styles of its components must be repeated here.
 - The output folder also contains a `BeatLED_Remastered.exe`: a real BeatLED, do not start it for tests.
@@ -276,6 +280,8 @@ Own web app (http://localhost:5188) that uses BeatLED's services and database. S
 VLC, for both apps:
 
 - It jumps to time * nominal bitrate, up to 20 s off, but the time it reports afterwards is right. `OggSeekIndex` corrects the jump (checked against the decoded audio of 22 songs: mostly within 0.3 s, 3 s at worst).
+- Never take the lock of `BeatmapPlayer` in an event of VLC: `Play` and `Stop` hold it while they wait for VLC's threads to end.
+- `LoadedSong.Decode` gives the samples of a whole song without playing it.
 - `SetOutputDevice` with a module only counts for outputs opened later, without one only for the open one. Without both, the first song after the start plays on the default device.
 
 ## Working in the repo

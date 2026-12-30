@@ -164,6 +164,7 @@ namespace BeatLED_Remastered.Data
                 map.ToTable("TrainingMaps");
                 map.HasKey(m => m.Folder);
                 map.Property(m => m.Choice).HasConversion<string>();
+                map.Property(m => m.MarkersFrom).HasConversion<string>();
                 map.Property(m => m.ChangedAt).HasConversion(LocalDate);
                 map.HasMany(m => m.Markers).WithOne().HasForeignKey("Folder").IsRequired().OnDelete(DeleteBehavior.Cascade);
             });

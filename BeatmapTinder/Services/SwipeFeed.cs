@@ -25,16 +25,20 @@ public sealed record FeedFilter
 public sealed class SwipeFeed : IDisposable
 {
     /// <summary>Maps that are read ahead, so the next one starts without waiting for the network drive.</summary>
-    private const int ReadAhead = 3;
+    private const int ReadAhead = 4;
     /// <summary>Number of values in <see cref="LightCurve"/>.</summary>
     public const int CurveLength = 240;
 
     private readonly BeatmapService beatmaps;
     private readonly BeatmapFinder finder;
     private readonly TrainingStore store;
+    private readonly PartDetection detection;
     private readonly ILogger<SwipeFeed> logger;
     private readonly SemaphoreSlim playing = new(1, 1);
-    private readonly Dictionary<BeatmapInfo, Task<PreparedMap?>> prepared = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<BeatmapInfo, Preparation> prepared = new(ReferenceEqualityComparer.Instance);
+    private bool isReadingAhead;
+    /// <summary>Maps on which the user set markers before the detection was done.</summary>
+    private readonly HashSet<BeatmapInfo> markedEarly = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<BeatmapInfo> decided = new();
 
     /// <summary>The maps found so far. Replaced and never changed, as the page and the search use it at the same time.</summary>
@@ -49,16 +53,21 @@ public sealed class SwipeFeed : IDisposable
     private long startedAt;
     private bool isPositionKnown;
 
-    private sealed record PreparedMap(Difficulty Difficulty, float[] Curve);
+    private sealed record PreparedMap(Difficulty Difficulty, float[] Curve, LoadedSong Song);
 
-    public SwipeFeed(BeatmapService beatmaps, BeatmapFinder finder, TrainingStore store, ILogger<SwipeFeed> logger)
+    private sealed record Preparation(Task<PreparedMap?> Task, CancellationTokenSource Stop);
+
+    public SwipeFeed(BeatmapService beatmaps, BeatmapFinder finder, TrainingStore store, PartDetection detection, ILogger<SwipeFeed> logger)
     {
         this.beatmaps = beatmaps;
         this.finder = finder;
         this.store = store;
+        this.detection = detection;
         this.logger = logger;
         beatmaps.RepeatBeatmap = true;
+        beatmaps.LogsEvents = false;
         beatmaps.OnBeatmapStartedPlaying += PlaybackStarted;
+        detection.Found += PartsFound;
     }
 
     /// <summary>Anything but the position changed. Raised on any thread.</summary>
@@ -86,7 +95,14 @@ public sealed class SwipeFeed : IDisposable
     public bool CanUndo => decided.Count > 0;
 
     public TrainingChoice? Choice => Current is { } map ? store.Find(map)?.Choice : null;
-    public IReadOnlyList<TrainingMarker> Markers => Current is { } map ? store.Find(map)?.Markers ?? [] : [];
+    /// <summary>Those of the user, otherwise the detected ones.</summary>
+    public IReadOnlyList<TrainingMarker> Markers => Current is not { } map ? []
+        : store.Find(map) is { MarkersFrom: not null } stored ? stored.Markers : detection.Get(map) ?? [];
+    /// <summary>Null as long as nobody has looked for build-ups and drops.</summary>
+    public MarkerOrigin? MarkersFrom => Current is not { } map ? null
+        : store.Find(map)?.MarkersFrom ?? (detection.Get(map) is null ? null : MarkerOrigin.Detection);
+    /// <summary>The maps after this one, as far as they are known.</summary>
+    public IEnumerable<BeatmapInfo> Upcoming => maps.Skip(Index + 1).Take(ReadAhead);
     /// <summary>How many lights go on in each part of the song, 0 to 1. Null until the map is read.</summary>
     public float[]? LightCurve { get; private set; }
 
@@ -291,7 +307,18 @@ public sealed class SwipeFeed : IDisposable
     private async Task<bool> SetChoiceAsync(BeatmapInfo map, TrainingChoice? choice)
     {
         var old = store.Find(map)?.Choice;
-        if (!await ChangeAsync(map, stored => stored.Choice = choice))
+        if (!await ChangeAsync(map, stored =>
+            {
+                stored.Choice = choice;
+                if (stored.MarkersFrom == MarkerOrigin.User)
+                    return;
+                // Detected ones count once the user takes the map with them.
+                var detected = choice == TrainingChoice.Include ? detection.Get(map) : null;
+                if (detected is null && choice == TrainingChoice.Include)
+                    return;
+                stored.Markers = [.. (detected ?? []).Select(TrainingStore.Copy)];
+                stored.MarkersFrom = detected is null ? null : MarkerOrigin.Detection;
+            }))
             return false;
         IncludedCount += (choice == TrainingChoice.Include ? 1 : 0) - (old == TrainingChoice.Include ? 1 : 0);
         ExcludedCount += (choice == TrainingChoice.Exclude ? 1 : 0) - (old == TrainingChoice.Exclude ? 1 : 0);
@@ -339,7 +366,24 @@ public sealed class SwipeFeed : IDisposable
     {
         try
         {
-            var ready = map is null ? null : await PrepareAsync(map);
+            ForgetOthers();
+            var preparation = map is null ? null : PrepareAsync(map);
+            if (preparation is { IsCompleted: false } && beatmaps.CurrentBeatmap is not null)
+            {
+                // Rather silence than the last song with the new map.
+                await playing.WaitAsync();
+                try
+                {
+                    if (request == Volatile.Read(ref version) && !IsLive)
+                        await Task.Run(beatmaps.StopBeatmap);
+                }
+                finally
+                {
+                    playing.Release();
+                }
+                Changed?.Invoke();
+            }
+            var ready = preparation is null ? null : await preparation;
             await playing.WaitAsync();
             try
             {
@@ -354,7 +398,7 @@ public sealed class SwipeFeed : IDisposable
                 }
                 else if (!ReferenceEquals(beatmaps.CurrentBeatmap, map) || !beatmaps.IsPlaying)
                 {
-                    await Task.Run(() => beatmaps.PlayBeatmap(ready.Difficulty));
+                    await Task.Run(() => beatmaps.PlayBeatmap(ready.Difficulty, ready.Song));
                 }
                 LightCurve = ready?.Curve;
             }
@@ -373,52 +417,108 @@ public sealed class SwipeFeed : IDisposable
         }
     }
 
-    /// <summary>Reads the maps after the current one and forgets the others, as the events of a map can take many megabytes.</summary>
+    /// <summary>Reads the maps after the current one and forgets the others, as a map with its song can take many megabytes.</summary>
     private void PrepareNext()
+    {
+        ForgetOthers();
+        DetectParts();
+        _ = ReadAheadAsync();
+    }
+
+    private void ForgetOthers()
     {
         var near = maps.Skip(Index - 1).Take(ReadAhead + 2).ToHashSet<BeatmapInfo>(ReferenceEqualityComparer.Instance);
         lock (prepared)
         {
-            foreach (var old in prepared.Keys.Where(map => !near.Contains(map)).ToList())
-                prepared.Remove(old);
+            foreach (var (map, old) in prepared.Where(entry => !near.Contains(entry.Key)).ToList())
+            {
+                prepared.Remove(map);
+                old.Stop.Cancel();
+            }
         }
-        foreach (var map in maps.Skip(Index + 1).Take(ReadAhead))
-            _ = PrepareAsync(map);
+    }
+
+    /// <summary>One map at a time, the nearest first, so they do not slow down the one that is awaited.</summary>
+    private async Task ReadAheadAsync()
+    {
+        while (true)
+        {
+            Task<PreparedMap?> reading;
+            lock (prepared)
+            {
+                if (isReadingAhead || Upcoming.FirstOrDefault(map => !prepared.ContainsKey(map)) is not { } next)
+                    return;
+                isReadingAhead = true;
+                reading = PrepareAsync(next);
+            }
+            await reading;
+            lock (prepared)
+                isReadingAhead = false;
+            DetectParts();
+        }
     }
 
     private Task<PreparedMap?> PrepareAsync(BeatmapInfo map)
     {
         lock (prepared)
         {
-            if (!prepared.TryGetValue(map, out var task))
-                prepared[map] = task = Task.Run(() => ReadAsync(map));
-            return task;
+            if (!prepared.TryGetValue(map, out var preparation))
+            {
+                var stop = new CancellationTokenSource();
+                prepared[map] = preparation = new(Task.Run(() => ReadAsync(map, stop.Token)), stop);
+            }
+            return preparation.Task;
         }
     }
 
-    /// <summary>Reads the difficulty with the most lights, the one the filters and the training look at, too.</summary>
-    private async Task<PreparedMap?> ReadAsync(BeatmapInfo map)
+    /// <summary>Reads the song and the difficulty with the most lights, the one the filters and the training look at, too.</summary>
+    private async Task<PreparedMap?> ReadAsync(BeatmapInfo map, CancellationToken ct)
     {
         try
         {
-            // Copies, so the events do not stay in memory with the library.
-            var read = await Task.WhenAll((map.Difficulties ?? []).Select(difficulty => Task.Run(() => new Difficulty
-            {
-                Name = difficulty.Name,
-                DifficultyPath = difficulty.DifficultyPath,
-                LightShowFilePath = difficulty.LightShowFilePath,
-                Requirements = difficulty.Requirements,
-                BeatmapInfo = map
-            }.Parse())));
-            var best = read.Where(difficulty => difficulty?.BeatmapLightEvents is not null)
-                .MaxBy(difficulty => difficulty.BeatmapLightEvents.Count(lightEvent => lightEvent.SwitchesLightOn));
-            return best is null ? null : new(best, GetCurve(best, map.Metadata?.SongSeconds));
+            var song = LoadedSong.ReadAsync(map.AudioFilePath, ct);
+            var best = await ReadBestDifficultyAsync(map, ct);
+            var loaded = await song;
+            return best is null ? null : new(best, GetCurve(best, map.Metadata?.SongSeconds), loaded);
+        }
+        catch (OperationCanceledException)
+        {
+            return null; // The user is somewhere else by now.
         }
         catch (Exception ex)
         {
             logger.LogWarning("{BeatmapPath} could not be read: {Reason}", map.BeatmapPath, ex.Message);
             return null;
         }
+    }
+
+    private static async Task<Difficulty?> ReadBestDifficultyAsync(BeatmapInfo map, CancellationToken ct)
+    {
+        Difficulty? best = null;
+        int most = -1;
+        // The largest file mostly has the most lights, and how many there are is known. So one file is often enough.
+        var sizes = (map.Files ?? []).ToLookup(file => file.Name, file => file.Length, StringComparer.OrdinalIgnoreCase);
+        foreach (var difficulty in (map.Difficulties ?? []).OrderByDescending(difficulty => sizes[Path.GetFileName(difficulty.DifficultyPath)].FirstOrDefault()))
+        {
+            ct.ThrowIfCancellationRequested();
+            // A copy, so the events do not stay in memory with the library.
+            var read = await new Difficulty
+            {
+                Name = difficulty.Name,
+                DifficultyPath = difficulty.DifficultyPath,
+                LightShowFilePath = difficulty.LightShowFilePath,
+                Requirements = difficulty.Requirements,
+                BeatmapInfo = map
+            }.Parse();
+            if (read?.BeatmapLightEvents is null)
+                continue;
+            int lights = read.BeatmapLightEvents.Count(lightEvent => lightEvent.SwitchesLightOn);
+            if (lights > most)
+                (best, most) = (read, lights);
+            if (most >= map.Metadata?.LightEvents)
+                break;
+        }
+        return best;
     }
 
     private static float[] GetCurve(Difficulty difficulty, double? songSeconds)
@@ -443,12 +543,65 @@ public sealed class SwipeFeed : IDisposable
 
     #region Markers
 
+    /// <summary>Looks for build-ups and drops in the current map and those after it, as far as they are read.</summary>
+    private void DetectParts()
+    {
+        var ready = new List<(BeatmapInfo, LoadedSong)>();
+        lock (prepared)
+        {
+            foreach (var map in maps.Skip(Index).Take(ReadAhead + 1))
+            {
+                if ((store.Find(map)?.MarkersFrom is null || markedEarly.Contains(map))
+                    && prepared.TryGetValue(map, out var preparation) && preparation.Task is { IsCompletedSuccessfully: true, Result: { } result })
+                    ready.Add((map, result.Song));
+            }
+        }
+        detection.Request(ready);
+    }
+
+    private void PartsFound(BeatmapInfo map)
+    {
+        bool isMarked;
+        lock (prepared)
+            isMarked = markedEarly.Remove(map);
+        if (isMarked)
+            _ = AddDetectedAsync(map);
+        else if (ReferenceEquals(Current, map))
+            Changed?.Invoke();
+    }
+
+    /// <summary>Adds what the user has not marked already.</summary>
+    private Task AddDetectedAsync(BeatmapInfo map) => ChangeAsync(map, stored =>
+    {
+        const long same = 4000;
+        var missing = (detection.Get(map) ?? []).Where(part => !stored.Markers.Any(marker => marker.Kind == part.Kind
+            && marker.StartMs <= (part.EndMs ?? part.StartMs) + same && (marker.EndMs ?? marker.StartMs) >= part.StartMs - same)).ToList();
+        stored.Markers.AddRange(missing.Select(TrainingStore.Copy));
+    });
+
+    /// <summary>From the first change on, all markers of the map are the user's.</summary>
+    private Task EditAsync(BeatmapInfo map, Action<TrainingMap> edit) => ChangeAsync(map, stored =>
+    {
+        if (stored.MarkersFrom is null)
+        {
+            var detected = detection.Get(map);
+            if (detected is null)
+            {
+                lock (prepared)
+                    markedEarly.Add(map);
+            }
+            stored.Markers = [.. (detected ?? []).Select(TrainingStore.Copy)];
+        }
+        stored.MarkersFrom = MarkerOrigin.User;
+        edit(stored);
+    });
+
     private Task MarkAsync(Action<TrainingMap, long> mark)
     {
         if (!IsLive || IsLoading || Current is not { } map)
             return Task.CompletedTask;
         long now = PositionMs;
-        return ChangeAsync(map, stored => mark(stored, now));
+        return EditAsync(map, stored => mark(stored, now));
     }
 
     /// <summary>The build-up that has no end yet. A new start or a drop belongs to it.</summary>
@@ -480,24 +633,37 @@ public sealed class SwipeFeed : IDisposable
     });
 
     public Task DeleteMarkerAsync(Guid id) => Current is { } map
-        ? ChangeAsync(map, stored => stored.Markers.RemoveAll(marker => marker.Id == id))
+        ? EditAsync(map, stored => stored.Markers.RemoveAll(marker => marker.Id == id))
         : Task.CompletedTask;
 
-    /// <summary>Moves the start or the end of a marker. They never cross.</summary>
+    /// <summary>Moves the start or the end of a marker. They never cross. A drop and the end of the build-up before it stay together.</summary>
     public Task MoveMarkerAsync(Guid id, bool isEnd, long positionMs)
     {
         if (Current is not { } map)
             return Task.CompletedTask;
         long length = DurationMs > 0 ? DurationMs : long.MaxValue;
-        return ChangeAsync(map, stored =>
+        return EditAsync(map, stored =>
         {
             if (stored.Markers.Find(marker => marker.Id == id) is not { } marker)
                 return;
             const int shortest = 100;
+            var buildUp = marker is { Kind: TrainingMarkerKind.Drop } && !isEnd
+                ? stored.Markers.Find(other => other.Kind == TrainingMarkerKind.BuildUp && other.EndMs == marker.StartMs) : null;
+            var drop = marker is { Kind: TrainingMarkerKind.BuildUp, EndMs: { } end } && isEnd
+                ? stored.Markers.Find(other => other.Kind == TrainingMarkerKind.Drop && other.StartMs == end) : null;
+            long earliest = buildUp is null ? 0 : buildUp.StartMs + shortest;
             if (isEnd && marker.EndMs is not null)
-                marker.EndMs = Math.Clamp(positionMs, Math.Min(marker.StartMs + shortest, length), length);
+            {
+                long latest = Math.Max((drop?.EndMs ?? length + shortest) - shortest, 0);
+                marker.EndMs = Math.Clamp(positionMs, Math.Min(marker.StartMs + shortest, latest), latest);
+                drop?.StartMs = marker.EndMs.Value;
+            }
             else if (!isEnd)
-                marker.StartMs = Math.Clamp(positionMs, 0, Math.Max((marker.EndMs ?? length) - shortest, 0));
+            {
+                long latest = Math.Max((marker.EndMs ?? length) - shortest, 0);
+                marker.StartMs = Math.Clamp(positionMs, Math.Min(earliest, latest), latest);
+                buildUp?.EndMs = marker.StartMs;
+            }
         });
     }
 
@@ -507,5 +673,6 @@ public sealed class SwipeFeed : IDisposable
     {
         search?.Cancel();
         beatmaps.OnBeatmapStartedPlaying -= PlaybackStarted;
+        detection.Found -= PartsFound;
     }
 }

@@ -122,6 +122,11 @@ button:disabled {
     font-variant-numeric: tabular-nums;
 }
 
+.hint {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.875rem;
+}
+
 .nudge {
     display: inline-flex;
     align-items: center;
