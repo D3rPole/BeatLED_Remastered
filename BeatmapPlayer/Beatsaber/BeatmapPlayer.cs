@@ -12,7 +12,7 @@ namespace BeatmapPlayer.Beatsaber
         public event Action OnBeatmapStartedPlaying;
         public event Action OnBeatmapStoppedPlaying;
 
-        private LibVLC libVLC = new();
+        private LibVLC libVLC = new("--quiet"); // or it reports an error for each song from memory, which then plays
         private MediaPlayer player;
 
         /// <summary>
@@ -110,11 +110,17 @@ namespace BeatmapPlayer.Beatsaber
 
         private bool _initialize;
         private Task<OggSeekIndex?>? seekIndex;
+        private LoadedSong? song;
+        private StreamMediaInput? songInput;
 
-        public void Play(Difficulty beatmap)
+        /// <param name="loadedSong">The song of the map if it is in memory already. Then it starts without waiting for the drive.</param>
+        public void Play(Difficulty beatmap, LoadedSong? loadedSong = null)
         {
             lock (lockObj)
             {
+                // The same map again, as at its end.
+                if (loadedSong is null && ReferenceEquals(beatmap, CurrentBeatmap))
+                    loadedSong = song;
                 if (player.IsPlaying || player.State == VLCState.Paused || player.State == VLCState.Buffering)
                 {
                     player.Stop();
@@ -134,14 +140,20 @@ namespace BeatmapPlayer.Beatsaber
                     player.Position = 0;
                     player.SetRate(1);
                 }
+                songInput?.Dispose();
+                songInput = loadedSong?.Open();
+                song = loadedSong;
                 CurrentBeatmap = beatmap;
-                var media = new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath);
-                player.Media = media;
-                seekIndex = Task.Run(() => ReadSeekIndex(beatmap.BeatmapInfo.AudioFilePath));
+                player.Media = songInput is null
+                    ? new Media(libVLC, beatmap.BeatmapInfo.AudioFilePath, FromType.FromPath)
+                    : new Media(libVLC, songInput);
+                seekIndex = loadedSong is null
+                    ? Task.Run(() => ReadSeekIndex(beatmap.BeatmapInfo.AudioFilePath))
+                    : Task.FromResult(loadedSong.SeekIndex);
                 UpdateOutputDevice();
-                player.Play();
-                TimeChanged();
+                // The light events start with the first time that VLC reports. Until then the time is that of the last song.
                 _initialize = true;
+                player.Play();
                 OnBeatmapStartedPlaying?.Invoke();
             }
         }
@@ -195,6 +207,9 @@ namespace BeatmapPlayer.Beatsaber
                     player.Position = 0;
                     player.SetRate(1);
                 }
+                songInput?.Dispose();
+                songInput = null;
+                song = null;
                 CurrentBeatmap = null;
                 OnBeatmapStoppedPlaying?.Invoke();
             }
@@ -297,19 +312,13 @@ namespace BeatmapPlayer.Beatsaber
         private void MediaPlayerTimeChanged(object sender, MediaPlayerTimeChangedEventArgs e)
         {
             _lastTimeUpdateTime = (long)getTimeMS();
-            if (IsActive)
-            {
-                _lastTimeUpdate = player.Time;
-            }
-            else
-            {
-                _lastTimeUpdate = -1;
-            }
+            _lastTimeUpdate = e.Time;
 
             if (_initialize)
             {
-                TimeChanged();
                 _initialize = false;
+                // Not on this thread of VLC: Play holds the lock while it waits for VLC to stop, so both would wait forever.
+                Task.Run(TimeChanged);
             }
         }
 
@@ -327,6 +336,7 @@ namespace BeatmapPlayer.Beatsaber
             player.Media?.Dispose();
             player.Media = null;
             player.Dispose();
+            songInput?.Dispose();
             libVLC.Dispose();
         }
     }

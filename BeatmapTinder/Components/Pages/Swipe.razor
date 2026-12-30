@@ -103,16 +103,23 @@
         <section class="tinder-song">
             <Timeline />
         </section>
+        @* The browser has the next covers before they are shown. *@
+        <div hidden>
+            @foreach (var next in feed.Upcoming.Take(2).Where(next => next.ThumbnailPath.Length > 0))
+            {
+                <img @key="next" src="@BeatmapCover.GetUrl(next)" alt="" />
+            }
+        </div>
     }
 
     <footer class="tinder-actions">
         <button class="round" data-action="undo" disabled="@(!feed.CanUndo)" title="Take the last decision back (Z)" aria-label="Undo"><MudIcon Icon="@Icons.Material.Filled.Undo" /></button>
-        <button class="round large exclude" data-action="exclude" disabled="@(!CanAct)" title="Leave out (←)" aria-label="Leave out"><MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Large" /></button>
+        <button class="round large exclude" data-action="exclude" disabled="@(!CanAct)" title="Leave out (J)" aria-label="Leave out"><MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Large" /></button>
         <button class="round" data-action="pause" disabled="@(!CanAct)" title="Pause (Space)" aria-label="@(feed.IsPaused ? "Play" : "Pause")"><MudIcon Icon="@(feed.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" /></button>
-        <button class="round large include" data-action="include" disabled="@(!CanAct)" title="Use for training (→)" aria-label="Use for training"><MudIcon Icon="@Icons.Material.Filled.Favorite" Size="Size.Large" /></button>
+        <button class="round large include" data-action="include" disabled="@(!CanAct)" title="Use for training (L)" aria-label="Use for training"><MudIcon Icon="@Icons.Material.Filled.Favorite" Size="Size.Large" /></button>
         <button class="round" data-action="next" disabled="@(!CanAct)" title="Decide later (↓)" aria-label="Decide later"><MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" /></button>
     </footer>
-    <p class="tinder-keys">← leave out · → training · ↑ ↓ scroll · Space pause · J L back and forward 5 s · B build-up · D drop · E end · Z undo</p>
+    <p class="tinder-keys">← → back and forward 5 s · J leave out · L training · ↑ ↓ scroll · Space pause · B build-up · D drop · E end · Z undo</p>
 </div>
 
 @code {

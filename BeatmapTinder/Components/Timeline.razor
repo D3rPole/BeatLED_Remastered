@@ -26,6 +26,10 @@
     <button class="mark buildup" data-action="buildup" disabled="@(!feed.IsLive)" title="B">Build-up starts</button>
     <button class="mark drop" data-action="drop" disabled="@(!feed.IsLive)" title="D, also ends the build-up">Drop</button>
     <button class="mark" data-action="end" disabled="@(!feed.IsLive)" title="E">Part ends</button>
+    @if (Hint is { } hint)
+    {
+        <span class="hint">@hint</span>
+    }
     @foreach (var marker in feed.Markers)
     {
         <div class="chip @Class(marker)" @key="marker.Id">
@@ -46,6 +50,14 @@
     private float[]? curve;
     private string curvePath = "";
     private readonly CancellationTokenSource stop = new();
+
+    private string? Hint => feed.MarkersFrom switch
+    {
+        null when !feed.IsLive => "Loading the song...",
+        null => "Looking for build-ups and drops...",
+        MarkerOrigin.Detection => feed.Markers.Count > 0 ? "Found automatically:" : "No build-ups or drops found",
+        _ => null
+    };
 
     private RenderFragment Edge(TrainingMarker marker, bool isEnd, long time) => @<span class="nudge">
         <button @onclick="() => feed.MoveMarkerAsync(marker.Id, isEnd, time - 100)" aria-label="0.1 s earlier" title="0.1 s earlier">‹</button>
