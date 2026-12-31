@@ -23,6 +23,9 @@ namespace BeatmapPlayer.Beatsaber
 
         private int currentEventIndex;
 
+        /// <summary>Pages may still ask for the state while BeatLED quits, and asking a closed VLC player crashes.</summary>
+        private volatile bool disposed;
+
 
         public long CurrentTime
         {
@@ -74,22 +77,22 @@ namespace BeatmapPlayer.Beatsaber
         }
         public bool IsPlaying
         {
-            get { return player.IsPlaying; }
+            get { return !disposed && player.IsPlaying; }
         }
         public bool IsActive
         {
-            get { return player.IsPlaying || player.State == VLCState.Paused; }
+            get { return !disposed && (player.IsPlaying || player.State == VLCState.Paused); }
         }
         public bool ReachedEnd
         {
-            get { return player.State == VLCState.Ended; }
+            get { return !disposed && player.State == VLCState.Ended; }
         }
 
         public bool IsPaused
         {
             get
             {
-                return player.State == VLCState.Paused;
+                return !disposed && player.State == VLCState.Paused;
             }
         }
 
@@ -329,6 +332,7 @@ namespace BeatmapPlayer.Beatsaber
 
         public void Dispose()
         {
+            disposed = true;
             timer?.Dispose();
             timer = null;
             player.TimeChanged -= MediaPlayerTimeChanged;

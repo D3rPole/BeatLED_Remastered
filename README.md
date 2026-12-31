@@ -32,11 +32,13 @@ cd BeatLED_Remastered
 dotnet run --project BeatLED_Remastered --launch-profile http
 ```
 
-The first start takes longer, because it downloads packages and builds the app. When it is running, open <http://localhost:5178>.
+The first start takes longer, because it downloads packages and builds the app. BeatLED then runs in the background, without a window. Click its icon next to the clock to open it in the browser, or open <http://localhost:5178>.
 
 With Visual Studio, open `BeatLED_Remastered.sln`, make sure `BeatLED_Remastered` is the startup project, and press play. You need a version that supports .NET 11.
 
-Closing the browser does not stop BeatLED or the lights. To quit, press `Ctrl+C` in the terminal or stop it in Visual Studio.
+Windows first hides new icons behind the small arrow next to the clock. Drag the BeatLED icon onto the taskbar to always see it.
+
+Closing the browser does not stop BeatLED or the lights. To quit, right-click the icon and choose **Quit**. Starting BeatLED while it is already running only opens it in the browser.
 
 > [!NOTE]
 > One-click downloads are on by default. BeatLED then registers itself for BeatSaver's `beatsaver://` and `bsplaylist://` links and replaces another app that handled them. You can turn this off in [Settings](#settings).

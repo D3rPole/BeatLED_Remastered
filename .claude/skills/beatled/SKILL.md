@@ -284,6 +284,15 @@ VLC, for both apps:
 - `LoadedSong.Decode` gives the samples of a whole song without playing it.
 - `SetOutputDevice` with a module only counts for outputs opened later, without one only for the open one. Without both, the first song after the start plays on the default device.
 
+## Running in the background
+
+BeatLED is a `WinExe` without a console or window (the user asked for this on 2026-12-31). `TrayIcon` is the icon next to the clock: a click opens the web portal, the menu has Quit. It needs `net11.0-windows` and Windows Forms, so every project that references BeatLED needs that target too. The implicit usings of Windows Forms are removed, as `Color` and others clash with MudBlazor.
+
+- `Console.WriteLine` and the log are only visible in Visual Studio or with redirected output. Errors that end the app show a message box (`Program.Main`).
+- `SingleInstance`: a second start with the same data folder opens the portal of the first and ends.
+- Open pages hold up the shutdown of the server for 5 to 30 s. `Program` gives it 2 s after Quit, then closes the services that matter (downloads, player, LEDs, sound) and exits. A new service that must be closed properly belongs in that list.
+- Loops of a page must end in its `Dispose`: the app runs for days, and pages still ask for things while it quits.
+
 ## Working in the repo
 
 - Build: `dotnet build BeatLED_Remastered.sln`. Existing code produces a few hundred warnings; look for errors and for warnings in files you touched.
