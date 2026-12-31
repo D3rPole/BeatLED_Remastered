@@ -1,11 +1,22 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<TargetFramework>net11.0</TargetFramework>
+		<!-- WinExe: runs in the background without a console. Windows Forms is only used for the icon next to the clock. -->
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net11.0-windows</TargetFramework>
+		<UseWindowsForms>true</UseWindowsForms>
+		<ApplicationIcon>wwwroot\favicon.ico</ApplicationIcon>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<LangVersion>preview</LangVersion>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Their classes have the same names as ones of MudBlazor and BeatLED. -->
+		<Using Remove="System.Windows.Forms" />
+		<Using Remove="System.Drawing" />
+		<EmbeddedResource Include="wwwroot\favicon.ico" LogicalName="BeatLED.ico" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="BeatSaverSharper" Version="3.4.5" />

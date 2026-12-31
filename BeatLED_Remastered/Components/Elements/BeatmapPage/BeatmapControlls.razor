@@ -1,5 +1,6 @@
 ﻿@using BeatLED_Remastered.Services
 @inject BeatmapService beatmapService
+@implements IDisposable
 
 <div class="player">
     <div class="player-queue-anchor">
@@ -166,26 +167,36 @@
     {
         if (firstRender)
         {
-            Task.Run(() =>
-            {
-                while (true)
-                {
-                    if (isHolding)
-                    {
-                        Thread.Sleep(100);
-                        continue;
-                    }
-                    if (beatmapService.BeatmapActive)
-                        sliderValue = beatmapService.Position;
-                    else
-                        sliderValue = 0;
-                    InvokeAsync(StateHasChanged);
-                    Thread.Sleep(100);
-                }
-            }
-            );
+            _ = FollowPlaybackAsync(closed.Token);
         }
         base.OnAfterRender(firstRender);
+    }
+
+    private readonly CancellationTokenSource closed = new();
+
+    private async Task FollowPlaybackAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (isHolding)
+                    continue;
+                sliderValue = beatmapService.BeatmapActive ? beatmapService.Position : 0;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <summary>Ends the updates, or every page ever opened keeps them running until BeatLED quits.</summary>
+    public void Dispose()
+    {
+        closed.Cancel();
+        closed.Dispose();
     }
 
     public void Pause()

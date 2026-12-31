@@ -1,7 +1,9 @@
 using BeatLED_Remastered.Components;
 using BeatLED_Remastered.Services;
+using Microsoft.EntityFrameworkCore;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace BeatLED_Remastered
@@ -18,7 +20,26 @@ namespace BeatLED_Remastered
             }
         }
         public static IServiceProvider Services { get; internal set; }
+
+        /// <summary>Used if nothing else sets one, for example when the exe is started directly. Same as in launchSettings.json.</summary>
+        private const string DefaultUrl = "http://localhost:5178";
+
         public static async Task Main(string[] args)
+        {
+            try
+            {
+                await RunAsync(args);
+            }
+            // There is no console, so the user would not notice that BeatLED did not start.
+            catch (Exception ex) when (ex is not HostAbortedException && !EF.IsDesignTime && !Debugger.IsAttached)
+            {
+                System.Windows.Forms.MessageBox.Show($"BeatLED had to stop:\n\n{ex.Message}", "BeatLED",
+                    System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+                Environment.ExitCode = 1;
+            }
+        }
+
+        private static async Task RunAsync(string[] args)
         {
             string? startupProtocolUri = null;
             for (int i = 0; i < args.Length; i++)
@@ -34,6 +55,15 @@ namespace BeatLED_Remastered
                     return;
                 break;
             }
+
+            bool inBackground = startupProtocolUri is null && !EF.IsDesignTime;
+            using var instance = inBackground ? SingleInstance.TryStart() : null;
+            if (inBackground && instance is null)
+                return;
+
+            // Shortcuts and links may start BeatLED in any folder, but its files are looked up in the current one.
+            if (!Directory.Exists("Environments"))
+                Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
             if (!Directory.Exists(ConfigService.AppDataFolder))
                 Directory.CreateDirectory(ConfigService.AppDataFolder);
@@ -64,6 +94,8 @@ namespace BeatLED_Remastered
             builder.Services.AddSingleton<LookAheadControl>();
             builder.Services.AddScoped<EffectSelectionStorage>();
             builder.WebHost.UseStaticWebAssets();
+            if (string.IsNullOrEmpty(builder.WebHost.GetSetting(WebHostDefaults.ServerUrlsKey)))
+                builder.WebHost.UseUrls(DefaultUrl);
 
             builder.Services.AddServerSideBlazor(options =>
             {
@@ -111,7 +143,24 @@ namespace BeatLED_Remastered
 
             if (startupProtocolUri is null)
             {
-                await app.RunAsync();
+                await app.StartAsync();
+                var quit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                using (var trayIcon = new TrayIcon(GetPortalUrl(app.Urls), () => quit.TrySetResult()))
+                {
+                    instance?.OnStartedAgain(trayIcon.OpenPortal);
+                    await Task.WhenAny(quit.Task, app.WaitForShutdownAsync());
+                }
+                // While pages are open the server waits up to 30 seconds for them. Nobody wants to wait for that after clicking Quit.
+                var stopped = Task.Run(() => app.StopAsync());
+                if (await Task.WhenAny(stopped, Task.Delay(TimeSpan.FromSeconds(2))) != stopped)
+                {
+                    app.Services.GetRequiredService<BeatmapDownloadQueue>().Dispose();
+                    beatmapPlayer.Dispose();
+                    app.Services.GetRequiredService<DeviceService>().Dispose();
+                    AudioCaptureService.Instance?.Dispose();
+                    Environment.Exit(0);
+                }
+                await stopped;
             }
             else
             {
@@ -121,6 +170,15 @@ namespace BeatLED_Remastered
                 await app.StopAsync();
             }
 
+        }
+
+        /// <summary>The address for the browser on this computer: without https if possible, and never one like 0.0.0.0.</summary>
+        private static string GetPortalUrl(ICollection<string> urls)
+        {
+            string url = urls.FirstOrDefault(url => url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) ?? urls.FirstOrDefault() ?? DefaultUrl;
+            var address = BindingAddress.Parse(url);
+            string host = address.Host is "0.0.0.0" or "[::]" or "*" or "+" ? "localhost" : address.Host;
+            return $"{address.Scheme}://{host}:{address.Port}";
         }
     }
 }
