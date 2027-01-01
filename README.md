@@ -8,7 +8,7 @@ BeatLED is a Windows app that drives [WLED](https://kno.wled.ge/) LED strips ove
 
 You use it in the browser, while the app itself runs on your PC.
 
-**Contents:** [Requirements](#requirements) · [Install and start](#install-and-start) · [Quick start](#quick-start) · [Devices](#devices) · [Effects](#effects) · [Beat Saber maps](#beat-saber-maps) · [Settings](#settings) · [Troubleshooting](#troubleshooting) · [Your data](#your-data)
+**Contents:** [Requirements](#requirements) · [Install and start](#install-and-start) · [Quick start](#quick-start) · [Devices](#devices) · [Effects](#effects) · [Beat Saber maps](#beat-saber-maps) · [Settings](#settings) · [Troubleshooting](#troubleshooting) · [Beatmap Tinder](#beatmap-tinder) · [Your data](#your-data)
 
 ## Requirements
 
@@ -84,6 +84,8 @@ On **Home**, choose where an effect should appear, then click the effect:
 
 The icons in the list show what an effect follows: the sound (bars), the beat (heart) or the energy of the song (flame).
 
+While no music plays, most music effects show a calm version of themselves instead of going dark.
+
 | Effect | What it does |
 | --- | --- |
 | Rainbow | Sliding rainbow |
@@ -114,24 +116,26 @@ The icons in the list show what an effect follows: the sound (bars), the beat (h
 Changes apply immediately. Settings that several effects share:
 
 - **Sensitivity**: how strongly the effect reacts to the sound.
-- **Follow energy**: how much calm and intense parts of a song differ. BeatLED needs about 20 seconds of a song to judge this.
+- **Follow energy**: how much calm and intense parts of a song differ. The bar below shows the energy right now. Lines in it mark where the effect changes its behavior, for example in Helix and Stacker. BeatLED compares each moment with the rest of the song, so it judges better after about 45 seconds.
 - **Color Spectrum**: double-click the bar to add a color, drag a point to move it, or select it to change or remove its color.
 
-Beat effects also show the detected tempo. Give them a few seconds to find a steady rhythm.
+Beat effects also show the detected tempo. Give them a few seconds to find a steady rhythm. A **½×** or **2×** next to it means that the current part feels half or twice as fast as the rest of the song. This is only shown, the lights keep the tempo.
 
 ### Lightshow
 
 **Lightshow** lights the drums and notes of any music with the same light groups as a Beat Saber map. It uses the [fixture mappings](#beat-saber-maps) of the chosen environment, so you don't have to set up anything new. A device without mappings shows the groups next to each other.
 
-It works live. With **Look ahead** in the [Settings](#settings) it knows the music before you hear it: it lights sudden triplets from the first note and dims before a drop. For that, set the delay to at least 2.5 to 3 seconds. Up to 10 seconds are possible.
+The dots in its settings blink when BeatLED hears a kick, snare, hi-hat, melody note, triplet, new part, drop or build-up. Hi-hats are only a rough guess, and build-ups need one of the **Direct colors** models below.
+
+It works live. With [**Look ahead**](#look-ahead) it knows the music before you hear it: it lights sudden triplets from the first note and dims before a drop. For that, set the delay to at least 2.5 to 3 seconds. Up to 10 seconds are possible.
 
 By default it follows fixed rules. With **Machine learning** switched on, a model that learned from handmade Beat Saber light shows decides what lights up. From a delay of 9.5 seconds on, it uses a version that was trained to hear the next 9 seconds. In tests that was as good as a delay of 3 seconds, not better.
 
-With it, you can also choose one of two experimental models. Both pick their own colors, so those of the effect are not used, and with too little delay the normal model decides.
+With it, you can also choose one of three experimental models. They pick their own colors, so those of the effect are not used, and with too little delay the normal model decides.
 
 - **Full control** writes the whole show: which single lights of a group, their colors, and how they fade or stay on. It needs a delay of at least 9.5 seconds.
 - **Direct colors** turns the frequencies of the music straight into colors, 50 times per second. It needs a delay of at least 1.5 seconds. In a build-up the lights fill up and jump faster and faster until the drop. With at least 9.5 seconds it recognizes build-ups more reliably.
-- **Direct colors + detected drums** is the same with another model, which also gets the drums, hi-hats, parts, drops and build-ups that BeatLED detects. It needs a delay of at least 9.5 seconds.
+- **Direct colors + detected drums** is the same with another model, which also gets the drums, hi-hats, parts, drops and build-ups that BeatLED detects. It needs a delay of at least 9.5 seconds, with less it is the same as **Direct colors**.
 
 ### Presets
 
@@ -143,7 +147,7 @@ To keep your settings, change something, type a name at the top of **Effect sett
 
 ### 1. Choose a folder
 
-Open **Settings**, enter the full path of a folder under **Beatmap directory** and save. An empty folder is fine if you want to download maps with BeatLED. You can also use the `Beat Saber_Data\CustomLevels` folder of the game.
+Open **Settings**, enter the full path of a folder under **Beatmap directory** and save. An empty folder is fine if you want to download maps with BeatLED. You can also use the `Beat Saber_Data\CustomLevels` folder of the game, or a folder on a network drive.
 
 Then open **Beatmaps**. If your maps are not listed, click the refresh button.
 
@@ -169,7 +173,9 @@ In the **Beatmaps** tab, select a map and a difficulty and click **Play beatmap*
 
 The controls at the top pause, skip and seek. The other maps of the open list play next, and the queue button shows them. Drag songs there to change the order.
 
-The filter button can show only maps with Chroma or Noodle, or hide maps with no or few lights. The first use takes a while in a large library, because every map has to be read once.
+You can search and sort the list. The filter button can show only maps with Chroma or Noodle or hide them, and hide maps with no or few lights. The first use of these filters, and of sorting by light events, takes a while in a large library, because every map has to be read once.
+
+If the same map is in several folders, a popup tells you and can remove the extra copies.
 
 ### Download more maps
 
@@ -195,12 +201,28 @@ Click **Save settings** after a change.
 | Beatmap directory | The folder with your maps and playlists |
 | Enable one-click downloads | Shows the download buttons in the search results and opens BeatSaver links from the browser |
 | Use the beatmap effect while a beatmap plays | Switches to the Beatmap effect automatically. If it is off, choose the effect yourself on Home. |
+| Tell me about duplicate beatmaps | Shows the popup about maps that are in the library more than once |
+| Check for duplicates… | Looks for such maps now |
 | Boring below | Maps with fewer light events per minute count as boring, for the filter and the cleanup |
 | Delete boring maps… | Lists maps with no or few lights, so you can choose which to delete |
-| Audio device | The output that music effects listen to. Choose the one your music plays on. |
+| Look ahead | Lets the Lightshow effect hear the music before you do, see [below](#look-ahead) |
+| Audio device | The output that music effects listen to. Choose the one your music plays on. Not shown while look ahead is on. |
 
 > [!CAUTION]
-> The cleanup selects all listed maps at first, so uncheck those you want to keep. Deleted maps go to the Windows recycle bin. If BeatLED uses the folder of the game, they are gone from Beat Saber too. Maps marked **Group lights** do have a light show, BeatLED just can't play it yet.
+> The cleanup selects all listed maps at first, so uncheck those you want to keep. Deleted maps and duplicates go to the Windows recycle bin, but **on a network drive they are deleted for good**. If BeatLED uses the folder of the game, they are gone from Beat Saber too. Maps marked **Group lights** do have a light show, BeatLED just can't play it yet.
+
+### Look ahead
+
+This is optional and only used by the [Lightshow](#lightshow) effect. Your music player plays into a virtual audio cable, and BeatLED plays the sound on your speakers a moment later, in time with the lights.
+
+1. Install a virtual audio cable, such as [VB-CABLE](https://vb-audio.com/Cable/) or Voicemeeter.
+2. In BeatLED's **Settings**, turn on **Look ahead**, check **Virtual cable** and **Speakers**, set the **Delay** and save.
+3. In Windows, open **Settings > System > Sound > Volume mixer** and set the output device of your music player to the cable.
+
+The delay is only on while Lightshow runs and no beatmap plays. The music stops for that long when it starts, and you hear pause and skip with the delay. Otherwise the sound goes straight through.
+
+> [!IMPORTANT]
+> While BeatLED is closed, you hear nothing from the cable. To hear your music player then, set its output device back to your speakers.
 
 ## Troubleshooting
 
@@ -208,11 +230,24 @@ Click **Save settings** after a change.
 | --- | --- |
 | The strip stays dark | Is an effect selected and the LED play button on? Does the device have a segment with the right range? In WLED's sync settings, is **Receive UDP realtime** on, and is the UDP port the same as in BeatLED? |
 | The device is not found | Is it switched on and in the same network? Some guest networks block connections between devices. Otherwise add it by its IP address. |
-| Music effects do nothing | Is the audio device in Settings the one that plays the music? |
+| Music effects do nothing, or only glow calmly | Is the audio device in Settings the one that plays the music? With look ahead: does the music player play into the virtual cable? |
+| The music player is silent | If it plays into the virtual cable, BeatLED has to be running. Is the right device chosen under **Speakers**? |
 | A map plays without light | Have you connected lights in the Configurator and saved them? Does the map have lights, and are they not group lights? |
 | The lights stutter or lag | Look at Signal and FPS on the Devices page. Weak Wi-Fi is a common cause. A lower **Refresh rate** can help. |
 | The tempo is half or double | This can happen, especially with very fast songs. |
 
+## Beatmap Tinder
+
+The repository contains a second, small app for choosing the maps from which the Lightshow models could learn in the future. You don't need it to use BeatLED, and nothing is trained with your choices yet.
+
+```powershell
+dotnet run --project BeatmapTinder
+```
+
+Then open <http://localhost:5188>. It uses the maps, devices and light mappings you set up in BeatLED and plays each map on all your LEDs. Swipe right to take a map for training, or left to leave it out. Build-ups and drops are marked automatically, and you can correct them. The keys are listed at the bottom of the page.
+
+Stop the effects in BeatLED first, or both apps control the LEDs at once.
+
 ## Your data
 
-BeatLED keeps settings, devices, light mappings and presets in `%APPDATA%\BeatLED\beatled.db`. To make a backup, quit BeatLED and copy this folder. The effects you selected last are stored in your browser.
+BeatLED keeps settings, devices, light mappings, presets and your choices in Beatmap Tinder in `%APPDATA%\BeatLED\beatled.db`. To make a backup, quit BeatLED and copy this folder. The effects you selected last are stored in your browser.
